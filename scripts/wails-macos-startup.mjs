@@ -77,7 +77,7 @@ export async function runMacStartup(argument) {
   const log = openSync(join(output, 'startup.log'), 'w', 0o600)
   const inspector = join(directory, 'inspect-owned-windows')
   try {
-    command('xcrun', ['swiftc', join(root, 'scripts/wails-macos-windows.swift'), '-o', inspector])
+    command('xcrun', ['swiftc', '-parse-as-library', join(root, 'scripts/wails-macos-windows.swift'), '-o', inspector])
     app = spawn(binary, [], { cwd: directory, env, detached: true, stdio: ['ignore', log, log] })
     exited = watchExit(app)
     exited.catch(() => {})
