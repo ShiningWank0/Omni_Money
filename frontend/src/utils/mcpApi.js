@@ -14,14 +14,14 @@ function segment(id) {
   return id
 }
 
-function request(path, signal, method = 'GET', body) {
+function request(path, signal, method = 'GET', body, expectedUserID) {
   if (isWailsMode) throw new Error('この操作はサーバーモード専用です')
   const options = { method, signal }
   if (body !== undefined) {
     options.headers = { 'Content-Type': 'application/json' }
     options.body = JSON.stringify(body)
   }
-  return apiFetch(`/api/mcp/${path}`, options, { reauthOnMarkedForbidden: true })
+  return apiFetch(`/api/mcp/${path}`, options, { reauthOnMarkedForbidden: true, expectedUserID })
 }
 
 export async function listMcpConnections(signal) {
@@ -37,7 +37,7 @@ export async function issueMcpConnection(label, signal) {
 }
 
 export async function revokeMcpConnection(id, signal) {
-  await expectVoid(await request(`connections/${segment(id)}`, signal, 'DELETE'), schema.object)
+  await expectVoid(await request(`connections/${segment(id)}`, signal, 'DELETE'), schema.success)
 }
 
 export async function getMcpConsent(challenge, signal) {
@@ -45,8 +45,9 @@ export async function getMcpConsent(challenge, signal) {
     schema.object(value) && isString(value.client_name) && isString(value.redirect_uri))
 }
 
-export async function grantMcpConsent(challenge, label, signal) {
-  return expectJSON(await request(`consent/${segment(challenge)}`, signal, 'POST', { label }), value =>
+export async function grantMcpConsent(challenge, label, signal, ownerId) {
+  if (!ownerId) throw new Error('許可するアカウントを確認できません')
+  return expectJSON(await request(`consent/${segment(challenge)}`, signal, 'POST', { label }, ownerId), value =>
     schema.object(value) && isString(value.redirect_uri))
 }
 
@@ -65,9 +66,9 @@ export async function getMcpDraft(id, signal) {
 
 export async function approveMcpDraft(id, transaction, signal) {
   await expectVoid(await request(`drafts/${segment(id)}/approve`, signal, 'POST',
-    { transaction: draftScalars(transaction) }), schema.object)
+    { transaction: draftScalars(transaction) }), schema.success)
 }
 
 export async function discardMcpDraft(id, signal) {
-  await expectVoid(await request(`drafts/${segment(id)}`, signal, 'DELETE'), schema.object)
+  await expectVoid(await request(`drafts/${segment(id)}`, signal, 'DELETE'), schema.success)
 }

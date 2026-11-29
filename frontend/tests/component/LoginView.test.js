@@ -12,6 +12,8 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('../../src/utils/api', () => ({ ...api, isWailsMode: false }))
 vi.mock('../../src/utils/passkeys', () => ({ passkeysSupported: () => true }))
+const navigation = vi.hoisted(() => ({ replaceLocation: vi.fn() }))
+vi.mock('../../src/utils/navigation', () => navigation)
 
 import LoginView from '../../src/views/LoginView.vue'
 import { recoveryCodeToSecret, recoverySecretToCode } from '../../src/utils/recovery'
@@ -53,6 +55,24 @@ async function open(mode = 'invite', compact = true) {
   await flushPromises()
   return wrapper
 }
+
+it.each(['password', 'passkey', 'existing session'])('preserves only the opaque MCP challenge after %s login', async kind => {
+  window.history.replaceState({}, '', '/login?mcp_authorize=challenge&redirect_uri=//elsewhere.example')
+  if (kind === 'existing session') api.getAuthStatus.mockResolvedValueOnce({ authenticated: true })
+  const wrapper = mount(LoginView)
+  await flushPromises()
+  if (kind === 'password') {
+    api.login.mockResolvedValueOnce({ authenticated: true })
+    await wrapper.get('#email').setValue('owner@example.test')
+    await wrapper.get('#password').setValue(password)
+    await wrapper.get('form').trigger('submit')
+  } else if (kind === 'passkey') {
+    api.loginWithPasskey.mockResolvedValueOnce({ authenticated: true })
+    await wrapper.get('.passkey-button').trigger('click')
+  }
+  await flushPromises()
+  expect(navigation.replaceLocation).toHaveBeenCalledWith('/?mcp_authorize=challenge')
+})
 
 async function fillCredentials(wrapper, mode = 'invite') {
   await wrapper.get('#operation-token').setValue('test-operation-token')

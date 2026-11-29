@@ -15,7 +15,7 @@ test('owner API uses same-origin endpoints, CSRF and no bearer; approvals forwar
     json({ authenticated: true, user: { id: 'owner' }, csrf_token: 'csrf' }),
     json({ connections: [{ ...connection, token: 'never-list' }] }), json({ ...connection, token: 'once' }),
     json({ drafts: [draft] }), json(draft),
-    new Response(null, { status: 204 }), new Response(null, { status: 204 }), new Response(null, { status: 204 })
+    json({ success: true }), json({ success: true }), json({ success: true })
   ]
   const calls = []
   global.fetch = async (url, opts) => { calls.push([url, opts]); return responses.shift() }
@@ -47,18 +47,41 @@ test('owner API uses same-origin endpoints, CSRF and no bearer; approvals forwar
 test('consent and connection management resume once after marked recent-auth challenges only', async () => {
   let reauthCount = 0
   window.dispatchEvent = event => { assert.equal(event.type, 'omni-money:reauth-required'); reauthCount++; event.detail.resolve(true) }
-  const results = [json({}, 428), json({ client_name: 'scanner', redirect_uri: 'https://scanner.example/return' }),
+  const results = [json({ authenticated: true, user: { id: 'owner' }, csrf_token: 'csrf' }),
+    json({}, 428), json({ client_name: 'scanner', redirect_uri: 'https://scanner.example/return' }),
     json({ recent_auth_required: true }, 403), json({ redirect_uri: 'https://scanner.example/return?code=c' }),
     json({ csrf_rejected: true }, 403)]
   const calls = []
   global.fetch = async (url, opts) => { calls.push([url, opts]); return results.shift() }
+  await getAuthStatus()
   assert.equal((await api.getMcpConsent('challenge')).client_name, 'scanner')
-  assert.equal((await api.grantMcpConsent('challenge', 'mine')).redirect_uri, 'https://scanner.example/return?code=c')
+  assert.equal((await api.grantMcpConsent('challenge', 'mine', undefined, 'owner')).redirect_uri, 'https://scanner.example/return?code=c')
   await assert.rejects(api.issueMcpConnection('scanner'), { status: 403 })
   assert.equal(reauthCount, 2)
-  assert.equal(calls[3][0], '/api/mcp/consent/challenge')
-  assert.deepEqual(JSON.parse(calls[3][1].body), { label: 'mine' })
-  assert.equal(calls.length, 5)
+  assert.equal(calls[4][0], '/api/mcp/consent/challenge')
+  assert.deepEqual(JSON.parse(calls[4][1].body), { label: 'mine' })
+  assert.equal(calls.length, 6)
+  clearSessionSecrets()
+})
+
+test('consent never starts or resumes under another owner’s refreshed session', async () => {
+  const calls = []
+  let activeOwner = 'owner'
+  global.fetch = async (url) => {
+    calls.push(url)
+    return url === '/api/auth/status'
+      ? json({ authenticated: true, user: { id: activeOwner }, csrf_token: `csrf-${activeOwner}` })
+      : json({ recent_auth_required: true }, 428)
+  }
+  window.dispatchEvent = event => {
+    activeOwner = 'other'
+    event.detail.resolve(getAuthStatus())
+  }
+  await getAuthStatus()
+  await assert.rejects(api.grantMcpConsent('challenge', 'mine', undefined, 'owner'), { code: 'session_invalidated' })
+  await assert.rejects(api.grantMcpConsent('challenge', 'mine', undefined, 'owner'), { code: 'session_invalidated' })
+  assert.deepEqual(calls, ['/api/auth/status', '/api/mcp/consent/challenge', '/api/auth/status'])
+  clearSessionSecrets()
 })
 
 test('cancelling a panel during reauthentication cannot replay its mutation', async () => {
@@ -89,5 +112,6 @@ test('draft previews allow only normalized JPEG/PNG byte envelopes, never URLs o
   assert.equal(normalizedDraftImage({ mime_type: 'image/jpeg', data: '/9j/2Q==' }), 'data:image/jpeg;base64,/9j/2Q==')
   for (const image of [null, { data_url: 'https://tracker.example/pixel' },
     { mime_type: 'image/svg+xml', data: 'PHN2Zz4=' }, { mime_type: 'image/png', data: 'PHN2Zz4=' },
+    { mime_type: ['image/png'], data: 'iVBORw0KGgo=' }, { mime_type: 'image/png', data: 'iVBORw0KGgo\n' },
     { mime_type: 'image/png', data: 'data:image/png;base64,iVBORw0KGgo=' }]) assert.equal(normalizedDraftImage(image), '')
 })

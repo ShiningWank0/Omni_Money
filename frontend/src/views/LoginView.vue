@@ -6,6 +6,7 @@
           <h1 class="app-title">Omni Money</h1>
           <BuildInfo />
           <p v-if="pageTitle" class="app-subtitle">{{ pageTitle }}</p>
+          <p v-if="awaitingMcpLogin">ログイン後に MCP 接続の内容を確認します。ログインだけでは接続は許可されません。</p>
         </div>
 
         <div v-if="!setupRequired" class="auth-mode-tabs" aria-label="アカウント操作">
@@ -133,6 +134,8 @@ import {
 } from '../utils/api'
 import { passkeysSupported } from '../utils/passkeys'
 import { validateNewPassword, validatePasswordBytes } from '../utils/passwordPolicy'
+import { mcpChallenge, withMcpChallenge } from '../utils/mcp'
+import { replaceLocation } from '../utils/navigation'
 import {
   destroySecretBytes,
   generateRecoverySecret,
@@ -143,6 +146,7 @@ import {
 const requestedMode = new URLSearchParams(window.location.search).get('mode')
 let forceLoginRequired = new URLSearchParams(window.location.search).get('force') === '1'
 const mode = ref(['invite', 'reset'].includes(requestedMode) ? requestedMode : 'login')
+const awaitingMcpLogin = ref(!isWailsMode && mode.value === 'login' && !!mcpChallenge(window.location.search))
 const email = ref('')
 const password = ref('')
 const passwordConfirmation = ref('')
@@ -206,6 +210,7 @@ function clearFormSecrets({ clearGenerated = true } = {}) {
 }
 
 function applyMode(nextMode, message = '') {
+  awaitingMcpLogin.value = false
   clearFormSecrets()
   accountStep.value = 'credentials'
   mode.value = nextMode
@@ -217,7 +222,12 @@ function applyMode(nextMode, message = '') {
 }
 
 function setMode(nextMode) {
-  if (!loading.value) applyMode(nextMode)
+  if (!loading.value && nextMode !== mode.value) applyMode(nextMode)
+}
+
+function enterAuthenticatedApp() {
+  if (awaitingMcpLogin.value) replaceLocation(withMcpChallenge('/', window.location.search))
+  else window.location.href = '/'
 }
 
 function updateCompactLayout(event) {
@@ -239,12 +249,13 @@ onMounted(async () => {
     const status = await getAuthStatus()
     setupRequired.value = Boolean(status?.setup_required)
     if (setupRequired.value) {
+      awaitingMcpLogin.value = false
       mode.value = 'login'
       accountStep.value = 'credentials'
       window.history.replaceState({}, '', '/login')
       prepareRecoveryCode()
     } else if (status?.authenticated && mode.value === 'login' && !forceLoginRequired) {
-      window.location.href = '/'
+      enterAuthenticatedApp()
       return
     } else if (mode.value !== 'login') {
       prepareRecoveryCode()
@@ -387,7 +398,7 @@ async function handleSubmit() {
     await login(email.value, password.value)
     forceLoginRequired = false
     completed = true
-    window.location.href = '/'
+    enterAuthenticatedApp()
   } catch (error) {
     if (isAccountFlow.value) accountStep.value = 'credentials'
     errorMessage.value = error?.message || '操作に失敗しました'
@@ -415,7 +426,7 @@ async function handlePasskeyLogin() {
   try {
     await loginWithPasskey()
     forceLoginRequired = false
-    window.location.href = '/'
+    enterAuthenticatedApp()
   } catch (error) {
     errorMessage.value = error?.message || 'パスキー認証に失敗しました'
   } finally {

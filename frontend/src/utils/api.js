@@ -134,10 +134,14 @@ export function apiFetch(url, options = {}, config = {}) {
 
 async function apiFetchCore(url, options = {}, config = {}) {
   const generation = clientSessionGeneration
+  const { expectedUserID } = config
   const path = getPathname(url)
   const isLogout = path === '/api/auth/logout'
   if (logoutPending && !isLogout && !config.logoutRecovery && !config.saveReceipt) {
     throw new ApiError('ログアウト中のため、この操作は終了しました', { code: 'session_invalidated' })
+  }
+  if (expectedUserID !== undefined && expectedUserID !== authenticatedUserID) {
+    throw new ApiError('確認したアカウントと現在のログインが一致しません', { code: 'session_invalidated' })
   }
   const { skipAuthRedirect = false, skipReauth = false } = config
   const method = (options.method || 'GET').toUpperCase()
@@ -160,7 +164,8 @@ async function apiFetchCore(url, options = {}, config = {}) {
     throw new ApiError('通信に失敗しました', { code: 'network_error', cause })
   }
 
-  if (!isLogout && !config.saveReceipt && generation !== clientSessionGeneration) {
+  if ((!isLogout && !config.saveReceipt && generation !== clientSessionGeneration) ||
+      (expectedUserID !== undefined && expectedUserID !== authenticatedUserID)) {
     try { await response.body?.cancel() } catch { /* response already consumed */ }
     throw new ApiError('セッションが終了したため、応答を破棄しました', { code: 'session_invalidated' })
   }

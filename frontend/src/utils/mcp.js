@@ -49,7 +49,8 @@ export function approvedCallback(preview, result) {
 // The detail endpoint supplies re-encoded raster bytes, never URLs. Do not
 // treat filenames, HTML, SVG or arbitrary data: strings as image sources.
 export function normalizedDraftImage(image) {
-  if (!image || typeof image.data !== 'string' || image.data.length % 4 !== 0) return ''
+  if (!image || typeof image.mime_type !== 'string' || typeof image.data !== 'string' ||
+      image.data.length % 4 !== 0 || image.data.trim() !== image.data) return ''
   const prefix = { 'image/jpeg': '/9j/', 'image/png': 'iVBORw0KGgo' }
   if (!Object.hasOwn(prefix, image.mime_type) || !image.data.startsWith(prefix[image.mime_type]) ||
       !/^[A-Za-z0-9+/]+={0,2}$/.test(image.data)) return ''

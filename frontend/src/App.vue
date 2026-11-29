@@ -94,6 +94,8 @@
           <button class="menu-btn" @click="showImportCSVModalMethod">CSVインポート</button>
           <button class="menu-btn menu-group-start" @click="openCreditCardSettings">クレジットカード設定</button>
           <button v-if="serverFeatures.ai" class="menu-btn" @click="openAIAPIConsole">AI API操作</button>
+          <button v-if="serverFeatures.mcp_drafts" class="menu-btn" @click="openMcp('drafts')">MCP 取引下書き</button>
+          <button v-if="serverFeatures.mcp_drafts" class="menu-btn" @click="openMcp('connections')">MCP 接続管理</button>
           <button class="menu-btn" @click="openBankAccountSettings">銀行口座設定</button>
           <button class="menu-btn menu-group-start" @click="showGraphModal">残高推移グラフ表示</button>
           <button class="menu-btn" @click="openTagChart">タグ別分析</button>
@@ -278,6 +280,22 @@
       @close="showPasskeySettings = false"
     />
 
+    <McpConnections
+      v-if="serverFeatures.mcp_drafts && (mcpPanel === 'connections' || mcpPanel === 'consent')"
+      :key="currentServerUserId + mcpPanel"
+      :owner="mcpOwner"
+      :owner-id="currentServerUserId"
+      :challenge="consentChallenge"
+      @close="closeMcp"
+    />
+    <McpDrafts
+      v-if="serverFeatures.mcp_drafts && mcpPanel === 'drafts'"
+      :key="currentServerUserId"
+      :owner="mcpOwner"
+      @close="closeMcp"
+      @approved="refreshLedger"
+    />
+
     <div v-if="showDesktopIdleSettings" class="reauth-overlay" @click.self="closeDesktopIdleSettings">
       <form class="reauth-card floating-close-panel" role="dialog" aria-modal="true" aria-labelledby="desktop-idle-title" @submit.prevent="saveDesktopIdleSettings">
         <PanelCloseButton class="panel-floating-close" @click="closeDesktopIdleSettings" />
@@ -386,6 +404,7 @@ import { passkeysSupported } from './utils/passkeys'
 import { validatePasswordBytes } from './utils/passwordPolicy'
 import { formatExactCurrency } from './utils/exactAmount'
 import { reloadLocation, replaceLocation } from './utils/navigation'
+import { clearMcpChallenge, mcpChallenge, withMcpChallenge } from './utils/mcp'
 
 // 初期表示に不要な管理・分析モーダルは、開いた時だけ読み込む。
 const CSVImportModal = defineAsyncComponent(() => import('./components/CSVImportModal.vue'))
@@ -398,6 +417,8 @@ const TagManager = defineAsyncComponent(() => import('./components/TagManager.vu
 const AIAPIConsoleModal = defineAsyncComponent(() => import('./components/AIAPIConsoleModal.vue'))
 const ServerAccountAdminModal = defineAsyncComponent(() => import('./components/ServerAccountAdminModal.vue'))
 const PasskeySettingsModal = defineAsyncComponent(() => import('./components/PasskeySettingsModal.vue'))
+const McpDrafts = defineAsyncComponent(() => import('./components/McpDrafts.vue'))
+const McpConnections = defineAsyncComponent(() => import('./components/McpConnections.vue'))
 const CredentialSettingsModal = defineAsyncComponent(() => import('./components/CredentialSettingsModal.vue'))
 import {
   addTransaction,
@@ -455,7 +476,10 @@ const reauthPasswordInput = ref(null)
 let reauthRequest = null
 let reauthListenerRegistered = false
 const idleTimeoutSeconds = ref(0)
-const serverFeatures = ref({ admin: false, ai: false, snapshots: isWailsMode, passkeys: false })
+const serverFeatures = ref({ admin: false, ai: false, snapshots: isWailsMode, passkeys: false, mcp_drafts: false })
+const mcpPanel = ref('')
+const mcpOwner = ref('')
+const consentChallenge = ref('')
 const canUsePasskeyReauth = computed(() => !isWailsMode && serverFeatures.value.passkeys && passkeysSupported())
 const currentServerUserId = ref('')
 const idleScreenLocked = ref(false)
@@ -850,6 +874,17 @@ function openPasskeySettings() {
   showPasskeySettings.value = true
 }
 
+function openMcp(panel) {
+  if (idleScreenLocked.value || !serverFeatures.value.mcp_drafts) return
+  showMenu.value = false
+  mcpPanel.value = panel
+}
+
+function closeMcp() {
+  mcpPanel.value = ''
+  consentChallenge.value = ''
+}
+
 function openDesktopIdleSettings() {
   showMenu.value = false
   desktopIdleDraftMinutes.value = desktopIdleMinutes.value
@@ -997,6 +1032,10 @@ function clearSensitiveStateForIdle(preserveCredentialSettings = false) {
   showAIAPIConsole.value = false
   showServerAccountAdmin.value = false
   showPasskeySettings.value = false
+  closeMcp()
+  mcpOwner.value = ''
+  serverFeatures.value.mcp_drafts = false
+  if (!isWailsMode) clearMcpChallenge()
   showDesktopIdleSettings.value = false
   desktopIdleSettingsError.value = ''
 	  if (!preserveCredentialSettings) showCredentialSettings.value = false
@@ -1141,13 +1180,19 @@ function lockDesktopVaultNow() {
 
 function applyServerAuthStatus(status) {
   if (isWailsMode || !status?.features) return
+  currentServerUserId.value = typeof status?.user?.id === 'string' ? status.user.id : ''
   serverFeatures.value = {
     admin: Boolean(status.features.admin),
     ai: Boolean(status.features.ai),
     snapshots: Boolean(status.features.snapshots),
-    passkeys: Boolean(status.features.passkeys)
+    passkeys: Boolean(status.features.passkeys),
+    mcp_drafts: status.authenticated === true && !!currentServerUserId.value && status.features.mcp_drafts === true
   }
-  currentServerUserId.value = typeof status?.user?.id === 'string' ? status.user.id : ''
+  if (serverFeatures.value.mcp_drafts) {
+    const user = status.user
+    const identity = user.email || currentServerUserId.value
+    mcpOwner.value = user.display_name ? `${user.display_name}（${identity}）` : identity
+  }
 }
 
 async function handlePageShow(event) {
@@ -1513,6 +1558,18 @@ onMounted(async () => {
     const authStatus = await getAuthStatus()
     if (generation !== financialUIGeneration || !componentMounted) return
     applyServerAuthStatus(authStatus)
+    const challenge = mcpChallenge(window.location.search)
+    if (challenge && authStatus?.authenticated === false) {
+      replaceLocation(withMcpChallenge('/login', window.location.search))
+      return
+    }
+    clearMcpChallenge()
+    if (challenge && serverFeatures.value.mcp_drafts) {
+      consentChallenge.value = challenge
+      openMcp('consent')
+    } else if (challenge) {
+      showToast('このアカウントでは MCP 接続は利用できません。', 'error')
+    }
     if (componentMounted && !isWailsMode && authStatus?.authenticated) {
       const serverIdleSeconds = Number(authStatus?.idle_timeout_seconds)
       if (Number.isFinite(serverIdleSeconds) && serverIdleSeconds > 0) {
