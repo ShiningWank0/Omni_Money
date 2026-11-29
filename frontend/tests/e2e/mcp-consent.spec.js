@@ -36,6 +36,7 @@ test('owner login and explicit, reauthenticated consent precede the OAuth callba
       }
     } else if (req.method() === 'GET' && authenticated) {
       if (path === '/api/mcp/consent/challenge') return reply({ client_name: 'Scanner', redirect_uri: callback })
+      if (path === '/api/mcp/drafts') return reply({ drafts: [] })
       if (path === '/api/transaction-saves') return reply({ saves: [] })
       if (['/api/accounts', '/api/transactions', '/api/items', '/api/bank_account_settings', '/api/credit_card_settings'].includes(path)) return reply([])
     }
@@ -119,7 +120,7 @@ test('review displays a raster preview and posts only the edited draft once', as
   await expect(page.locator('[data-injected]')).toHaveCount(0)
   await panel.getByLabel('項目名').fill('Reviewed item')
   await panel.getByLabel('金額（円）').fill('300')
-  const approve = panel.getByRole('button', { name: '承認して家計簿に登録' })
+  const approve = panel.getByRole('button', { name: '承認', exact: true })
   await expect(approve).toBeEnabled()
   expect(writes).toEqual([])
   await approve.click()

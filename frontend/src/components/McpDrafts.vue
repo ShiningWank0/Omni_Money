@@ -1,9 +1,9 @@
 <template>
-  <McpDialog title="MCP 取引下書き" :busy="busy" :error="error" :notice="notice" @close="emit('close')">
+  <McpDialog title="MCP 取引下書き" :busy="busy" :error="error" :notice="notice" @close="closePanel">
     <p><bdi>{{ owner }}</bdi> の保管庫。内容と添付画像を確認し、必要な箇所を直してから承認してください。</p>
     <template v-if="editing">
       <button type="button" :disabled="busy" @click="backToList">一覧に戻る</button>
-      <form @submit.prevent="approve">
+      <form ref="reviewForm" @submit.prevent>
         <fieldset :disabled="busy">
           <legend>取引内容</legend>
           <label>資金項目<input v-model.trim="editing.account" required></label>
@@ -25,7 +25,7 @@
         </figure>
         <p v-if="badPreview" role="alert">安全に表示できない画像があるため、この下書きは承認できません。</p>
         <p v-else-if="!allPreviewsLoaded" role="status">添付画像を読み込み中…</p>
-        <button type="submit" class="primary" :disabled="busy || badPreview || !allPreviewsLoaded">承認して家計簿に登録</button>
+        <button type="button" class="primary" :disabled="busy || badPreview || !allPreviewsLoaded" @click="approve">承認</button>
         <button type="button" :disabled="busy" @click="discard(detail.id)">下書きを破棄</button>
       </form>
     </template>
@@ -61,6 +61,7 @@ const { busy, error, notice, run } = useMcpOperation()
 const drafts = ref(null)
 const detail = ref(null)
 const editing = ref(null)
+const reviewForm = ref(null)
 const imageFailed = ref(false)
 const loadedImages = ref(0)
 const previews = computed(() => (detail.value?.transaction.images || []).map(image => ({
@@ -95,11 +96,13 @@ function closeDetail() {
 }
 
 function backToList() {
-  if (props.initialDraftId && drafts.value === null) {
-    emit('close')
-    return
-  }
   closeDetail()
+  if (props.initialDraftId && drafts.value === null) emit('close')
+}
+
+function closePanel() {
+  closeDetail()
+  emit('close')
 }
 
 function removeRow(id) {
@@ -108,7 +111,8 @@ function removeRow(id) {
 }
 
 function approve() {
-  if (!editing.value || badPreview.value || !allPreviewsLoaded.value) return
+  if (busy.value || !editing.value || badPreview.value || !allPreviewsLoaded.value) return
+  if (!reviewForm.value?.reportValidity()) return
   const id = detail.value.id
   return run(signal => approveMcpDraft(id, editing.value, signal), () => {
     removeRow(id)

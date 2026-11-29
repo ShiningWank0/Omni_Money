@@ -242,7 +242,7 @@ it('marks pending drafts separately from ledger rows, filters them independently
   expect(mcp.getMcpDraft).toHaveBeenCalledWith(draft.id, expect.anything())
   expect(mcp.approveMcpDraft).not.toHaveBeenCalled()
   await dialog.get('textarea').setValue('確認済み')
-  await dialog.get('form').trigger('submit')
+  await clickButton(dialog, '承認')
   await flushPromises()
   expect(mcp.approveMcpDraft).toHaveBeenCalledWith(draft.id, { ...transaction, memo: '確認済み' }, expect.anything())
   expect(wrapper.find('.mcp-dialog').exists()).toBe(false)
