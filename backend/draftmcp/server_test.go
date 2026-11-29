@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -134,6 +133,7 @@ func TestTransportBounds(t *testing.T) {
 		{"GET", "/mcp", "", false, 405}, {"DELETE", "/mcp", "", false, 405},
 		{"POST", "/mcp", "[]", false, 400}, {"POST", "/mcp", "{}", true, 400},
 		{"POST", "/mcp?username=nobody", "{}", false, 400},
+		{"POST", "/mcp?", "{}", false, 400},
 		{"POST", "/mcp", "{" + strings.Repeat(" ", MaxMessageBytes), false, 413},
 	} {
 		r := httptest.NewRequest(tc.method, tc.target, strings.NewReader(tc.body))
@@ -173,7 +173,7 @@ func TestSDKHTTPClientAndOpaqueSubmissionErrors(t *testing.T) {
 	}))
 	defer endpoint.Close()
 	client := mcp.NewClient(&mcp.Implementation{Name: "another-client", Version: "1"}, nil)
-	session, err := client.Connect(t.Context(), &mcp.StreamableClientTransport{Endpoint: endpoint.URL, DisableStandaloneSSE: true}, nil)
+	session, err := client.Connect(t.Context(), &mcp.StreamableClientTransport{Endpoint: endpoint.URL}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestSDKHTTPClientAndOpaqueSubmissionErrors(t *testing.T) {
 		t.Fatalf("list: %+v, %v", tools, err)
 	}
 	result, err := session.CallTool(t.Context(), &mcp.CallToolParams{Name: ToolName, Arguments: json.RawMessage(testArgs)})
-	if err != nil || !result.IsError || fmt.Sprint(result.Content[0].(*mcp.TextContent).Text) != "Draft submission was not confirmed." {
+	if err != nil || !result.IsError || result.Content[0].(*mcp.TextContent).Text != "Draft submission was not confirmed." {
 		t.Fatalf("call: %+v, %v", result, err)
 	}
 }

@@ -16,6 +16,9 @@ import (
 
 type submitFunc = func(context.Context, string, models.TransactionRequest) error
 
+// AcceptedReceipt confirms admission for owner review without exposing vault data.
+const AcceptedReceipt = "Draft accepted for review."
+
 // NewServer registers a constant tool definition, independent of any user's
 // vault, accounts or history. The submit callback is the sole write authority.
 func NewServer(submit submitFunc) *mcp.Server {
@@ -36,7 +39,7 @@ func NewServer(submit submitFunc) *mcp.Server {
 		if submit == nil || submit(ctx, id, tx) != nil {
 			return textResult("Draft submission was not confirmed.", true), nil
 		}
-		return textResult("Draft accepted for review.", false), nil
+		return textResult(AcceptedReceipt, false), nil
 	})
 	s.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
@@ -74,7 +77,7 @@ func NewHandler(submit submitFunc) http.Handler {
 			http.Error(w, "Method not allowed.", http.StatusMethodNotAllowed)
 			return
 		}
-		if len(r.Header.Values("Cookie")) != 0 || r.URL.RawQuery != "" {
+		if len(r.Header.Values("Cookie")) != 0 || r.URL.RawQuery != "" || r.URL.ForceQuery {
 			http.Error(w, "Cookies and query parameters are not accepted.", http.StatusBadRequest)
 			return
 		}
