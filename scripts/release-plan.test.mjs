@@ -50,8 +50,11 @@ test('fixing a product release workflow resumes that product at the current VERS
   assert.deepEqual(releasePlan('push', ['.github/workflows/release-docker.yml']), { desktop: false, docker: true })
   assert.deepEqual(releasePlan('push', ['.github/workflows/release-desktop.yml']), { desktop: true, docker: false })
 })
+test('VERSION changes validate both product builds in pull requests', () => {
+  assert.deepEqual(releasePlan('pull_request', ['VERSION', 'docs/releases/2.6.2.md']), { desktop: true, docker: true })
+})
 test('PR license and orchestration changes validate both product builds', () => {
-  for (const path of ['licenses/approved.json', 'frontend/src/generated/thirdPartyNotices.json', 'scripts/oss-notices.mjs', '.github/workflows/ci.yml', 'build/locks/docker.json', '.github/actions/setup-fixed-docker/action.yml']) {
+  for (const path of ['licenses/approved.json', 'frontend/src/generated/thirdPartyNotices.json', 'scripts/oss-notices.mjs', 'scripts/release-plan.mjs', '.github/workflows/ci.yml', 'build/locks/docker.json', '.github/actions/setup-fixed-docker/action.yml']) {
     assert.deepEqual(releasePlan('pull_request', [path]), { desktop: true, docker: true })
   }
   assert.deepEqual(releasePlan('pull_request', ['docs/how-to-use.md']), { desktop: false, docker: false })
@@ -67,6 +70,12 @@ test('manual Docker rehearsals are opt-in; scheduled scans never publish', () =>
 })
 test('native and development Wails harness changes automatically validate desktop artifacts', () => {
   for (const path of ['scripts/wails-native-integration.mjs', 'scripts/wails-native-ui.py', 'scripts/wails-native-integration.test.mjs', 'scripts/wails-dev-integration.mjs', 'scripts/wails-windows-integration.mjs']) {
+    assert.deepEqual(releasePlan('pull_request', [path]), { desktop: true, docker: false })
+  }
+})
+
+test('macOS startup harness changes automatically validate desktop artifacts', () => {
+  for (const path of ['scripts/wails-macos-startup.mjs', 'scripts/wails-macos-windows.swift', 'scripts/wails-macos-startup.test.mjs']) {
     assert.deepEqual(releasePlan('pull_request', [path]), { desktop: true, docker: false })
   }
 })
