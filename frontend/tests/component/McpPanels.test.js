@@ -5,7 +5,7 @@ import McpDrafts from '../../src/components/McpDrafts.vue'
 
 const api = vi.hoisted(() => Object.fromEntries([
   'denyMcpConsent', 'getMcpConsent', 'grantMcpConsent', 'issueMcpConnection', 'listMcpConnections', 'revokeMcpConnection',
-  'approveMcpDraft', 'discardMcpDraft', 'getMcpDraft', 'listMcpDrafts'
+  'approveMcpDraft', 'discardMcpDraft', 'getMcpDraft'
 ].map(name => [name, vi.fn()])))
 vi.mock('../../src/utils/mcpApi', () => api)
 const navigation = vi.hoisted(() => ({ replaceLocation: vi.fn() }))
@@ -26,7 +26,6 @@ beforeEach(() => {
   api.getMcpConsent.mockResolvedValue(metadata)
   api.grantMcpConsent.mockResolvedValue({ redirect_uri: metadata.redirect_uri + '&code=x' })
   api.listMcpConnections.mockResolvedValue([])
-  api.listMcpDrafts.mockResolvedValue([draft])
   api.getMcpDraft.mockResolvedValue({ ...draft, transaction: { ...transaction, images: [image] } })
 })
 
@@ -132,14 +131,14 @@ it('reveals the issued token once and can revoke without redisplaying it', async
   expect(wrapper.text()).toContain('有効な接続はありません')
 })
 
-it('loads images only on review and submits the edited scalars without attachment input', async () => {
-  const wrapper = mount(McpDrafts, { props: { owner } })
-  await flushPromises()
-  expect(wrapper.text()).toContain(hostile)
-  expect(api.getMcpDraft).not.toHaveBeenCalled()
+const reviewProps = { owner, draftId: draft.id, fundItems: ['cash'], itemNames: [] }
+
+it('displays the ready review in the standard editor and submits only the edited scalars', async () => {
+  const wrapper = mount(McpDrafts, { props: reviewProps })
   expect(wrapper.find('img').exists()).toBe(false)
-  await button(wrapper, '確認・編集').trigger('click')
   await flushPromises()
+  expect(wrapper.get('.transaction-modal').exists()).toBe(true)
+  expect(button(wrapper, '一覧に戻る')).toBeUndefined()
   expect(wrapper.get('img').attributes('src')).toBe('data:image/png;base64,' + image.data)
   expect(wrapper.get('figcaption').text()).toBe(hostile)
   expect(wrapper.find('[data-injected]').exists()).toBe(false)
@@ -149,11 +148,11 @@ it('loads images only on review and submits the edited scalars without attachmen
   expect(api.approveMcpDraft).not.toHaveBeenCalled()
   await wrapper.get('img').trigger('load')
   expect(approve.element.disabled).toBe(false)
-  await wrapper.get('textarea').setValue('owner edit')
-  await wrapper.get('input[type="number"]').setValue('0')
+  await wrapper.get('input[placeholder="メモを入力"]').setValue('owner edit')
+  await wrapper.get('input[inputmode="numeric"]').setValue('0')
   await approve.trigger('click')
   expect(api.approveMcpDraft).not.toHaveBeenCalled()
-  await wrapper.get('input[type="number"]').setValue('305')
+  await wrapper.get('input[inputmode="numeric"]').setValue('305')
   expect(api.approveMcpDraft).not.toHaveBeenCalled()
   let finishApproval
   api.approveMcpDraft.mockReturnValueOnce(new Promise(resolve => { finishApproval = resolve }))
@@ -166,6 +165,7 @@ it('loads images only on review and submits the edited scalars without attachmen
   await flushPromises()
   expect(api.approveMcpDraft).toHaveBeenCalledWith('d1', { ...transaction, memo: 'owner edit', amount: 305 }, expect.anything())
   expect(wrapper.emitted('approved')).toHaveLength(1)
+  expect(wrapper.emitted('close')).toHaveLength(1)
   expect(wrapper.text()).not.toContain(hostile)
 })
 
@@ -173,33 +173,33 @@ it('blocks unsafe image previews and allows discard without adding a transaction
   api.getMcpDraft.mockResolvedValueOnce({ ...draft, transaction: { ...transaction, images: [
     { filename: hostile, mime_type: 'image/svg+xml', data: 'PHN2Zz4=', data_url: 'https://elsewhere.example/track' }
   ] } })
-  const wrapper = mount(McpDrafts, { props: { owner } })
-  await flushPromises()
-  await button(wrapper, '確認・編集').trigger('click')
+  const wrapper = mount(McpDrafts, { props: reviewProps })
   await flushPromises()
   expect(wrapper.find('img').exists()).toBe(false)
   expect(button(wrapper, '承認').element.disabled).toBe(true)
   await wrapper.get('form').trigger('submit')
   expect(api.approveMcpDraft).not.toHaveBeenCalled()
-  vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
-  await button(wrapper, '下書きを破棄').trigger('click')
+  await button(wrapper, '破棄').trigger('click')
   expect(api.discardMcpDraft).not.toHaveBeenCalled()
-  await button(wrapper, '下書きを破棄').trigger('click')
+  await button(wrapper, 'いいえ').trigger('click')
+  await button(wrapper, '破棄').trigger('click')
+  await button(wrapper, 'はい').trigger('click')
   await flushPromises()
   expect(api.discardMcpDraft).toHaveBeenCalledWith('d1', expect.anything())
   expect(wrapper.emitted('approved')).toBeUndefined()
+  expect(wrapper.emitted('discarded')).toEqual([['d1']])
 })
 
 it.each(['back button', 'backdrop'])('leaves a draft unchanged when dismissed with the %s', async method => {
   const response = { ...draft, transaction: { ...transaction, images: [image] } }
   api.getMcpDraft.mockResolvedValueOnce(response)
-  const wrapper = mount(McpDrafts, { props: { owner, initialDraftId: draft.id } })
+  const wrapper = mount(McpDrafts, { props: reviewProps })
   await flushPromises()
-  await wrapper.get('textarea').setValue('unsaved memo')
+  await wrapper.get('input[placeholder="メモを入力"]').setValue('unsaved memo')
   if (method === 'back button') {
-    await button(wrapper, '一覧に戻る').trigger('click')
+    await button(wrapper, '戻る').trigger('click')
   } else {
-    await wrapper.get('.mcp-overlay').trigger('click')
+    await wrapper.get('.modal-overlay').trigger('click')
   }
   expect(wrapper.find('form').exists()).toBe(false)
   expect(wrapper.emitted('close')).toHaveLength(1)

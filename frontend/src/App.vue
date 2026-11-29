@@ -59,6 +59,11 @@
                 </button>
               </div>
               <div class="fund-item-list">
+                <label v-if="serverFeatures.mcp_drafts" class="fund-item-checkbox">
+                  <input type="checkbox" v-model="includeMcpDrafts" @change="refreshMcpDraftRows">
+                  <span class="checkmark"></span>
+                  <span class="fund-item-name">仮データ</span>
+                </label>
                 <label v-for="fundItemName in store.actualFundItems" :key="fundItemName" class="fund-item-checkbox">
                   <input
                     type="checkbox"
@@ -67,11 +72,6 @@
                   >
                   <span class="checkmark"></span>
                   <span class="fund-item-name">{{ fundItemName }}{{ serverFeatures.mcp_drafts && fundItemName === '仮データ' ? '（資金項目）' : '' }}</span>
-                </label>
-                <label v-if="serverFeatures.mcp_drafts" class="fund-item-checkbox">
-                  <input type="checkbox" v-model="includeMcpDrafts" @change="refreshMcpDraftRows">
-                  <span class="checkmark"></span>
-                  <span class="fund-item-name">仮データ</span>
                 </label>
               </div>
             </div>
@@ -99,7 +99,6 @@
           <button class="menu-btn" @click="showImportCSVModalMethod">CSVインポート</button>
           <button class="menu-btn menu-group-start" @click="openCreditCardSettings">クレジットカード設定</button>
           <button v-if="serverFeatures.ai" class="menu-btn" @click="openAIAPIConsole">AI API操作</button>
-          <button v-if="serverFeatures.mcp_drafts" class="menu-btn" @click="openMcp('drafts')">MCP 取引下書き</button>
           <button v-if="serverFeatures.mcp_drafts" class="menu-btn" @click="openMcp('connections')">MCP 接続管理</button>
           <button class="menu-btn" @click="openBankAccountSettings">銀行口座設定</button>
           <button class="menu-btn menu-group-start" @click="showGraphModal">残高推移グラフ表示</button>
@@ -306,10 +305,12 @@
       @close="closeMcp"
     />
     <McpDrafts
-      v-if="serverFeatures.mcp_drafts && mcpPanel === 'drafts'"
-      :key="currentServerUserId"
+      v-if="serverFeatures.mcp_drafts && mcpPanel === 'drafts' && reviewingMcpDraftId"
+      :key="currentServerUserId + ':' + reviewingMcpDraftId"
       :owner="mcpOwner"
-      :initial-draft-id="reviewingMcpDraftId"
+      :draft-id="reviewingMcpDraftId"
+      :fund-items="store.accounts"
+      :item-names="store.itemNames"
       @close="closeMcp"
       @approved="handleMcpDraftApproved"
       @discarded="handleMcpDraftDiscarded"
@@ -697,13 +698,13 @@ function clearMcpDraftListRequest() {
 
 function handleMcpDraftApproved(id) {
   removeMcpDraftRow(id)
-  if (reviewingMcpDraftId.value) showToast('承認した取引を家計簿に登録しました。')
+  showToast('承認した取引を家計簿に登録しました。')
   void refreshLedger()
 }
 
 function handleMcpDraftDiscarded(id) {
   removeMcpDraftRow(id)
-  if (reviewingMcpDraftId.value) showToast('下書きを破棄しました。')
+  showToast('仮データを破棄しました。')
 }
 
 // データ更新
@@ -752,6 +753,7 @@ function showAddModal() {
 function showTransactionDetails(tx) {
   if (tx.draftId) {
     openMcp('drafts', tx.draftId)
+    void store.fetchItems(tx.account)
     return
   }
   viewingTransaction.value = { ...tx }

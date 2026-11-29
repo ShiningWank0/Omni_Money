@@ -1,11 +1,11 @@
 <template>
   <div class="modal-overlay" @click="!busy && $emit('close')">
-    <div class="modal-content transaction-modal" @click.stop>
+    <div class="modal-content transaction-modal" role="dialog" aria-modal="true" aria-labelledby="transaction-edit-title" @click.stop>
       <div class="panel-header">
-        <h3>{{ isEditMode ? '取引を編集' : '新しい取引を追加' }}</h3>
+        <h3 id="transaction-edit-title">{{ draftReview ? '仮データを確認' : isEditMode ? '取引を編集' : '新しい取引を追加' }}</h3>
         <PanelCloseButton :disabled="busy" @click="$emit('close')" />
       </div>
-      <form @submit.prevent="handleSubmit" :aria-busy="busy">
+      <form ref="transactionForm" @submit.prevent="!draftReview && handleSubmit()" :aria-busy="busy">
         <fieldset :disabled="busy" :inert="busy" class="transaction-fields">
         <div class="form-container">
           <div class="transaction-primary-fields">
@@ -69,7 +69,7 @@
           </div>
 
           <!-- タグ選択 (Agent.md §6.6) -->
-          <div class="form-row">
+          <div v-if="!draftReview" class="form-row">
             <label>タグ:</label>
             <div class="tag-selector">
               <div class="selected-tags">
@@ -149,7 +149,7 @@
           <section class="transaction-image-panel" aria-labelledby="transaction-images-title">
             <div class="image-panel-heading">
               <h4 id="transaction-images-title">画像</h4>
-              <span>{{ activeImageCount }} / {{ MAX_IMAGE_COUNT }} 枚</span>
+              <span>{{ activeImageCount }}{{ draftReview ? '' : ' / ' + MAX_IMAGE_COUNT }} 枚</span>
             </div>
             <p v-if="isEditMode && imagesLoading" class="image-panel-message" role="status">保存済み画像を読み込んでいます…</p>
             <div v-else-if="imagesError" class="image-panel-message" role="alert">
@@ -157,13 +157,14 @@
               <button type="button" class="image-retry" @click="loadExistingImages">再読み込み</button>
             </div>
             <div v-else-if="existingImages.length" class="image-preview-group">
-              <h5>保存済みの画像</h5>
+              <h5>{{ draftReview ? '添付画像' : '保存済みの画像' }}</h5>
               <div class="image-previews">
               <figure v-for="image in existingImages" :key="image.id" class="image-preview" :class="{ 'pending-removal': removedImageIds.includes(image.id) }">
-                <img v-if="imageURL(image)" :src="imageURL(image)" :alt="image.filename || '添付画像'">
+                <img v-if="imageURL(image)" :src="imageURL(image)" :alt="image.filename || '添付画像'"
+                  @load.once="draftReview && loadedDraftImages++" @error="draftReview && (draftImageFailed = true)">
                 <div v-else class="image-unavailable">この画像は表示できません</div>
                 <figcaption>{{ image.filename || '添付画像' }}</figcaption>
-                <button type="button" class="image-remove" @click="toggleExistingImage(image.id)">
+                <button v-if="!draftReview" type="button" class="image-remove" @click="toggleExistingImage(image.id)">
                   {{ removedImageIds.includes(image.id) ? '元に戻す' : '削除する' }}
                 </button>
               </figure>
@@ -180,7 +181,9 @@
               </div>
             </div>
             <p v-if="removedImageIds.length" class="image-removal-note">{{ removedImageIds.length }} 枚の削除は「更新」を押した時に確定します。</p>
-            <div class="image-upload-area" :class="{ 'drag-over': isDragOver }"
+            <p v-if="invalidDraftImages" class="image-panel-message" role="alert">安全に表示できない画像があるため、この下書きは承認できません。</p>
+            <p v-else-if="draftImagesLoading" class="image-panel-message" role="status">添付画像を読み込んでいます…</p>
+            <div v-if="!draftReview" class="image-upload-area" :class="{ 'drag-over': isDragOver }"
               @dragover.prevent="onImageDragOver" @dragleave="isDragOver = false" @drop.prevent="onImageDrop">
               <button type="button" class="image-add-button" :disabled="imagesLoading || imagesError" @click="triggerFileSelect">画像を追加</button>
               <small>JPEG / PNG / GIF / WebP、1枚5 MiB・最大10枚</small>
@@ -190,20 +193,22 @@
           </section>
         </div>
         <div v-if="formError" class="form-error" role="alert">{{ formError }}</div>
+        <div v-if="saveError" class="form-error" role="alert">{{ saveError }}</div>
         <div class="modal-buttons transaction-footer-actions">
           <div>
             <template v-if="isEditMode && !confirmingDelete">
-              <button type="button" class="delete-btn" @click="confirmingDelete = true">削除</button>
+              <button type="button" class="delete-btn" @click="confirmingDelete = true">{{ draftReview ? '破棄' : '削除' }}</button>
             </template>
             <template v-if="confirmingDelete">
-              <span class="delete-confirm-label">本当に削除しますか？</span>
+              <span class="delete-confirm-label">{{ draftReview ? 'この仮データを破棄しますか？' : '本当に削除しますか？' }}</span>
               <button type="button" class="delete-confirm-yes" @click="$emit('delete'); confirmingDelete = false">はい</button>
               <button type="button" class="delete-confirm-no" @click="confirmingDelete = false">いいえ</button>
             </template>
           </div>
           <div class="transaction-save-actions">
-            <button type="button" class="cancel-btn" @click="!busy && $emit('close')">キャンセル</button>
-            <button type="submit" class="ok-btn">{{ isEditMode ? '更新' : 'OK' }}</button>
+            <button type="button" class="cancel-btn" @click="!busy && $emit('close')">{{ draftReview ? '戻る' : 'キャンセル' }}</button>
+            <button :type="draftReview ? 'button' : 'submit'" class="ok-btn" :disabled="invalidDraftImages || draftImagesLoading"
+              @click="draftReview && submitDraftReview()">{{ draftReview ? '承認' : isEditMode ? '更新' : 'OK' }}</button>
           </div>
         </div>
         </fieldset>
@@ -219,12 +224,15 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { getTags, getTransactionLinks, getCardReconciliation, getTransactions, getTransactionImages, isWailsMode } from '../utils/api'
 import { formatExactInteger } from '../utils/exactAmount'
 import { ledgerAccountRole, transactionAccount } from '../utils/cardReconciliation.js'
+import { normalizedDraftImage } from '../utils/mcp.js'
 import CardReconciliationPanel from './CardReconciliationPanel.vue'
 
 const MAX_TRANSACTION_AMOUNT = 1_000_000_000
 
 const props = defineProps({
   isEditMode: Boolean,
+  draftReview: Boolean,
+  saveError: String,
   busy: { type: Boolean, default: false },
   transaction: Object,
   initialRemoveImageId: { type: Number, default: null },
@@ -237,11 +245,14 @@ const props = defineProps({
 const emit = defineEmits(['save', 'delete', 'close'])
 
 const showFundItemDropdown = ref(false)
+const transactionForm = ref(null)
 const isDragOver = ref(false)
 const confirmingDelete = ref(false)
 const formError = ref('')
 const attachedImages = ref([])
 const existingImages = ref([])
+const loadedDraftImages = ref(0)
+const draftImageFailed = ref(false)
 const removedImageIds = ref([])
 const imagesLoading = ref(false)
 const imagesError = ref(false)
@@ -589,6 +600,9 @@ let active = true
 let imagesRequest = 0
 const pendingReaders = new Set()
 const activeImageCount = computed(() => existingImages.value.length - removedImageIds.value.length + attachedImages.value.length)
+const invalidDraftImages = computed(() => props.draftReview &&
+  (draftImageFailed.value || existingImages.value.some(image => !imageURL(image))))
+const draftImagesLoading = computed(() => props.draftReview && loadedDraftImages.value !== (props.transaction?.images?.length ?? 0))
 
 function imageURL(image) {
   if (image.invalid || typeof image.data_url !== 'string') return ''
@@ -709,6 +723,11 @@ function removeImage(index) {
   attachedImages.value.splice(index, 1)
 }
 
+function submitDraftReview() {
+  if (props.busy || invalidDraftImages.value || draftImagesLoading.value) return
+  if (transactionForm.value?.reportValidity()) handleSubmit()
+}
+
 function handleSubmit() {
   if (props.busy) return
   if (checkingLink.value) {
@@ -741,9 +760,14 @@ function handleSubmit() {
     item: form.value.item,
     type: form.value.type,
     amount: amount,
-    memo: form.value.memo,
-    tags: selectedTags.value.filter(tag => !tag.pending).map(tag => tag.id)
+    memo: form.value.memo
   }
+
+  if (props.draftReview) {
+    emit('save', data)
+    return
+  }
+  data.tags = selectedTags.value.filter(tag => !tag.pending).map(tag => tag.id)
 
   const newTagPaths = selectedTags.value.filter(tag => tag.pending).map(tag => tag.path)
   if (newTagPaths.length) data.new_tag_paths = newTagPaths
@@ -765,19 +789,28 @@ function handleSubmit() {
 
 onMounted(async () => {
   if (props.isEditMode && props.transaction?.id) loadExistingImages()
-  await loadTags()
+  if (!props.draftReview) await loadTags()
   if (!active) return
 
   if (props.isEditMode && props.transaction) {
     const tx = props.transaction
     const dateParts = (tx.date || '').split(' ')
     form.value.date = dateParts[0] || ''
-    form.value.time = dateParts[1] ? dateParts[1].slice(0, 5) : ''
+    form.value.time = props.draftReview ? tx.time || '' : dateParts[1] ? dateParts[1].slice(0, 5) : ''
     form.value.fundItem = tx.account || tx.fundItem || ''
     form.value.type = tx.type || 'expense'
     form.value.item = tx.item || ''
     form.value.amount = String(tx.amount_exact ?? tx.amount ?? '')
     form.value.memo = tx.memo || ''
+
+    if (props.draftReview) {
+      existingImages.value = (tx.images ?? []).map((image, id) => ({
+        id,
+        filename: typeof image?.filename === 'string' ? image.filename : '',
+        data_url: normalizedDraftImage(image)
+      }))
+      return
+    }
 
     // 既存タグをロード
     if (tx.tags && tx.tags.length > 0) {
