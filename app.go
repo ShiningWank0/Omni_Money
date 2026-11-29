@@ -383,6 +383,24 @@ func (a *App) SaveBankAccountSettings(items []string) error {
 	return service.SaveBankAccountSettings(items)
 }
 
+func (a *App) GetFundItemFilterOrder() ([]string, error) {
+	service, release, err := a.borrowService()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	return service.GetFundItemFilterOrder()
+}
+
+func (a *App) SaveFundItemFilterOrder(order []string) error {
+	service, release, err := a.borrowService()
+	if err != nil {
+		return err
+	}
+	defer release()
+	return service.SaveFundItemFilterOrder(order)
+}
+
 // --- CSV ---
 
 // BackupToCSVFile does not retain a service lease while the native directory

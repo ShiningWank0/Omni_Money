@@ -27,6 +27,8 @@ const api = vi.hoisted(() => ({
   getTransactionImages: vi.fn(),
   getCreditCardSettings: vi.fn(),
   getBankAccountSettings: vi.fn(),
+  getFundItemFilterOrder: vi.fn(),
+  saveFundItemFilterOrder: vi.fn(),
   getItems: vi.fn(),
   createTag: vi.fn(),
   createTagByPath: vi.fn(),
@@ -87,6 +89,8 @@ beforeEach(() => {
   api.getAccounts.mockResolvedValue(['cash'])
   api.getCreditCardSettings.mockResolvedValue([])
   api.getBankAccountSettings.mockResolvedValue([])
+  api.getFundItemFilterOrder.mockResolvedValue([])
+  api.saveFundItemFilterOrder.mockResolvedValue()
   api.getItems.mockResolvedValue([])
   api.getTransactionImages.mockResolvedValue([])
   api.listSnapshots.mockResolvedValue(['omni_money_20260102_030405.db'])
@@ -280,6 +284,48 @@ it('aborts the ledger draft read and ignores a late response on session expiry',
   expect(wrapper.text()).not.toContain('private late draft')
   expect(wrapper.find('.draft-list-tools').exists()).toBe(false)
   wrapper.unmount()
+})
+
+it('saves the filter order from the side menu, preserves checked items, and restores the saved order', async () => {
+  api.getAuthStatus.mockResolvedValue(mcpStatus)
+  api.getAccounts.mockResolvedValue(['現金', 'カード'])
+  api.getTransactions.mockResolvedValue([])
+  const mountApp = () => mount(App, { global: { plugins: [createPinia()] } })
+  const filters = wrapper => wrapper.findAll('.fund-item-checkbox')
+  const labels = wrapper => filters(wrapper).map(label => label.text())
+  const wrapper = mountApp()
+  await flushPromises()
+  await wrapper.get('.project-selector-button').trigger('click')
+  await flushPromises()
+  expect(labels(wrapper)).toEqual(['仮データ', '現金', 'カード'])
+  await filters(wrapper)[1].get('input').setValue(false)
+
+  await wrapper.get('.hamburger-menu').trigger('click')
+  await clickButton(wrapper, '資金項目の表示順')
+  await flushPromises()
+  const panel = wrapper.get('[aria-labelledby="fund-item-order-title"]')
+  await panel.get('[aria-label="仮データを下へ"]').trigger('click')
+  await panel.get('[aria-label="カードを上へ"]').trigger('click')
+  expect(panel.findAll('li bdi').map(option => option.text())).toEqual(['現金', 'カード', '仮データ'])
+  expect(api.saveFundItemFilterOrder).not.toHaveBeenCalled()
+  await panel.trigger('submit')
+  await flushPromises()
+  const saved = ['account:現金', 'account:カード', 'drafts']
+  expect(api.saveFundItemFilterOrder).toHaveBeenCalledWith(saved)
+  expect(wrapper.find('[aria-labelledby="fund-item-order-title"]').exists()).toBe(false)
+  await wrapper.get('.project-selector-button').trigger('click')
+  expect(labels(wrapper)).toEqual(['現金', 'カード', '仮データ'])
+  expect(filters(wrapper).map(label => label.get('input').element.checked)).toEqual([false, true, true])
+  wrapper.unmount()
+
+  api.getFundItemFilterOrder.mockResolvedValue(saved)
+  api.getAccounts.mockResolvedValue(['カード', '口座', '現金'])
+  const reopened = mountApp()
+  await flushPromises()
+  await reopened.get('.project-selector-button').trigger('click')
+  await flushPromises()
+  expect(labels(reopened)).toEqual(['現金', 'カード', '仮データ', '口座'])
+  reopened.unmount()
 })
 
 it('shows failed saves after login and purges their private input on logout', async () => {
@@ -844,7 +890,7 @@ it('keeps all server menu actions in the scroll area and logout in a separate fo
   const wrapper = await mountTransactionApp([])
   await wrapper.get('.hamburger-menu').trigger('click')
   expect(wrapper.get('.side-menu-items').findAll('button').map(button => button.text())).toEqual([
-    'CSVバックアップ', 'CSVインポート', 'クレジットカード設定', '銀行口座設定',
+    'CSVバックアップ', 'CSVインポート', '資金項目の表示順', 'クレジットカード設定', '銀行口座設定',
     '残高推移グラフ表示', 'タグ別分析', 'タグ管理', 'スナップショット管理',
     '認証情報の管理', 'パスキー設定', 'サーバーユーザー管理', 'オープンソースライセンス'
   ])
