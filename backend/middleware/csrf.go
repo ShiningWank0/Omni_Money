@@ -163,7 +163,7 @@ func requiresRecentAuthentication(r *http.Request) bool {
 		return true
 	case strings.HasPrefix(path, "/api/admin/") && isUnsafeMethod(method):
 		return true
-	case (path == "/api/mcp/connections" || strings.HasPrefix(path, "/api/mcp/consent/")) && method == http.MethodPost:
+	case (path == "/api/mcp/connections" || (strings.HasPrefix(path, "/api/mcp/consent/") && !strings.HasSuffix(path, "/deny"))) && method == http.MethodPost:
 		return true
 	case (path == "/api/ai-console/transactions" || path == "/api/ai-console/analysis") && method == http.MethodPost:
 		return true

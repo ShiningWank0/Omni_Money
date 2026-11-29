@@ -143,8 +143,10 @@ type Session struct {
 }
 
 type sessionRecord struct {
-	session Session
-	root    *sessionVaultRoot
+	session      Session
+	root         *sessionVaultRoot
+	draftCtx     context.Context
+	cancelDrafts context.CancelFunc
 }
 
 // sessionVaultRoot is owned by exactly one sessionRecord after successful
@@ -802,6 +804,9 @@ func (m *SessionManager) deleteRecordLocked(sessionID string) *sessionVaultRoot 
 		return nil
 	}
 	delete(m.sessions, sessionID)
+	if record.cancelDrafts != nil {
+		record.cancelDrafts()
+	}
 	root := record.root
 	record.root = nil
 	return root

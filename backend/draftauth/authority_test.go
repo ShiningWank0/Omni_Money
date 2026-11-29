@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +19,54 @@ import (
 type testVault struct {
 	active bool
 	calls  int
+}
+
+type pendingWrite struct{ entered, finish chan struct{} }
+
+func (*pendingWrite) Active() bool { return true }
+func (p *pendingWrite) Submit(ctx context.Context, _, _ string, _ models.TransactionRequest) error {
+	close(p.entered)
+	select {
+	case <-p.finish:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func TestRevocationClosesAdmissionAndWaitsForPendingWrite(t *testing.T) {
+	a := New(testConfig(t))
+	dest := &pendingWrite{make(chan struct{}), make(chan struct{})}
+	c, token, err := a.Issue("alice", "device", time.Now().Add(time.Hour), dest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, ok := a.authenticated(context.Background(), token)
+	if !ok {
+		t.Fatal("missing grant")
+	}
+	saved := make(chan error, 1)
+	go func() { saved <- a.Submit(ctx, "one", models.TransactionRequest{}) }()
+	<-dest.entered
+	revoked := make(chan bool, 1)
+	go func() { revoked <- a.Revoke("alice", c.ID) }()
+	deadline := time.Now().Add(time.Second)
+	for !ctx.Value(key{}).(*grant).revoked.Load() {
+		if time.Now().After(deadline) {
+			t.Fatal("grant did not close admission")
+		}
+		runtime.Gosched()
+	}
+	_, stillActive := a.authenticated(context.Background(), token)
+	select {
+	case <-revoked:
+		t.Fatal("returned before admitted write finished")
+	default:
+	}
+	close(dest.finish)
+	if stillActive || <-saved != nil || !<-revoked {
+		t.Fatal("revocation failed")
+	}
 }
 
 func (v *testVault) Active() bool { return v.active }
@@ -94,8 +143,19 @@ func TestOAuthPKCEAndConsent(t *testing.T) {
 	h := a.Handler(http.NotFoundHandler(), func(*http.Request) bool { return true })
 	for _, k := range []string{"username", "vault_id", "login_hint"} {
 		query.Set(k, "alice")
-		if _, err := a.authorize(query); err == nil {
-			t.Fatalf("accepted %s", k)
+		link, err := a.authorize(query)
+		if err != nil || strings.Contains(link, "alice") {
+			t.Fatalf("OAuth hint changed authorization target: %s", k)
+		}
+		u, _ := url.Parse(link)
+		id := u.Query().Get("mcp_authorize")
+		denied, err := a.Deny(id)
+		redirect, _ := url.Parse(denied)
+		if err != nil || redirect.Host != "127.0.0.1:10999" || redirect.Query().Get("error") != "access_denied" || redirect.Query().Get("state") != "opaque" || redirect.Query().Has("code") {
+			t.Fatal("unsafe denial")
+		}
+		if _, ok := a.Preview(id); ok {
+			t.Fatal("denial did not consume consent")
 		}
 		query.Del(k)
 	}
@@ -134,6 +194,7 @@ func TestOAuthPKCEAndConsent(t *testing.T) {
 		}
 		form.Set(k, orig)
 	}
+	form.Del("redirect_uri")
 	req = httptest.NewRequest("POST", "/oauth/token", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w = httptest.NewRecorder()
@@ -151,8 +212,7 @@ func TestOAuthPKCEAndConsent(t *testing.T) {
 	if _, _, err := a.exchange(form); err == nil {
 		t.Fatal("reused code")
 	}
-	vault.active = false
 	if _, ok := a.authenticated(context.Background(), body.Token); ok {
-		t.Fatal("session expired")
+		t.Fatal("replayed code did not revoke first token")
 	}
 }

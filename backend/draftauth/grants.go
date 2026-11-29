@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -33,10 +34,12 @@ type Connection struct {
 
 type grant struct {
 	Connection
-	owner  string
-	target Destination
-	hash   [sha256.Size]byte
-	quota  *rate.Limiter
+	owner    string
+	target   Destination
+	hash     [sha256.Size]byte
+	quota    *rate.Limiter
+	inFlight sync.RWMutex
+	revoked  atomic.Bool
 }
 
 // Authority state is deliberately volatile, like the owner's vault session.
@@ -45,13 +48,13 @@ type Authority struct {
 	Config *Config
 	mu     sync.Mutex
 	grants map[string]*grant
-	tokens map[[sha256.Size]byte]*grant
-	flows  map[string]*flow
+	tokens sync.Map // token digest -> *grant; lookup never scans owners or waits on cleanup
+	flows  map[[sha256.Size]byte]*flow
 	now    func() time.Time
 }
 
 func New(cfg *Config) *Authority {
-	return &Authority{Config: cfg, grants: make(map[string]*grant), tokens: make(map[[32]byte]*grant), flows: make(map[string]*flow), now: time.Now}
+	return &Authority{Config: cfg, grants: make(map[string]*grant), flows: make(map[[32]byte]*flow), now: time.Now}
 }
 
 func secret() string {
@@ -67,8 +70,9 @@ func validLabel(s string) bool {
 }
 
 func (a *Authority) removeLocked(g *grant) {
+	g.revoked.Store(true)
 	delete(a.grants, g.ID)
-	delete(a.tokens, g.hash)
+	a.tokens.Delete(g.hash)
 }
 
 func (a *Authority) cleanLocked() {
@@ -110,7 +114,7 @@ func (a *Authority) createLocked(owner, label string, expires time.Time, target 
 func (a *Authority) mintLocked(g *grant) string {
 	token := "omd_" + secret()
 	g.hash = sha256.Sum256([]byte(token))
-	a.tokens[g.hash] = g
+	a.tokens.Store(g.hash, g)
 	return token
 }
 
@@ -142,12 +146,18 @@ func (a *Authority) List(owner string) []Connection {
 
 func (a *Authority) Revoke(owner, id string) bool {
 	a.mu.Lock()
-	defer a.mu.Unlock()
 	g := a.grants[id]
 	if g == nil || g.owner != owner {
+		a.mu.Unlock()
 		return false
 	}
 	a.removeLocked(g)
+	a.mu.Unlock()
+	// The grant is no longer discoverable. Wait only for already-admitted
+	// DB operations on this connection, never for an upload, decoder, or
+	// another owner's requests.
+	g.inFlight.Lock()
+	g.inFlight.Unlock()
 	return true
 }
 
@@ -157,10 +167,12 @@ func (a *Authority) authenticated(ctx context.Context, token string) (context.Co
 	if len(token) != 47 || !strings.HasPrefix(token, "omd_") {
 		return ctx, false
 	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	g := a.tokens[sha256.Sum256([]byte(token))]
-	if g == nil || !a.now().Before(g.Expires) || !g.target.Active() {
+	value, ok := a.tokens.Load(sha256.Sum256([]byte(token)))
+	if !ok {
+		return ctx, false
+	}
+	g := value.(*grant)
+	if g.revoked.Load() || !a.now().Before(g.Expires) || !g.target.Active() {
 		return ctx, false
 	}
 	return context.WithValue(ctx, key{}, g), true
@@ -170,11 +182,15 @@ func (a *Authority) authenticated(ctx context.Context, token string) (context.Co
 // admission so revocation during a slow upload cannot authorize a later write.
 func (a *Authority) Submit(ctx context.Context, requestID string, req models.TransactionRequest) error {
 	g, _ := ctx.Value(key{}).(*grant)
-	a.mu.Lock()
-	ok := g != nil && a.grants[g.ID] == g && a.now().Before(g.Expires)
-	a.mu.Unlock()
-	if !ok {
+	if g == nil {
 		return ErrDenied
 	}
+	g.inFlight.RLock()
+	defer g.inFlight.RUnlock()
+	if g.revoked.Load() || !a.now().Before(g.Expires) {
+		return ErrDenied
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
 	return g.target.Submit(ctx, g.ID, requestID, req)
 }

@@ -68,6 +68,15 @@ func TestMCPOriginHasNoAccountDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 	sink := &draftReceiver{}
+	for _, host := range []string{"127.0.0.1:4000", "unknown.example.test", "mcp.example.test"} {
+		req := httptest.NewRequest("GET", "https://"+host+"/healthz", nil)
+		req.RemoteAddr = "192.0.2.1:1234"
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if w.Code != 404 {
+			t.Fatalf("unexpected health exposure for %s: %d", host, w.Code)
+		}
+	}
 	_, token, err := a.Issue("alice", "device", time.Now().Add(time.Hour), sink)
 	if err != nil {
 		t.Fatal(err)
@@ -132,7 +141,8 @@ func TestMCPEncryptedOwnerReview(t *testing.T) {
 		}
 		return w.Body.String()
 	}
-	response := ownerCall(owner, "POST", "/api/mcp/connections", `{"label":"receipts"}`, 201)
+	ownerCall(owner, "POST", "/api/mcp/connections", `{"label":"receipts","expected_user_id":"`+other.UserID+`"}`, 403)
+	response := ownerCall(owner, "POST", "/api/mcp/connections", `{"label":"receipts","expected_user_id":"`+owner.UserID+`"}`, 201)
 	var connection struct {
 		Token string `json:"token"`
 	}

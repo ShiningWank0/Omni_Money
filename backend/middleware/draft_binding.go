@@ -28,6 +28,9 @@ func (m *SessionManager) BindDraftSubmission(ctx context.Context, users CurrentU
 		m.expiredLocked(record, m.now()) || m.now().Sub(record.session.ReauthenticatedAt) > m.config.RecentAuthAge {
 		return nil, ErrInvalidVaultSession
 	}
+	if record.draftCtx == nil {
+		record.draftCtx, record.cancelDrafts = context.WithCancel(context.Background())
+	}
 	return &DraftBinding{manager: m, record: record, users: users}, nil
 }
 
@@ -50,12 +53,21 @@ func (b *DraftBinding) Submit(ctx context.Context, connectionID, requestID strin
 		return ErrInvalidVaultSession
 	}
 	userID := b.record.session.UserID
+	sessionCtx := b.record.draftCtx
+	expires := b.record.session.ExpiresAt
+	if idle := b.record.session.LastSeenAt.Add(m.config.IdleTimeout); idle.Before(expires) {
+		expires = idle
+	}
+	remaining := expires.Sub(m.now())
 	child, err := b.record.root.Borrow()
 	m.mu.Unlock()
 	if err != nil {
 		return ErrInvalidVaultSession
 	}
 	defer child.Release()
+	ctx, cancel := context.WithTimeout(ctx, remaining)
+	stop := context.AfterFunc(sessionCtx, cancel)
+	defer func() { stop(); cancel() }()
 	// Never touch LastSeenAt: a bot must not keep its owner's vault unlocked.
 	user, err := b.users.GetUser(ctx, userID)
 	if err != nil || user.ID != userID || user.State != control.UserActive || child.Service() == nil {

@@ -14,6 +14,7 @@ type flow struct {
 	state, challenge string
 	expires          time.Time
 	grantID          string // set only on an exchanged, owner-approved consent request
+	used             bool
 }
 
 func validPKCE(s string) bool {
@@ -28,16 +29,10 @@ func validPKCE(s string) bool {
 	return true
 }
 
-func only(v url.Values, keys ...string) bool {
-	for k, values := range v {
-		found := false
-		for _, allowed := range keys {
-			if k == allowed {
-				found = true
-				break
-			}
-		}
-		if !found || len(values) != 1 {
+// OAuth extensions are ignored; no unknown value can select an identity.
+func unambiguous(v url.Values, keys ...string) bool {
+	for _, k := range keys {
+		if len(v[k]) > 1 {
 			return false
 		}
 	}
@@ -47,7 +42,7 @@ func only(v url.Values, keys ...string) bool {
 func (a *Authority) authorize(q url.Values) (string, error) {
 	client, ok := a.Config.clients[q.Get("client_id")]
 	challenge, err := base64.RawURLEncoding.Strict().DecodeString(q.Get("code_challenge"))
-	if !ok || !only(q, "response_type", "client_id", "redirect_uri", "scope", "resource", "state", "code_challenge", "code_challenge_method") ||
+	if !ok || !unambiguous(q, "response_type", "client_id", "redirect_uri", "scope", "resource", "state", "code_challenge", "code_challenge_method") ||
 		q.Get("response_type") != "code" || q.Get("redirect_uri") != client.Redirect ||
 		q.Get("resource") != a.Config.Origin+"/mcp" || (q.Has("scope") && q.Get("scope") != Scope) ||
 		q.Get("code_challenge_method") != "S256" || err != nil || len(challenge) != 32 || len(q.Get("code_challenge")) != 43 || len(q.Get("state")) > 1024 {
@@ -67,12 +62,12 @@ func (a *Authority) authorize(q url.Values) (string, error) {
 		return "", ErrDenied
 	}
 	id := secret()
-	a.flows[id] = &flow{client: client, state: q.Get("state"), challenge: q.Get("code_challenge"), expires: now.Add(5 * time.Minute)}
+	a.flows[sha256.Sum256([]byte(id))] = &flow{client: client, state: q.Get("state"), challenge: q.Get("code_challenge"), expires: now.Add(5 * time.Minute)}
 	return a.Config.OwnerOrigin + "/?mcp_authorize=" + id, nil
 }
 
 func (a *Authority) pendingLocked(id string) *flow {
-	f := a.flows[id]
+	f := a.flows[sha256.Sum256([]byte(id))]
 	if f == nil || f.grantID != "" || !a.now().Before(f.expires) {
 		return nil
 	}
@@ -104,43 +99,62 @@ func (a *Authority) Consent(id, owner, label string, expires time.Time, target D
 	if err != nil {
 		return "", err
 	}
-	delete(a.flows, id)
+	delete(a.flows, sha256.Sum256([]byte(id)))
 	f.grantID = g.ID
 	f.expires = a.now().Add(time.Minute)
 	code := secret()
-	a.flows[code] = f
+	a.flows[sha256.Sum256([]byte(code))] = f
+	return a.callback(f, "code", code), nil
+}
+
+func (a *Authority) Deny(id string) (string, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	f := a.pendingLocked(id)
+	if f == nil {
+		return "", ErrDenied
+	}
+	delete(a.flows, sha256.Sum256([]byte(id)))
+	return a.callback(f, "error", "access_denied"), nil
+}
+
+func (a *Authority) callback(f *flow, key, value string) string {
 	callback, _ := url.Parse(f.client.Redirect)
 	q := callback.Query()
-	q.Set("code", code)
+	q.Set(key, value)
 	q.Set("iss", a.Config.Origin)
 	if f.state != "" {
 		q.Set("state", f.state)
 	}
 	callback.RawQuery = q.Encode()
-	return callback.String(), nil
+	return callback.String()
 }
 
 func (a *Authority) exchange(v url.Values) (string, int64, error) {
-	if !only(v, "grant_type", "client_id", "redirect_uri", "resource", "code", "code_verifier") || v.Get("grant_type") != "authorization_code" ||
+	if !unambiguous(v, "grant_type", "client_id", "redirect_uri", "resource", "code", "code_verifier") || v.Get("grant_type") != "authorization_code" ||
 		v.Get("resource") != a.Config.Origin+"/mcp" || !validPKCE(v.Get("code_verifier")) {
 		return "", 0, ErrDenied
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	code := v.Get("code")
-	f := a.flows[code]
+	f := a.flows[sha256.Sum256([]byte(code))]
 	if f == nil || f.grantID == "" || !a.now().Before(f.expires) {
 		return "", 0, ErrDenied
 	}
 	digest := sha256.Sum256([]byte(v.Get("code_verifier")))
 	computed := base64.RawURLEncoding.EncodeToString(digest[:])
-	if f.client.ID != v.Get("client_id") || f.client.Redirect != v.Get("redirect_uri") || subtle.ConstantTimeCompare([]byte(computed), []byte(f.challenge)) != 1 {
+	if f.client.ID != v.Get("client_id") || (v.Has("redirect_uri") && f.client.Redirect != v.Get("redirect_uri")) || subtle.ConstantTimeCompare([]byte(computed), []byte(f.challenge)) != 1 {
 		return "", 0, ErrDenied
 	}
-	delete(a.flows, code)
 	g := a.grants[f.grantID]
 	if g == nil || !a.now().Before(g.Expires) || !g.target.Active() {
 		return "", 0, ErrDenied
 	}
+	if f.used {
+		a.removeLocked(g)
+		return "", 0, ErrDenied
+	}
+	f.used = true
 	return a.mintLocked(g), int64(g.Expires.Sub(a.now()).Seconds()), nil
 }

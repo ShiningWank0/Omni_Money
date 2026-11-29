@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"omni_money/backend/control"
@@ -111,6 +112,10 @@ func NewServerRouter(dependencies ServerDependencies) (http.Handler, error) {
 	proxyConfig := middleware.NewProxyConfigFromEnv()
 	if err := proxyConfig.Validate(); err != nil {
 		return nil, err
+	}
+	if a := dependencies.Drafts; a != nil && (!proxyConfig.AllowsHost(strings.TrimPrefix(a.Config.Origin, "https://")) ||
+		!proxyConfig.AllowsHost(strings.TrimPrefix(a.Config.OwnerOrigin, "https://"))) {
+		return nil, errors.New("MCP_DRAFT_ORIGIN and MCP_OWNER_ORIGIN must both be in ALLOWED_HOSTS")
 	}
 
 	mux := http.NewServeMux()

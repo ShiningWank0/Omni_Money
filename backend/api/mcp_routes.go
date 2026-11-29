@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -43,7 +44,9 @@ func splitDraftOrigins(d ServerDependencies, browser http.Handler) http.Handler 
 		default:
 			// Preserve the deployment's private container health check, which
 			// uses a loopback Host. Nothing else defaults to the human site.
-			if r.URL.Path == "/healthz" && r.Method == http.MethodGet {
+			peer, _, _ := net.SplitHostPort(r.RemoteAddr)
+			localHost, _, _ := net.SplitHostPort(r.Host)
+			if r.URL.Path == "/healthz" && r.Method == http.MethodGet && net.ParseIP(peer).IsLoopback() && localHost == "127.0.0.1" {
 				browser.ServeHTTP(w, r)
 				return
 			}
@@ -64,7 +67,8 @@ func registerMCPReview(mux *http.ServeMux, d ServerDependencies) {
 	})
 	grantHandler := func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
-			Label string `json:"label"`
+			Label          string `json:"label"`
+			ExpectedUserID string `json:"expected_user_id"`
 		}
 		if !decodeStrictServerJSON(w, r, &input) {
 			return
@@ -72,6 +76,12 @@ func registerMCPReview(mux *http.ServeMux, d ServerDependencies) {
 		s, ok := middleware.SessionFromContext(r.Context())
 		if !ok {
 			writeAuthRequired(w)
+			return
+		}
+		// This assertion is sent only by the human confirmation screen. It
+		// detects an account switch; it never selects an owner or vault.
+		if s.UserID == "" || input.ExpectedUserID != s.UserID {
+			jsonError(w, "表示中の保管庫が変わりました。接続を確認し直してください", http.StatusForbidden)
 			return
 		}
 		target, err := d.Sessions.BindDraftSubmission(r.Context(), d.Control)
@@ -102,6 +112,18 @@ func registerMCPReview(mux *http.ServeMux, d ServerDependencies) {
 	}
 	mux.HandleFunc("POST /api/mcp/connections", grantHandler)
 	mux.HandleFunc("POST /api/mcp/consent/{challenge}", grantHandler)
+	mux.HandleFunc("POST /api/mcp/consent/{challenge}/deny", func(w http.ResponseWriter, r *http.Request) {
+		var input struct{}
+		if !decodeStrictServerJSON(w, r, &input) {
+			return
+		}
+		callback, err := a.Deny(r.PathValue("challenge"))
+		if err != nil {
+			jsonError(w, "承認要求が見つかりません", 404)
+			return
+		}
+		jsonResponse(w, map[string]string{"redirect_uri": callback}, 200)
+	})
 	mux.HandleFunc("GET /api/mcp/consent/{challenge}", func(w http.ResponseWriter, r *http.Request) {
 		client, ok := a.Preview(r.PathValue("challenge"))
 		if !ok {
