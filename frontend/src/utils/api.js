@@ -1046,6 +1046,25 @@ export async function saveBankAccountSettings(items) {
   await expectVoid(res, value => schema.object(value) && Array.isArray(value.bank_account_items))
 }
 
+export async function getFundItemFilterOrder() {
+  if (isWails) {
+    return await desktopFinancialCall(() => window.go.main.App.GetFundItemFilterOrder())
+  }
+  return await expectList(await apiFetch('/api/fund_item_filter_order'), schema.strings)
+}
+
+export async function saveFundItemFilterOrder(order) {
+  if (isWails) {
+    return await desktopFinancialCall(() => window.go.main.App.SaveFundItemFilterOrder(order))
+  }
+  const res = await apiFetch('/api/fund_item_filter_order', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ order })
+  })
+  await expectVoid(res, schema.success)
+}
+
 /**
  * CSVバックアップを取得。常に画像・タグ・タグ紐付け・取引リンク・
  * ledger設定を含むCSV v3を返す。
