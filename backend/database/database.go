@@ -784,7 +784,7 @@ func createTablesOnContext(ctx context.Context, target *sql.DB) error {
 		}
 	}
 	if version < 7 {
-		for _, stmt := range []string{mcpDraftsTableSQL, mcpDraftReceiptsTableSQL} {
+		for _, stmt := range []string{mcpDraftsTableSQL, mcpDraftImmutableSQL, mcpDraftReceiptsTableSQL, mcpDraftReceiptExpiryIndexSQL} {
 			if _, err := tx.ExecContext(ctx, stmt); err != nil {
 				return fmt.Errorf("create MCP draft storage: %w", err)
 			}
@@ -1681,6 +1681,14 @@ func validateFullLedgerSchemaContext(ctx context.Context, target schemaQueryer, 
 	if queueRequired {
 		objects = append(objects, struct{ typ, name string }{"index", "idx_transaction_saves_pending"})
 		if err := validateTransactionSaveSchema(ctx, target); err != nil {
+			return err
+		}
+	}
+	if version >= 7 {
+		objects = append(objects,
+			struct{ typ, name string }{"index", "idx_mcp_draft_receipts_accepted_at"},
+			struct{ typ, name string }{"trigger", "trg_mcp_pending_drafts_immutable_update"})
+		if err := validateMCPDraftSchemaObjects(ctx, target); err != nil {
 			return err
 		}
 	}

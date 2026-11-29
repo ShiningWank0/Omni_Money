@@ -14,11 +14,30 @@ func dropV7DraftTables(t *testing.T, db *sql.DB) {
 }
 
 func TestVersionSixSnapshotMigratesMCPDraftStore(t *testing.T) {
-	instance, err := OpenPlainInstance(filepath.Join(t.TempDir(), "vault.db"))
-	if err != nil {
-		t.Fatal(err)
+	for _, name := range []string{"plain", "encrypted"} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "vault.db")
+			var instance *Instance
+			var err error
+			if name == "encrypted" {
+				instance, err = OpenEncryptedInstance(path, databaseTestKey(0x6d))
+				if shouldSkipSQLCipherTest(err) {
+					t.Skipf("SQLCipher integration build is not active: %v", err)
+				}
+			} else {
+				instance, err = OpenPlainInstance(path)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer instance.Close()
+			testVersionSixSnapshotMigratesMCPDraftStore(t, instance)
+		})
 	}
-	defer instance.Close()
+}
+
+func testVersionSixSnapshotMigratesMCPDraftStore(t *testing.T, instance *Instance) {
+	t.Helper()
 	db := instance.DB()
 	dropV7DraftTables(t, db)
 	if _, err := db.Exec(`PRAGMA user_version = 6;
@@ -69,8 +88,20 @@ func TestMCPDraftSchemaRejectsForgedTablesAndDowngrade(t *testing.T) {
 		t.Fatal("downgraded database with non-v6 tables was accepted")
 	}
 	if _, err := db.Exec(`PRAGMA user_version = 7;
+		DROP TRIGGER trg_mcp_pending_drafts_immutable_update;
+		CREATE TRIGGER trg_mcp_pending_drafts_immutable_update BEFORE UPDATE ON mcp_pending_drafts
+			BEGIN SELECT 1; END`); err != nil {
+		t.Fatal(err)
+	}
+	if err := createTablesOn(db); err == nil {
+		t.Fatal("lookalike draft immutability trigger was accepted")
+	}
+	if _, err := db.Exec("DROP TRIGGER trg_mcp_pending_drafts_immutable_update; " + mcpDraftImmutableSQL); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`
 		DROP TABLE mcp_draft_receipts;
-		CREATE TABLE mcp_draft_receipts(request_key BLOB, request_hash BLOB)`); err != nil {
+		CREATE TABLE mcp_draft_receipts(request_key BLOB, request_hash BLOB, accepted_at INTEGER); ` + mcpDraftReceiptExpiryIndexSQL); err != nil {
 		t.Fatal(err)
 	}
 	if err := createTablesOn(db); err == nil {
