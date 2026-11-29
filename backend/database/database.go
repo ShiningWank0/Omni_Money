@@ -1165,6 +1165,9 @@ func validateLedgerSchemaContextInternal(ctx context.Context, target schemaQuery
 	if err := requireColumnsContext(ctx, target, "transactions", []string{"id", "account", "date", "item", "type", "amount", "balance", "memo"}); err != nil {
 		return fmt.Errorf("ledger minimum schema: %w", err)
 	}
+	if requireCurrent && version != ledgerSchemaVersion {
+		return schemaMismatchf("schema version %d was not migrated", version)
+	}
 	if version >= 5 {
 		strict := strictCurrent
 		if strictCurrent && identity == 0 {
@@ -1180,13 +1183,7 @@ func validateLedgerSchemaContextInternal(ctx context.Context, target schemaQuery
 		}
 		return validateFullLedgerSchemaContext(ctx, target, strict)
 	}
-	if !requireCurrent {
-		return nil
-	}
-	if version != ledgerSchemaVersion {
-		return schemaMismatchf("schema version %d was not migrated", version)
-	}
-	return validateFullLedgerSchemaContext(ctx, target, strictCurrent)
+	return nil
 }
 
 func validateLedgerSchemaAfterMigration(target schemaQueryer, strict bool) error {

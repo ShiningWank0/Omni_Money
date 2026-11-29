@@ -26,6 +26,9 @@ func TestVersionSixSnapshotMigratesMCPDraftStore(t *testing.T) {
 		VALUES('d0f8b1fa-ace2-4001-8800-789fe2e1cacf', 0, zeroblob(32), X'7B7D', 'pending', '2026-11-01')`); err != nil {
 		t.Fatal(err)
 	}
+	if err := validateLedgerSchema(db, true); err == nil {
+		t.Fatal("v6 schema passed validation as a migrated v7 database")
+	}
 	dir := filepath.Join(t.TempDir(), "snapshots")
 	path, err := instance.CreateSnapshot(dir)
 	if err != nil {

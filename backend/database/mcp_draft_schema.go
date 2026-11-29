@@ -5,8 +5,8 @@ package database
 const mcpDraftsTableSQL = `CREATE TABLE mcp_pending_drafts (
 	id TEXT PRIMARY KEY NOT NULL CHECK(length(id) BETWEEN 26 AND 128),
 	metadata BLOB NOT NULL CHECK(typeof(metadata) = 'blob' AND length(metadata) BETWEEN 2 AND 32768),
-	images BLOB CHECK(images IS NULL OR (typeof(images) = 'blob' AND length(images) BETWEEN 2 AND 33554432)),
-	image_count INTEGER NOT NULL CHECK(image_count BETWEEN 0 AND 10),
+	images BLOB CHECK(images IS NULL OR (typeof(images) = 'blob' AND length(images) BETWEEN 2 AND 6291456)),
+	image_count INTEGER NOT NULL CHECK(image_count BETWEEN 0 AND 3),
 	CHECK((image_count = 0) = (images IS NULL))
 )`
 
