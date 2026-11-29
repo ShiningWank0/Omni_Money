@@ -21,13 +21,21 @@ func decodeIsolated(ctx context.Context, mime string, data []byte) (*image.NRGBA
 	if runtime.GOOS != "linux" || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") {
 		return nil, errors.New("draft image isolation unavailable")
 	}
-	return runWorker(ctx, workerPath, mime, data)
+	if mime != "image/png" && mime != "image/jpeg" {
+		return nil, errInvalid
+	}
+	return runWorker(ctx, data, func(ctx context.Context) *exec.Cmd {
+		if mime == "image/png" {
+			return exec.CommandContext(ctx, workerPath, "image/png")
+		}
+		return exec.CommandContext(ctx, workerPath, "image/jpeg")
+	})
 }
 
-func runWorker(ctx context.Context, executable, mime string, data []byte) (*image.NRGBA, error) {
+func runWorker(ctx context.Context, data []byte, command func(context.Context) *exec.Cmd) (*image.NRGBA, error) {
 	ctx, cancel := context.WithTimeout(ctx, workerTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, executable, mime)
+	cmd := command(ctx)
 	cmd.Dir = "/"
 	// Trusted constants only. Do not inherit vault credentials, loader/Go
 	// settings or other file descriptors. Omitted stderr goes to /dev/null.

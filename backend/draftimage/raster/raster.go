@@ -42,7 +42,8 @@ func Read(r io.Reader) (*image.NRGBA, error) {
 // Write writes a new zero-origin contiguous NRGBA image, never a subimage.
 func Write(w io.Writer, img *image.NRGBA) error {
 	width, height := img.Bounds().Dx(), img.Bounds().Dy()
-	if !ValidSize(width, height) || img.Stride != width*4 || len(img.Pix) != width*height*4 {
+	if width <= 0 || height <= 0 || width > MaxSide || height > MaxSide ||
+		width > MaxPixels/height || img.Stride != width*4 || len(img.Pix) != width*height*4 {
 		return errors.New("invalid raster")
 	}
 	var header [8]byte

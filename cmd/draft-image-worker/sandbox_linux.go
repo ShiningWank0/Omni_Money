@@ -5,6 +5,7 @@ package main
 import (
 	"errors"
 	"io"
+	"math"
 	"runtime"
 	"syscall"
 	"unsafe"
@@ -127,7 +128,11 @@ func enterSandbox() error {
 		return err
 	}
 	filter := syscallFilter()
-	prog := unix.SockFprog{Len: uint16(len(filter)), Filter: &filter[0]}
+	filterLength := len(filter)
+	if filterLength < 1 || filterLength > math.MaxUint16 {
+		return errors.New("invalid seccomp filter length")
+	}
+	prog := unix.SockFprog{Len: uint16(filterLength), Filter: &filter[0]}
 	// PR_SET_SECCOMP would cover only this Go OS thread. With TSYNC a
 	// nonzero result (including a positive offending TID) is failure.
 	ret, _, errno := syscall.RawSyscall(unix.SYS_SECCOMP, unix.SECCOMP_SET_MODE_FILTER,
@@ -164,7 +169,11 @@ func syscallFilter() []unix.SockFilter {
 	}
 	f := []unix.SockFilter{load(4), equal(arch, 1, 0), verdict(unix.SECCOMP_RET_KILL_PROCESS), load(0)}
 	rule := func(sys uint32, body ...unix.SockFilter) {
-		f = append(f, equal(sys, 0, uint8(len(body))))
+		ruleLength := len(body)
+		if ruleLength < 1 || ruleLength > math.MaxUint8 {
+			panic("invalid seccomp rule length")
+		}
+		f = append(f, equal(sys, 0, uint8(ruleLength)))
 		f = append(f, body...)
 	}
 	rule(unix.SYS_READ, load(16), equal(0, 0, 1), allow, deny)

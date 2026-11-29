@@ -9,6 +9,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -113,20 +114,25 @@ func TestMain(m *testing.M) {
 }
 
 func TestWorkerErrorsFailClosed(t *testing.T) {
-	if img, err := runWorker(t.Context(), t.TempDir()+"/missing", "image/png", nil); err == nil || img != nil {
+	run := func(ctx context.Context, executable, argument string) (*image.NRGBA, error) {
+		return runWorker(ctx, nil, func(ctx context.Context) *exec.Cmd {
+			return exec.CommandContext(ctx, executable, argument)
+		})
+	}
+	if img, err := run(t.Context(), t.TempDir()+"/missing", "image/png"); err == nil || img != nil {
 		t.Fatal("missing helper accepted")
 	}
 	exe, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if img, err := runWorker(t.Context(), exe, "test-bad-exit", nil); err == nil || img != nil {
+	if img, err := run(t.Context(), exe, "test-bad-exit"); err == nil || img != nil {
 		t.Fatal("accepted output from failed helper")
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Millisecond)
 	defer cancel()
 	start := time.Now()
-	if img, err := runWorker(ctx, exe, "test-hang", nil); err == nil || img != nil || time.Since(start) >= workerTimeout {
+	if img, err := run(ctx, exe, "test-hang"); err == nil || img != nil || time.Since(start) >= workerTimeout {
 		t.Fatal("cancellation did not terminate the helper")
 	}
 }

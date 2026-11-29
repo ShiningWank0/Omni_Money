@@ -40,11 +40,17 @@ func readConfig(path string) (config, error) {
 		return cfg, errors.New(configEnv + " must be an absolute private config file path")
 	}
 	const maxBytes = 16 << 10
-	before, err := os.Lstat(path)
+	dir, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		return cfg, errors.New("cannot open config directory")
+	}
+	defer dir.Close()
+	name := filepath.Base(path)
+	before, err := dir.Lstat(name)
 	if err != nil || !before.Mode().IsRegular() || before.Size() > maxBytes {
 		return cfg, errors.New("config must be a private regular file")
 	}
-	f, err := os.Open(path) // #nosec G304 -- trusted launcher's private config, verified on the open handle below.
+	f, err := dir.Open(name)
 	if err != nil {
 		return cfg, errors.New("cannot open config")
 	}

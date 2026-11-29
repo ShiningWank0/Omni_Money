@@ -94,7 +94,7 @@ func stillPNG(data []byte) bool {
 	}
 	for p := data[8:]; len(p) >= 12; {
 		n := binary.BigEndian.Uint32(p[:4])
-		if uint64(n) > uint64(len(p)-12) {
+		if n > models.MaxMCPDraftImageBytes || int(n) > len(p)-12 {
 			return false
 		}
 		switch string(p[4:8]) {
