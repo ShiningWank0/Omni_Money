@@ -165,10 +165,16 @@ async function apiFetchCore(url, options = {}, config = {}) {
     throw new ApiError('セッションが終了したため、応答を破棄しました', { code: 'session_invalidated' })
   }
 
-  if (!isWailsMode && !skipReauth && response.status === 428 &&
-      !['/api/auth/login', '/api/auth/reauth', '/api/auth/status'].includes(path)) {
+  const canReauthenticate = !isWailsMode && !skipReauth &&
+    !['/api/auth/login', '/api/auth/reauth', '/api/auth/status'].includes(path)
+  if (canReauthenticate && (response.status === 428 ||
+      (config.reauthOnMarkedForbidden && response.status === 403 &&
+       (await readJSONOnce(response.clone()))?.recent_auth_required === true))) {
+    requireSessionGeneration(generation)
+    options.signal?.throwIfAborted()
     await requestReauthentication()
     requireSessionGeneration(generation)
+    options.signal?.throwIfAborted()
     // The original request body is retained in `options` (all current API
     // callers use replayable strings or Blobs).  Retry exactly once after fresh auth.
     return await apiFetch(url, options, { ...config, skipReauth: true })

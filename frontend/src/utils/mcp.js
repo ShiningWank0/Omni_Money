@@ -1,0 +1,62 @@
+// Only an opaque challenge crosses the login boundary, never a caller's
+// redirect, account, client name, or proposed scope.
+export function mcpChallenge(search) {
+  const values = new URLSearchParams(search).getAll('mcp_authorize')
+  return values.length === 1 && /^[A-Za-z0-9_-]{1,512}$/.test(values[0]) ? values[0] : ''
+}
+
+export function withMcpChallenge(path, search) {
+  const challenge = mcpChallenge(search)
+  return challenge ? `${path}?mcp_authorize=${challenge}` : path
+}
+
+export function clearMcpChallenge() {
+  const url = new URL(window.location.href)
+  if (!url.searchParams.has('mcp_authorize')) return
+  url.searchParams.delete('mcp_authorize')
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+}
+
+export function consentCallbackURL(value) {
+  if (typeof value !== 'string' || /[\s\\#]/.test(value)) return null
+  try {
+    const url = new URL(value)
+    const loopback = url.hostname === 'localhost' || url.hostname === '[::1]' || /^127\.\d+\.\d+\.\d+$/.test(url.hostname)
+    if (url.username || url.password || (url.protocol !== 'https:' && !(loopback && url.protocol === 'http:'))) return null
+    return url
+  } catch {
+    return null
+  }
+}
+
+// The navigation destination must match the callback the owner reviewed.
+// Only the authorization response parameters may be added to its query.
+export function approvedCallback(preview, result) {
+  const expected = consentCallbackURL(preview)
+  const actual = consentCallbackURL(result)
+  if (!expected || !actual || expected.origin !== actual.origin || expected.pathname !== actual.pathname) return null
+  const query = new URLSearchParams(actual.search)
+  if (query.getAll('code').length !== 1 || !query.get('code')) return null
+  for (const key of ['code', 'state', 'iss']) {
+    if (expected.searchParams.has(key) || query.getAll(key).length > 1) return null
+    query.delete(key)
+  }
+  query.sort()
+  expected.searchParams.sort()
+  return query.toString() === expected.searchParams.toString() ? actual.href : null
+}
+
+// The detail endpoint supplies re-encoded raster bytes, never URLs. Do not
+// treat filenames, HTML, SVG or arbitrary data: strings as image sources.
+export function normalizedDraftImage(image) {
+  if (!image || typeof image.data !== 'string' || image.data.length % 4 !== 0) return ''
+  const prefix = { 'image/jpeg': '/9j/', 'image/png': 'iVBORw0KGgo' }
+  if (!Object.hasOwn(prefix, image.mime_type) || !image.data.startsWith(prefix[image.mime_type]) ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(image.data)) return ''
+  return `data:${image.mime_type};base64,${image.data}`
+}
+
+export function draftScalars(tx) {
+  const { account, date, time = '', item, type, amount, memo = '' } = tx
+  return { account, date, time, item, type, amount, memo }
+}
