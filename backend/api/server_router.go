@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"omni_money/backend/control"
+	"omni_money/backend/draftauth"
 	"omni_money/backend/middleware"
 	"omni_money/backend/serverauth"
 	"omni_money/backend/vault"
@@ -85,6 +86,7 @@ var _ ServerCredentialLifecycleService = (*serverauth.Service)(nil)
 var _ ServerAdminLifecycleService = (*serverauth.Service)(nil)
 
 type ServerDependencies struct {
+	Drafts    *draftauth.Authority
 	Accounts  ServerAccountService
 	Sessions  *middleware.SessionManager
 	Control   ServerControlStore
@@ -157,6 +159,9 @@ func NewServerRouter(dependencies ServerDependencies) (http.Handler, error) {
 	mux.HandleFunc("/api/admin/password-resets/", handleServerPasswordResetAction(dependencies))
 
 	registerFinancialRoutes(mux)
+	if dependencies.Drafts != nil {
+		registerMCPReview(mux, dependencies)
+	}
 	mux.HandleFunc("/api/transaction-saves", handleTransactionSaves)
 	mux.HandleFunc("/api/transaction-saves/", handleTransactionSaveStatus)
 	if dependencies.Snapshots == nil {
@@ -200,6 +205,9 @@ func NewServerRouter(dependencies ServerDependencies) (http.Handler, error) {
 	handler = middleware.RateLimitMiddleware(handler)
 	handler = middleware.CORSMiddleware(handler)
 	handler = middleware.NoStoreAPIMiddleware(handler)
+	if dependencies.Drafts != nil {
+		handler = splitDraftOrigins(dependencies, handler)
+	}
 	handler = middleware.SecurityHeadersMiddleware(handler)
 	handler = middleware.ProxyMiddleware(proxyConfig, handler)
 	handler = middleware.CacheControlMiddleware(handler)

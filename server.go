@@ -26,6 +26,7 @@ import (
 	"omni_money/backend/atrest"
 	"omni_money/backend/config"
 	"omni_money/backend/control"
+	"omni_money/backend/draftauth"
 	"omni_money/backend/middleware"
 	"omni_money/backend/securedb"
 	"omni_money/backend/serverauth"
@@ -191,7 +192,16 @@ func newServerRuntime(
 	if err != nil {
 		return nil, fmt.Errorf("server authenticationを初期化できません: %w", err)
 	}
+	draftConfig, err := draftauth.ParseConfig(os.Getenv("MCP_DRAFT_ORIGIN"), os.Getenv("MCP_OWNER_ORIGIN"), os.Getenv("MCP_OAUTH_CLIENTS"))
+	if err != nil {
+		return nil, err
+	}
+	var draftAuthority *draftauth.Authority
+	if draftConfig != nil {
+		draftAuthority = draftauth.New(draftConfig)
+	}
 	publicHandler, err := api.NewServerRouter(api.ServerDependencies{
+		Drafts:    draftAuthority,
 		Accounts:  accountService,
 		Sessions:  runtime.sessions,
 		Control:   controlStore,

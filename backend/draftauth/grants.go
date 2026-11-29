@@ -13,6 +13,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"golang.org/x/time/rate"
+
 	"omni_money/backend/models"
 )
 
@@ -34,6 +36,7 @@ type grant struct {
 	owner  string
 	target Destination
 	hash   [sha256.Size]byte
+	quota  *rate.Limiter
 }
 
 // Authority state is deliberately volatile, like the owner's vault session.
@@ -96,7 +99,10 @@ func (a *Authority) createLocked(owner, label string, expires time.Time, target 
 	if count >= 16 {
 		return nil, ErrDenied
 	}
-	g := &grant{Connection: Connection{ID: secret(), Label: strings.TrimSpace(label), Expires: expires.UTC()}, owner: owner, target: target}
+	g := &grant{
+		Connection: Connection{ID: secret(), Label: strings.TrimSpace(label), Expires: expires.UTC()},
+		owner:      owner, target: target, quota: rate.NewLimiter(rate.Every(2*time.Second), 12),
+	}
 	a.grants[g.ID] = g
 	return g, nil
 }

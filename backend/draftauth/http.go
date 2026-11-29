@@ -105,6 +105,11 @@ func (a *Authority) Handler(mcp http.Handler, allow func(*http.Request) bool) ht
 				scheme, token, ok := strings.Cut(values[0], " ")
 				if ok && strings.EqualFold(scheme, "Bearer") {
 					if ctx, valid := a.authenticated(r.Context(), token); valid {
+						if !ctx.Value(key{}).(*grant).quota.Allow() {
+							w.Header().Set("Retry-After", "2")
+							w.WriteHeader(http.StatusTooManyRequests)
+							return
+						}
 						r = r.Clone(ctx)
 						r.Header.Del("Authorization")
 						mcp.ServeHTTP(w, r)
