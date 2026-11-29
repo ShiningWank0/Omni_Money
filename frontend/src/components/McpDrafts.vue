@@ -1,8 +1,8 @@
 <template>
   <McpDialog title="MCP 取引下書き" :busy="busy" :error="error" :notice="notice" @close="emit('close')">
-    <p><bdi>{{ owner }}</bdi> の保管庫。下書きはまだ取引ではありません。内容と添付画像を確認し、必要な箇所を直してから承認してください。</p>
+    <p><bdi>{{ owner }}</bdi> の保管庫。内容と添付画像を確認し、必要な箇所を直してから承認してください。</p>
     <template v-if="editing">
-      <button type="button" :disabled="busy" @click="closeDetail">一覧に戻る</button>
+      <button type="button" :disabled="busy" @click="backToList">一覧に戻る</button>
       <form @submit.prevent="approve">
         <fieldset :disabled="busy">
           <legend>取引内容</legend>
@@ -52,8 +52,11 @@ import { formatExactCurrency } from '../utils/exactAmount'
 import McpDialog from './McpDialog.vue'
 import { useMcpOperation } from './useMcpOperation'
 
-defineProps({ owner: { type: String, required: true } })
-const emit = defineEmits(['close', 'approved'])
+const props = defineProps({
+  owner: { type: String, required: true },
+  initialDraftId: { type: String, default: '' }
+})
+const emit = defineEmits(['close', 'approved', 'discarded'])
 const { busy, error, notice, run } = useMcpOperation()
 const drafts = ref(null)
 const detail = ref(null)
@@ -69,7 +72,7 @@ const allPreviewsLoaded = computed(() => loadedImages.value === previews.value.l
 function load() {
   return run(listMcpDrafts, rows => { drafts.value = rows })
 }
-onMounted(load)
+onMounted(() => props.initialDraftId ? review(props.initialDraftId) : load())
 onBeforeUnmount(() => {
   drafts.value = null
   closeDetail()
@@ -91,8 +94,16 @@ function closeDetail() {
   error.value = ''
 }
 
+function backToList() {
+  if (props.initialDraftId && drafts.value === null) {
+    emit('close')
+    return
+  }
+  closeDetail()
+}
+
 function removeRow(id) {
-  drafts.value = drafts.value.filter(row => row.id !== id)
+  if (drafts.value) drafts.value = drafts.value.filter(row => row.id !== id)
   closeDetail()
 }
 
@@ -102,7 +113,8 @@ function approve() {
   return run(signal => approveMcpDraft(id, editing.value, signal), () => {
     removeRow(id)
     notice.value = '承認した取引を家計簿に登録しました。'
-    emit('approved')
+    emit('approved', id)
+    if (props.initialDraftId) emit('close')
   })
 }
 
@@ -111,6 +123,8 @@ function discard(id) {
   return run(signal => discardMcpDraft(id, signal), () => {
     removeRow(id)
     notice.value = '下書きを破棄しました。'
+    emit('discarded', id)
+    if (props.initialDraftId) emit('close')
   })
 }
 </script>

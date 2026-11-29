@@ -49,13 +49,13 @@
                 <span v-if="showAccountDropdown" key="down">▼</span>
                 <span v-else key="up">▶</span>
               </span>
-              <span>{{ store.selectedFundItemDisplay }}</span>
+              <span>{{ selectedFundFilterDisplay }}</span>
             </button>
             <div v-if="showAccountDropdown" id="account-dropdown" class="account-dropdown" @click.stop>
               <div class="fund-item-header">
                 <PanelCloseButton label="資金項目の選択を閉じる" @click="showAccountDropdown = false" />
-                <button type="button" @click="store.toggleAllFundItems(); refreshData()" class="toggle-all-btn">
-                  {{ store.selectedFundItems.length === store.actualFundItems.length ? '全解除' : '全選択' }}
+                <button type="button" @click="toggleAllFundFilters" class="toggle-all-btn">
+                  {{ allFundFiltersSelected ? '全解除' : '全選択' }}
                 </button>
               </div>
               <div class="fund-item-list">
@@ -66,7 +66,12 @@
                     @change="store.toggleFundItem(fundItemName); refreshData()"
                   >
                   <span class="checkmark"></span>
-                  <span class="fund-item-name">{{ fundItemName }}</span>
+                  <span class="fund-item-name">{{ fundItemName }}{{ serverFeatures.mcp_drafts && fundItemName === '仮データ' ? '（資金項目）' : '' }}</span>
+                </label>
+                <label v-if="serverFeatures.mcp_drafts" class="fund-item-checkbox">
+                  <input type="checkbox" v-model="includeMcpDrafts" @change="refreshMcpDraftRows">
+                  <span class="checkmark"></span>
+                  <span class="fund-item-name">仮データ</span>
                 </label>
               </div>
             </div>
@@ -124,12 +129,19 @@
         <button type="button" :disabled="retryingData" @click="retryPrivateData">再読み込み</button>
       </div>
 
+      <div v-if="showMcpDrafts" class="draft-list-tools">
+        <button type="button" :disabled="mcpDraftListRequest !== null" @click="refreshMcpDraftRows">
+          {{ mcpDraftListRequest ? '仮データを読み込み中…' : '仮データを更新' }}
+        </button>
+        <span v-if="mcpDraftListError" role="alert">{{ mcpDraftListError }}</span>
+      </div>
+
       <div class="transaction-section" :aria-busy="isTableLoading">
         <table class="transaction-table">
           <caption class="sr-only">取引履歴</caption>
           <colgroup>
             <col class="compact-column">
-            <col v-if="store.shouldShowFundItemColumn" class="compact-column">
+            <col v-if="showFundItemColumn" class="compact-column">
             <col class="item-column">
             <col class="compact-column">
             <col class="compact-column">
@@ -142,7 +154,7 @@
                   <span aria-hidden="true">{{ dateSortOrder === 'asc' ? '▲' : '▼' }}</span>
                 </button>
               </th>
-              <th v-if="store.shouldShowFundItemColumn" scope="col">資金項目</th>
+              <th v-if="showFundItemColumn" scope="col">資金項目</th>
               <th scope="col">項目</th>
               <th scope="col" class="numeric-column">金額</th>
               <th scope="col" class="numeric-column">残高</th>
@@ -153,12 +165,13 @@
               <td :colspan="transactionColumnCount"><span role="status">取引を読み込んでいます…</span></td>
             </tr>
             <tr v-else-if="sortedTransactions.length === 0" class="table-status-row">
-              <td :colspan="transactionColumnCount">{{ store.loadError ? 'データを読み込めませんでした' : store.searchQuery ? '検索条件に一致する取引はありません' : '取引はまだありません' }}</td>
+              <td :colspan="transactionColumnCount">{{ emptyTransactionMessage }}</td>
             </tr>
             <template v-else>
               <tr
                 v-for="transaction in sortedTransactions"
-                :key="transaction.id"
+                :key="transaction.draftId ? 'draft-' + transaction.draftId : transaction.id"
+                :class="{ 'transaction-draft-row': transaction.draftId }"
                 tabindex="0"
                 :aria-label="getTransactionAriaLabel(transaction)"
                 @click="showTransactionDetails(transaction)"
@@ -168,10 +181,14 @@
                 <td class="date-cell">
                   <span class="transaction-datetime"><span class="transaction-date">{{ formatDateTime(transaction.date, 'date') }}</span>{{ ' ' }}<span class="transaction-time">{{ formatDateTime(transaction.date, 'time') }}</span></span>
                 </td>
-                <td v-if="store.shouldShowFundItemColumn" class="fund-item-cell">{{ transaction.fundItem || transaction.account }}</td>
-                <td class="item-cell">{{ transaction.item }}</td>
+                <td v-if="showFundItemColumn" class="fund-item-cell"><bdi>{{ transaction.fundItem || transaction.account }}</bdi></td>
+                <td class="item-cell">
+                  <span v-if="transaction.draftId" class="transaction-draft-label">仮データ</span>
+                  <bdi>{{ transaction.item }}</bdi>
+                </td>
                 <td class="numeric-cell" :class="getAmountCellClass(transaction.type)">{{ formatAmount(transaction.amount, transaction.type, transaction.amount_exact) }}</td>
-                <td class="numeric-cell">{{ isCreditCardItem(transaction.account || transaction.fundItem) ? '-' : formatCurrency(transaction.balance, transaction.balance_exact) }}</td>
+                <td v-if="transaction.draftId" class="numeric-cell" aria-label="残高に未反映">—</td>
+                <td v-else class="numeric-cell">{{ isCreditCardItem(transaction.account || transaction.fundItem) ? '-' : formatCurrency(transaction.balance, transaction.balance_exact) }}</td>
               </tr>
             </template>
           </tbody>
@@ -292,8 +309,10 @@
       v-if="serverFeatures.mcp_drafts && mcpPanel === 'drafts'"
       :key="currentServerUserId"
       :owner="mcpOwner"
+      :initial-draft-id="reviewingMcpDraftId"
       @close="closeMcp"
-      @approved="refreshLedger"
+      @approved="handleMcpDraftApproved"
+      @discarded="handleMcpDraftDiscarded"
     />
 
     <div v-if="showDesktopIdleSettings" class="reauth-overlay" @click.self="closeDesktopIdleSettings">
@@ -405,6 +424,7 @@ import { validatePasswordBytes } from './utils/passwordPolicy'
 import { formatExactCurrency } from './utils/exactAmount'
 import { reloadLocation, replaceLocation } from './utils/navigation'
 import { clearMcpChallenge, mcpChallenge, withMcpChallenge } from './utils/mcp'
+import { listMcpDrafts } from './utils/mcpApi'
 
 // 初期表示に不要な管理・分析モーダルは、開いた時だけ読み込む。
 const CSVImportModal = defineAsyncComponent(() => import('./components/CSVImportModal.vue'))
@@ -480,6 +500,11 @@ const serverFeatures = ref({ admin: false, ai: false, snapshots: isWailsMode, pa
 const mcpPanel = ref('')
 const mcpOwner = ref('')
 const consentChallenge = ref('')
+const reviewingMcpDraftId = ref('')
+const includeMcpDrafts = ref(true)
+const mcpDraftRows = ref([])
+const mcpDraftListRequest = ref(null)
+const mcpDraftListError = ref('')
 const canUsePasskeyReauth = computed(() => !isWailsMode && serverFeatures.value.passkeys && passkeysSupported())
 const currentServerUserId = ref('')
 const idleScreenLocked = ref(false)
@@ -535,21 +560,53 @@ function showToast(message, type = 'success', duration = 3000) {
   }, duration)
 }
 
+const showMcpDrafts = computed(() => serverFeatures.value.mcp_drafts && includeMcpDrafts.value)
+const allFundFiltersSelected = computed(() => store.selectedFundItems.length === store.actualFundItems.length &&
+  (!serverFeatures.value.mcp_drafts || includeMcpDrafts.value))
+const selectedFundFilterDisplay = computed(() => {
+  if (!serverFeatures.value.mcp_drafts) return store.selectedFundItemDisplay
+  const count = store.selectedFundItems.length
+  if (includeMcpDrafts.value && count === 0) return '仮データ'
+  if (allFundFiltersSelected.value) return 'すべて'
+  if (includeMcpDrafts.value) return `${count + 1}件選択中`
+  if (count === 1) return store.selectedFundItems[0]
+  return count ? `${count}件選択中` : store.selectedFundItemDisplay
+})
+const visibleDraftTransactions = computed(() => {
+  if (!showMcpDrafts.value) return []
+  const query = store.searchQuery.toLowerCase()
+  return mcpDraftRows.value
+    .filter(({ transaction }) => !query || [transaction.item, transaction.memo].some(text => text?.toLowerCase().includes(query)))
+    .map(({ id, transaction }) => ({
+      ...transaction,
+      draftId: id,
+      date: `${transaction.date} ${transaction.time || '00:00'}:00`
+    }))
+})
+
 // 日付でソートされた取引リスト
 const sortedTransactions = computed(() => {
-  const txs = [...store.transactions]
+  const txs = [...store.transactions, ...visibleDraftTransactions.value]
   txs.sort((a, b) => {
     const dateA = new Date(a.date)
     const dateB = new Date(b.date)
     const diff = dateSortOrder.value === 'asc' ? dateA - dateB : dateB - dateA
     if (diff !== 0) return diff
+    if (a.draftId || b.draftId) return Number(Boolean(a.draftId)) - Number(Boolean(b.draftId))
     return dateSortOrder.value === 'asc' ? a.id - b.id : b.id - a.id
   })
   return txs
 })
 
 const isTableLoading = computed(() => isInitialLoading.value || store.loading)
-const transactionColumnCount = computed(() => store.shouldShowFundItemColumn ? 5 : 4)
+const showFundItemColumn = computed(() => store.shouldShowFundItemColumn || visibleDraftTransactions.value.length > 0)
+const transactionColumnCount = computed(() => showFundItemColumn.value ? 5 : 4)
+const emptyTransactionMessage = computed(() => {
+  if (store.loadError || (showMcpDrafts.value && mcpDraftListError.value)) return 'データを読み込めませんでした'
+  if (showMcpDrafts.value && mcpDraftListRequest.value) return '仮データを読み込んでいます…'
+  if (store.searchQuery) return '検索条件に一致する取引はありません'
+  return showMcpDrafts.value && store.selectedFundItems.length === 0 ? '確認待ちの仮データはありません' : '取引はまだありません'
+})
 
 // 通貨フォーマット
 function formatCurrency(value, exactValue) {
@@ -576,7 +633,8 @@ function getAmountCellClass(type) {
 
 function getTransactionAriaLabel(transaction) {
   const account = transaction.fundItem || transaction.account || '資金項目なし'
-  return `${formatDateTime(transaction.date)}、${account}、${transaction.item}、${formatAmount(transaction.amount, transaction.type, transaction.amount_exact)}。詳細を見る`
+  const draft = Boolean(transaction.draftId)
+  return `${draft ? '仮データ、' : ''}${formatDateTime(transaction.date)}、${account}、${transaction.item}、${formatAmount(transaction.amount, transaction.type, transaction.amount_exact)}。${draft ? '確認・編集する' : '詳細を見る'}`
 }
 
 function isCreditCardItem(account) {
@@ -594,6 +652,58 @@ function toggleAccountDropdown() {
 
 function toggleDateSort() {
   dateSortOrder.value = dateSortOrder.value === 'asc' ? 'desc' : 'asc'
+}
+
+function toggleAllFundFilters() {
+  const selectAll = !allFundFiltersSelected.value
+  store.toggleAllFundItems(selectAll)
+  includeMcpDrafts.value = selectAll
+  void refreshMcpDraftRows()
+  void refreshData()
+}
+
+async function refreshMcpDraftRows() {
+  if (!componentMounted || idleScreenLocked.value || !showMcpDrafts.value) return
+  mcpDraftListRequest.value?.abort()
+  const request = new AbortController()
+  mcpDraftListRequest.value = request
+  mcpDraftListError.value = ''
+  try {
+    const rows = await listMcpDrafts(request.signal)
+    if (!request.signal.aborted) mcpDraftRows.value = rows
+  } catch {
+    if (!request.signal.aborted) mcpDraftListError.value = '仮データを読み込めませんでした。'
+  } finally {
+    if (!request.signal.aborted) mcpDraftListRequest.value = null
+  }
+}
+
+function clearMcpDraftRows() {
+  clearMcpDraftListRequest()
+  mcpDraftRows.value = []
+  mcpDraftListError.value = ''
+}
+
+function removeMcpDraftRow(id) {
+  mcpDraftRows.value = mcpDraftRows.value.filter(row => row.id !== id)
+  clearMcpDraftListRequest()
+  void refreshMcpDraftRows()
+}
+
+function clearMcpDraftListRequest() {
+  mcpDraftListRequest.value?.abort()
+  mcpDraftListRequest.value = null
+}
+
+function handleMcpDraftApproved(id) {
+  removeMcpDraftRow(id)
+  if (reviewingMcpDraftId.value) showToast('承認した取引を家計簿に登録しました。')
+  void refreshLedger()
+}
+
+function handleMcpDraftDiscarded(id) {
+  removeMcpDraftRow(id)
+  if (reviewingMcpDraftId.value) showToast('下書きを破棄しました。')
 }
 
 // データ更新
@@ -640,6 +750,10 @@ function showAddModal() {
 }
 
 function showTransactionDetails(tx) {
+  if (tx.draftId) {
+    openMcp('drafts', tx.draftId)
+    return
+  }
   viewingTransaction.value = { ...tx }
 }
 
@@ -874,14 +988,17 @@ function openPasskeySettings() {
   showPasskeySettings.value = true
 }
 
-function openMcp(panel) {
+function openMcp(panel, draftId = '') {
   if (idleScreenLocked.value || !serverFeatures.value.mcp_drafts) return
   showMenu.value = false
+  showAccountDropdown.value = false
+  reviewingMcpDraftId.value = draftId
   mcpPanel.value = panel
 }
 
 function closeMcp() {
   mcpPanel.value = ''
+  reviewingMcpDraftId.value = ''
   consentChallenge.value = ''
 }
 
@@ -1033,6 +1150,8 @@ function clearSensitiveStateForIdle(preserveCredentialSettings = false) {
   showServerAccountAdmin.value = false
   showPasskeySettings.value = false
   closeMcp()
+  clearMcpDraftRows()
+  includeMcpDrafts.value = true
   mcpOwner.value = ''
   serverFeatures.value.mcp_drafts = false
   if (!isWailsMode) clearMcpChallenge()
@@ -1384,6 +1503,7 @@ function handleVisibilityChange() {
     return
   }
   checkIdleTimeout()
+  if (!mcpDraftListRequest.value) void refreshMcpDraftRows()
 }
 
 async function lockForIdle() {
@@ -1503,6 +1623,8 @@ async function handleSnapshotRestored() {
 	}
 	// 全状態をリセットしてから再取得
   store.resetState()
+  clearMcpDraftRows()
+  void refreshMcpDraftRows()
   try {
     await store.fetchAccounts()
     await store.fetchCreditCardSettings()
@@ -1580,6 +1702,7 @@ onMounted(async () => {
     // The normal API calls below provide the visible error/redirect behavior.
   }
   if (generation !== financialUIGeneration || !componentMounted) return
+  void refreshMcpDraftRows()
   try {
     await fetchPrivateData()
   } catch {
@@ -1602,6 +1725,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   clearTimeout(transactionSaveNoticeTimer)
+  clearMcpDraftRows()
   financialUIGeneration++
   store.resetState()
   componentMounted = false

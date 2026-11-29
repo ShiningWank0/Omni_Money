@@ -46,7 +46,11 @@ const api = vi.hoisted(() => ({
 }))
 
 vi.mock('../../src/utils/api', () => ({ ...api, isWailsMode: false }))
-const mcp = vi.hoisted(() => ({ listMcpDrafts: vi.fn(), listMcpConnections: vi.fn(), getMcpConsent: vi.fn(), grantMcpConsent: vi.fn(), denyMcpConsent: vi.fn(), issueMcpConnection: vi.fn() }))
+const mcp = vi.hoisted(() => ({
+  listMcpDrafts: vi.fn(), getMcpDraft: vi.fn(), approveMcpDraft: vi.fn(),
+  listMcpConnections: vi.fn(), getMcpConsent: vi.fn(), grantMcpConsent: vi.fn(),
+  denyMcpConsent: vi.fn(), issueMcpConnection: vi.fn()
+}))
 vi.mock('../../src/utils/mcpApi', () => mcp)
 
 const navigation = vi.hoisted(() => ({ replaceLocation: vi.fn(), reloadLocation: vi.fn() }))
@@ -72,6 +76,7 @@ async function clickButton(wrapper, label) {
 }
 
 beforeEach(() => {
+  mcp.listMcpDrafts.mockResolvedValue([])
   api.getTransactionSaveNotices.mockResolvedValue([])
   api.getAuthStatus.mockResolvedValue({
     authenticated: true,
@@ -162,7 +167,7 @@ it('exposes both owner menu entries and destroys the connection token immediatel
   await clickButton(wrapper, 'MCP 取引下書き')
   await vi.dynamicImportSettled()
   await flushPromises()
-  expect(mcp.listMcpDrafts).toHaveBeenCalledOnce()
+  expect(mcp.listMcpDrafts).toHaveBeenCalledTimes(2)
   await wrapper.get('.mcp-dialog .panel-close-button').trigger('click')
   await wrapper.get('.hamburger-menu').trigger('click')
   await clickButton(wrapper, 'MCP 接続管理')
@@ -178,6 +183,97 @@ it('exposes both owner menu entries and destroys the connection token immediatel
   expect(wrapper.find('.idle-lock-curtain').exists()).toBe(true)
   expect(wrapper.html()).not.toContain('owner@example.test')
   expect(localStorage.length + sessionStorage.length).toBe(0)
+})
+
+it('marks pending drafts separately from ledger rows, filters them independently, and promotes only on approval', async () => {
+  api.getAuthStatus.mockResolvedValueOnce(mcpStatus)
+  api.getAccounts.mockResolvedValueOnce(['仮データ'])
+  const ledger = { id: 42, date: '2026-11-29 12:00:00', account: '仮データ', item: '確定済み', type: 'income', amount: 1500, balance: 1500 }
+  const transaction = { date: '2026-11-30', time: '09:15', account: '仮データ', item: '<b data-draft-format>パン</b>', type: 'expense', amount: 250, memo: 'Receipt text' }
+  const draft = { id: 'draft-id', transaction, image_count: 0 }
+  api.getTransactions.mockResolvedValue([ledger])
+  mcp.listMcpDrafts.mockResolvedValue([draft])
+  mcp.getMcpDraft.mockResolvedValue(draft)
+  mcp.approveMcpDraft.mockImplementationOnce(async () => {
+    api.getTransactions.mockResolvedValue([{ ...ledger, id: 43, date: '2026-11-30 09:15:00', item: transaction.item, type: 'expense', amount: 250, balance: 1250 }, ledger])
+    mcp.listMcpDrafts.mockResolvedValue([])
+  })
+
+  const pinia = createPinia()
+  const wrapper = mount(App, { global: { plugins: [pinia] } })
+  await flushPromises()
+  const store = useAppStore(pinia)
+  const rows = () => wrapper.findAll('.transaction-table tbody tr')
+  expect(rows()).toHaveLength(2)
+  expect(rows()[0].classes()).toContain('transaction-draft-row')
+  expect(rows()[0].text()).toContain(transaction.item)
+  expect(rows()[0].find('[data-draft-format]').exists()).toBe(false)
+  expect(rows()[0].get('[aria-label="残高に未反映"]').text()).toBe('—')
+  expect(rows()[1].classes()).not.toContain('transaction-draft-row')
+  expect(store.currentBalance).toBe(1500n)
+  expect(store.transactions).toHaveLength(1)
+  expect(mcp.getMcpDraft).not.toHaveBeenCalled()
+
+  await wrapper.get('.project-selector-button').trigger('click')
+  const filters = wrapper.findAll('.fund-item-checkbox')
+  expect(filters.map(label => label.text())).toEqual(['仮データ（資金項目）', '仮データ'])
+  await filters[1].get('input').setValue(false)
+  expect(rows()).toHaveLength(1)
+  expect(rows()[0].text()).toContain('確定済み')
+  await filters[1].get('input').setValue(true)
+  await filters[0].get('input').setValue(false)
+  await flushPromises()
+  expect(wrapper.get('.project-selector-button').text()).toContain('仮データ')
+  expect(rows()).toHaveLength(1)
+  expect(rows()[0].classes()).toContain('transaction-draft-row')
+  expect(store.currentBalance).toBe(0)
+  store.searchQuery = 'receipt'
+  await flushPromises()
+  expect(rows()[0].classes()).toContain('transaction-draft-row')
+  store.searchQuery = 'missing'
+  await flushPromises()
+  expect(rows()[0].text()).toContain('検索条件に一致する取引はありません')
+  store.searchQuery = ''
+  await flushPromises()
+  await rows()[0].trigger('keydown.enter')
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  const dialog = wrapper.get('.mcp-dialog')
+  expect(mcp.getMcpDraft).toHaveBeenCalledWith(draft.id, expect.anything())
+  expect(mcp.approveMcpDraft).not.toHaveBeenCalled()
+  await dialog.get('textarea').setValue('確認済み')
+  await dialog.get('form').trigger('submit')
+  await flushPromises()
+  expect(mcp.approveMcpDraft).toHaveBeenCalledWith(draft.id, { ...transaction, memo: '確認済み' }, expect.anything())
+  expect(wrapper.find('.mcp-dialog').exists()).toBe(false)
+  expect(rows()[0].text()).toContain('確認待ちの仮データはありません')
+  expect(store.selectedFundItems).toEqual([])
+  await wrapper.get('.project-selector-button').trigger('click')
+  await wrapper.findAll('.fund-item-checkbox')[0].get('input').setValue(true)
+  await flushPromises()
+  expect(rows()[0].text()).toContain(transaction.item)
+  expect(rows()[0].find('[data-draft-format]').exists()).toBe(false)
+  expect(rows()[0].classes()).not.toContain('transaction-draft-row')
+  expect(store.currentBalance).toBe(1250n)
+  wrapper.unmount()
+})
+
+it('aborts the ledger draft read and ignores a late response on session expiry', async () => {
+  api.getAuthStatus.mockResolvedValueOnce(mcpStatus)
+  api.getTransactions.mockResolvedValue([])
+  const pending = deferred()
+  mcp.listMcpDrafts.mockReturnValueOnce(pending.promise)
+  const wrapper = mount(App, { global: { plugins: [createPinia()] } })
+  await flushPromises()
+  const [[signal]] = mcp.listMcpDrafts.mock.calls
+  expect(signal.aborted).toBe(false)
+  window.dispatchEvent(new CustomEvent('omni-money:session-expired', { cancelable: true }))
+  expect(signal.aborted).toBe(true)
+  pending.resolve([{ id: 'late', transaction: { item: 'private late draft' } }])
+  await flushPromises()
+  expect(wrapper.text()).not.toContain('private late draft')
+  expect(wrapper.find('.draft-list-tools').exists()).toBe(false)
+  wrapper.unmount()
 })
 
 it('shows failed saves after login and purges their private input on logout', async () => {
