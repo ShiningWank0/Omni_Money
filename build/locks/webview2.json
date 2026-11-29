@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "version": "157.0.4341.60",
+  "version": "158.0.4370.45",
   "architecture": "x64",
-  "artifact": "ghcr.io/shiningwank0/omni_money-ci-webview2@sha256:02b5a386b3e5af7032870d4c6d49a47b3b38e18521c7e5b824b39eccd473f89e",
-  "cabSHA256": "1bad3df802a4c21f6b271cf3cd640912056291e3915b86fa7577a18899f761b9",
-  "sourceCommit": "26a359e99f72a637229b780ccb7b3a50748fc71b",
-  "runId": "44079231281"
+  "artifact": "ghcr.io/shiningwank0/omni_money-ci-webview2@sha256:13971c56b343c29bab0dc6d6896be3bcdd15ac49939301c481e2e01cf2e42d2c",
+  "cabSHA256": "a7d41bc8b51f5594130113c8e218742a2762fbc74c4ee4c2a4e59b9ec172aff5",
+  "sourceCommit": "876bdd73183edcb6812a69b9831024980daedaf2",
+  "runId": "46241610361"
 }
