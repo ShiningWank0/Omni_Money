@@ -46,7 +46,7 @@ const api = vi.hoisted(() => ({
 }))
 
 vi.mock('../../src/utils/api', () => ({ ...api, isWailsMode: false }))
-const mcp = vi.hoisted(() => ({ listMcpDrafts: vi.fn(), listMcpConnections: vi.fn(), getMcpConsent: vi.fn(), grantMcpConsent: vi.fn(), issueMcpConnection: vi.fn() }))
+const mcp = vi.hoisted(() => ({ listMcpDrafts: vi.fn(), listMcpConnections: vi.fn(), getMcpConsent: vi.fn(), grantMcpConsent: vi.fn(), denyMcpConsent: vi.fn(), issueMcpConnection: vi.fn() }))
 vi.mock('../../src/utils/mcpApi', () => mcp)
 
 const navigation = vi.hoisted(() => ({ replaceLocation: vi.fn(), reloadLocation: vi.fn() }))
@@ -132,7 +132,7 @@ it('takes a signed-out owner through login without carrying caller-supplied dest
   window.history.replaceState({}, '', '/')
 })
 
-it('opens consent for the authenticated vault only, scrubs the URL, and cancels locally', async () => {
+it('opens consent for the authenticated vault only, scrubs the URL, and can close locally', async () => {
   window.history.replaceState({}, '', '/?mcp_authorize=challenge')
   api.getAuthStatus.mockResolvedValueOnce(mcpStatus)
   api.getTransactions.mockResolvedValue([])
@@ -143,9 +143,10 @@ it('opens consent for the authenticated vault only, scrubs the URL, and cancels 
   expect(window.location.search).toBe('')
   expect(wrapper.get('.mcp-dialog').text()).toContain('owner@example.test')
   expect(mcp.getMcpConsent).toHaveBeenCalledWith('challenge', expect.anything())
-  await clickButton(wrapper, 'キャンセル')
+  await wrapper.get('.mcp-dialog [aria-label="閉じる"]').trigger('click')
   expect(wrapper.find('.mcp-dialog').exists()).toBe(false)
   expect(mcp.grantMcpConsent).not.toHaveBeenCalled()
+  expect(mcp.denyMcpConsent).not.toHaveBeenCalled()
   expect(navigation.replaceLocation).not.toHaveBeenCalled()
 })
 

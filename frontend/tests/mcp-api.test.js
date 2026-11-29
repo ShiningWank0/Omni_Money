@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { approvedCallback, mcpChallenge, normalizedDraftImage, withMcpChallenge } from '../src/utils/mcp.js'
+import { approvedCallback, deniedCallback, mcpChallenge, normalizedDraftImage, withMcpChallenge } from '../src/utils/mcp.js'
 
 global.window = { location: { origin: 'https://money.example', pathname: '/' } }
 const api = await import('../src/utils/mcpApi.js')
@@ -21,7 +21,7 @@ test('owner API uses same-origin endpoints, CSRF and no bearer; approvals forwar
   global.fetch = async (url, opts) => { calls.push([url, opts]); return responses.shift() }
   await getAuthStatus()
   assert.deepEqual(await api.listMcpConnections(), [connection])
-  assert.equal((await api.issueMcpConnection('scanner')).token, 'once')
+  assert.equal((await api.issueMcpConnection('scanner', undefined, 'owner')).token, 'once')
   assert.deepEqual(await api.listMcpDrafts(), [draft])
   assert.deepEqual(await api.getMcpDraft('d-1'), draft)
   await api.approveMcpDraft('d-1', { ...transaction, images: ['untrusted'], owner: 'someone', id: 'other' })
@@ -38,7 +38,7 @@ test('owner API uses same-origin endpoints, CSRF and no bearer; approvals forwar
     assert.equal(opts.headers.get('Authorization'), null)
     if (opts.method !== 'GET') assert.equal(opts.headers.get('X-CSRF-Token'), 'csrf')
   }
-  assert.deepEqual(JSON.parse(calls[2][1].body), { label: 'scanner' })
+  assert.deepEqual(JSON.parse(calls[2][1].body), { label: 'scanner', expected_user_id: 'owner' })
   assert.deepEqual(JSON.parse(calls[5][1].body), { transaction })
   await assert.rejects(api.getMcpDraft('..'))
   clearSessionSecrets()
@@ -56,41 +56,71 @@ test('consent and connection management resume once after marked recent-auth cha
   await getAuthStatus()
   assert.equal((await api.getMcpConsent('challenge')).client_name, 'scanner')
   assert.equal((await api.grantMcpConsent('challenge', 'mine', undefined, 'owner')).redirect_uri, 'https://scanner.example/return?code=c')
-  await assert.rejects(api.issueMcpConnection('scanner'), { status: 403 })
+  await assert.rejects(api.issueMcpConnection('scanner', undefined, 'owner'), { status: 403 })
   assert.equal(reauthCount, 2)
   assert.equal(calls[4][0], '/api/mcp/consent/challenge')
-  assert.deepEqual(JSON.parse(calls[4][1].body), { label: 'mine' })
+  assert.deepEqual(JSON.parse(calls[3][1].body), { label: 'mine', expected_user_id: 'owner' })
+  assert.equal(calls[4][1].body, calls[3][1].body)
   assert.equal(calls.length, 6)
   clearSessionSecrets()
 })
 
-test('consent never starts or resumes under another owner’s refreshed session', async () => {
-  const calls = []
-  let activeOwner = 'owner'
-  global.fetch = async (url) => {
-    calls.push(url)
-    return url === '/api/auth/status'
-      ? json({ authenticated: true, user: { id: activeOwner }, csrf_token: `csrf-${activeOwner}` })
-      : json({ recent_auth_required: true }, 428)
-  }
-  window.dispatchEvent = event => {
-    activeOwner = 'other'
-    event.detail.resolve(getAuthStatus())
-  }
-  await getAuthStatus()
-  await assert.rejects(api.grantMcpConsent('challenge', 'mine', undefined, 'owner'), { code: 'session_invalidated' })
-  await assert.rejects(api.grantMcpConsent('challenge', 'mine', undefined, 'owner'), { code: 'session_invalidated' })
-  assert.deepEqual(calls, ['/api/auth/status', '/api/mcp/consent/challenge', '/api/auth/status'])
-  clearSessionSecrets()
-})
+for (const [path, connect] of [
+  ['/api/mcp/connections', api.issueMcpConnection],
+  ['/api/mcp/consent/challenge', api.grantMcpConsent.bind(null, 'challenge')]
+]) {
+  test(`${path} requires a displayed owner and never retries under a different owner`, async () => {
+    const calls = []
+    let activeOwner = 'owner'
+    global.fetch = async (url) => {
+      calls.push(url)
+      return url === '/api/auth/status'
+        ? json({ authenticated: true, user: { id: activeOwner }, csrf_token: `csrf-${activeOwner}` })
+        : json({ recent_auth_required: true }, 428)
+    }
+    window.dispatchEvent = event => {
+      activeOwner = 'other'
+      event.detail.resolve(getAuthStatus())
+    }
+    await getAuthStatus()
+    await assert.rejects(connect('mine'), /許可するアカウントを確認できません/)
+    await assert.rejects(connect('mine', undefined, 'owner'), { code: 'session_invalidated' })
+    await assert.rejects(connect('mine', undefined, 'owner'), { code: 'session_invalidated' })
+    assert.deepEqual(calls, ['/api/auth/status', path, '/api/auth/status'])
+    clearSessionSecrets()
+  })
+}
 
 test('cancelling a panel during reauthentication cannot replay its mutation', async () => {
   const controller = new AbortController()
   window.dispatchEvent = event => { controller.abort(); event.detail.resolve(true) }
+  global.fetch = async () => json({ authenticated: true, user: { id: 'owner' }, csrf_token: 'csrf' })
+  await getAuthStatus()
   let calls = 0
   global.fetch = async () => { calls++; return json({}, 428) }
-  await assert.rejects(api.issueMcpConnection('cancelled', controller.signal))
+  await assert.rejects(api.issueMcpConnection('cancelled', controller.signal, 'owner'))
   assert.equal(calls, 1)
+  clearSessionSecrets()
+})
+
+test('explicit denial posts an empty JSON object with the session CSRF token', async () => {
+  const redirect_uri = 'https://scanner.example/return?error=access_denied&iss=https%3A%2F%2Fmcp.example&state=original'
+  const calls = []
+  global.fetch = async (url, opts) => {
+    calls.push([url, opts])
+    return url === '/api/auth/status'
+      ? json({ authenticated: true, user: { id: 'owner' }, csrf_token: 'csrf' })
+      : json({ redirect_uri })
+  }
+  await getAuthStatus()
+  assert.deepEqual(await api.denyMcpConsent('challenge'), { redirect_uri })
+  assert.equal(calls.length, 2)
+  const [path, options] = calls[1]
+  assert.equal(path, '/api/mcp/consent/challenge/deny')
+  assert.equal(options.method, 'POST')
+  assert.equal(options.headers.get('X-CSRF-Token'), 'csrf')
+  assert.deepEqual(JSON.parse(options.body), {})
+  clearSessionSecrets()
 })
 
 test('only an opaque challenge survives login and only the reviewed callback accepts a code', () => {
@@ -105,6 +135,20 @@ test('only an opaque challenge survives login and only the reviewed callback acc
     callback + '&code=x&next=//other', callback + '&code=x&code=y', 'https://scanner.example/cb?fixed=two&code=x'
   ]) assert.equal(approvedCallback(callback, result), null)
   assert.equal(approvedCallback('http://scanner.example/cb', 'http://scanner.example/cb?code=x'), null)
+})
+
+test('denial accepts only access_denied and the reviewed callback with optional state', () => {
+  const callback = 'https://scanner.example/cb?fixed=one'
+  const result = callback + '&error=access_denied&iss=https%3A%2F%2Fmcp.example'
+  assert.equal(deniedCallback(callback, result), result)
+  assert.equal(deniedCallback(callback, result + '&state=original'), result + '&state=original')
+  for (const invalid of [
+    callback + '&error=access_denied', result.replace('access_denied', 'server_error'),
+    result.replace('fixed=one', 'fixed=two'), result.replace('/cb', '/other'),
+    result.replace('scanner.example', 'elsewhere.example'), result + '&code=abc',
+    result + '&error=access_denied', result + '&iss=duplicate', result + '&state=a&state=b',
+    result + '&next=https://elsewhere.example'
+  ]) assert.equal(deniedCallback(callback, invalid), null)
 })
 
 test('draft previews allow only normalized JPEG/PNG byte envelopes, never URLs or active markup', () => {

@@ -62,8 +62,8 @@ test('owner login and explicit, reauthenticated consent precede the OAuth callba
   await reauth.getByRole('button', { name: '確認して実行' }).click()
   await expect(page).toHaveURL(result)
   expect(grants).toEqual([
-    { csrf: 'initial', body: { label: 'My scanner' } },
-    { csrf: 'fresh', body: { label: 'My scanner' } }
+    { csrf: 'initial', body: { label: 'My scanner', expected_user_id: 'owner' } },
+    { csrf: 'fresh', body: { label: 'My scanner', expected_user_id: 'owner' } }
   ])
   expect(unexpected).toEqual([])
 })

@@ -4,7 +4,7 @@ import McpConnections from '../../src/components/McpConnections.vue'
 import McpDrafts from '../../src/components/McpDrafts.vue'
 
 const api = vi.hoisted(() => Object.fromEntries([
-  'getMcpConsent', 'grantMcpConsent', 'issueMcpConnection', 'listMcpConnections', 'revokeMcpConnection',
+  'denyMcpConsent', 'getMcpConsent', 'grantMcpConsent', 'issueMcpConnection', 'listMcpConnections', 'revokeMcpConnection',
   'approveMcpDraft', 'discardMcpDraft', 'getMcpDraft', 'listMcpDrafts'
 ].map(name => [name, vi.fn()])))
 vi.mock('../../src/utils/mcpApi', () => api)
@@ -64,15 +64,51 @@ it('does not navigate to a changed callback or after a late consent response', a
   expect(navigation.replaceLocation).not.toHaveBeenCalled()
 })
 
-it('rejects an unsafe consent preview and allows cancellation after a read failure', async () => {
+it('rejects an unsafe consent preview and allows local dismissal after a read failure', async () => {
   api.getMcpConsent.mockResolvedValueOnce({ client_name: 'scanner', redirect_uri: 'javascript:alert(1)' })
   const wrapper = mount(McpConnections, { props })
   await flushPromises()
   expect(button(wrapper, '下書きの送信を許可')).toBeUndefined()
   expect(wrapper.get('[role="alert"]').text()).toContain('戻り先')
-  await button(wrapper, 'キャンセル').trigger('click')
+  expect(button(wrapper, 'キャンセル')).toBeUndefined()
+  await wrapper.get('[aria-label="閉じる"]').trigger('click')
   expect(wrapper.emitted('close')).toHaveLength(1)
+  expect(api.denyMcpConsent).not.toHaveBeenCalled()
   expect(api.grantMcpConsent).not.toHaveBeenCalled()
+})
+
+it('denies OAuth only on explicit cancellation after preview and returns to the reviewed app', async () => {
+  const redirect_uri = metadata.redirect_uri + '&error=access_denied&iss=https%3A%2F%2Fmcp.example&state=original'
+  api.denyMcpConsent.mockResolvedValue({ redirect_uri })
+  const dismissed = mount(McpConnections, { props })
+  await flushPromises()
+  await dismissed.get('[aria-label="閉じる"]').trigger('click')
+  expect(dismissed.emitted('close')).toHaveLength(1)
+  expect(api.denyMcpConsent).not.toHaveBeenCalled()
+  expect(navigation.replaceLocation).not.toHaveBeenCalled()
+  dismissed.unmount()
+
+  const wrapper = mount(McpConnections, { props })
+  expect(button(wrapper, 'キャンセル')).toBeUndefined()
+  await flushPromises()
+  expect(api.denyMcpConsent).not.toHaveBeenCalled()
+  await button(wrapper, 'キャンセル').trigger('click')
+  await flushPromises()
+  expect(api.denyMcpConsent).toHaveBeenCalledWith(props.challenge, expect.anything())
+  expect(wrapper.emitted('close')).toHaveLength(1)
+  expect(navigation.replaceLocation).toHaveBeenCalledWith(redirect_uri)
+  expect(api.grantMcpConsent).not.toHaveBeenCalled()
+})
+
+it('keeps the owner on the page when denial returns an unreviewed destination', async () => {
+  api.denyMcpConsent.mockResolvedValueOnce({ redirect_uri: 'https://elsewhere.example/?error=access_denied&iss=mcp' })
+  const wrapper = mount(McpConnections, { props })
+  await flushPromises()
+  await button(wrapper, 'キャンセル').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('[role="alert"]').text()).toContain('戻り先')
+  expect(wrapper.emitted('close')).toBeUndefined()
+  expect(navigation.replaceLocation).not.toHaveBeenCalled()
 })
 
 it('reveals the issued token once and can revoke without redisplaying it', async () => {
@@ -83,6 +119,7 @@ it('reveals the issued token once and can revoke without redisplaying it', async
   await wrapper.get('input').setValue('mine')
   await wrapper.get('form').trigger('submit')
   await flushPromises()
+  expect(api.issueMcpConnection).toHaveBeenCalledWith('mine', expect.anything(), props.ownerId)
   expect(wrapper.get('textarea').element.value).toBe('one-time-secret')
   await button(wrapper, '保存したので非表示にする').trigger('click')
   expect(wrapper.html()).not.toContain('one-time-secret')

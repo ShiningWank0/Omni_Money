@@ -31,19 +31,29 @@ export function consentCallbackURL(value) {
 
 // The navigation destination must match the callback the owner reviewed.
 // Only the authorization response parameters may be added to its query.
-export function approvedCallback(preview, result) {
+function verifiedCallback(preview, result, responseKey) {
   const expected = consentCallbackURL(preview)
   const actual = consentCallbackURL(result)
   if (!expected || !actual || expected.origin !== actual.origin || expected.pathname !== actual.pathname) return null
+  if (['code', 'error', 'state', 'iss'].some(key => expected.searchParams.has(key))) return null
   const query = new URLSearchParams(actual.search)
-  if (query.getAll('code').length !== 1 || !query.get('code')) return null
-  for (const key of ['code', 'state', 'iss']) {
-    if (expected.searchParams.has(key) || query.getAll(key).length > 1) return null
+  for (const key of [responseKey, 'state', 'iss']) {
+    if (query.getAll(key).length > 1) return null
     query.delete(key)
   }
   query.sort()
   expected.searchParams.sort()
-  return query.toString() === expected.searchParams.toString() ? actual.href : null
+  return query.toString() === expected.searchParams.toString() ? actual : null
+}
+
+export function approvedCallback(preview, result) {
+  const url = verifiedCallback(preview, result, 'code')
+  return url?.searchParams.get('code') ? url.href : null
+}
+
+export function deniedCallback(preview, result) {
+  const url = verifiedCallback(preview, result, 'error')
+  return url?.searchParams.get('error') === 'access_denied' && url.searchParams.get('iss') ? url.href : null
 }
 
 // The detail endpoint supplies re-encoded raster bytes, never URLs. Do not

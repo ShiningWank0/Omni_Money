@@ -9,13 +9,15 @@
       <p>許可すると、アプリに一度だけ使える認可コードを返します。この接続は最長 1 時間で終了し、このログインの有効期限を超えません。</p>
       <dl v-if="client">
         <dt>許可を求めているアプリ</dt><dd><bdi>{{ client.client_name }}</bdi></dd>
-        <dt>許可後の戻り先</dt><dd><bdi dir="ltr">{{ client.redirect_uri }}</bdi></dd>
+        <dt>許可・キャンセル後の戻り先</dt><dd><bdi dir="ltr">{{ client.redirect_uri }}</bdi></dd>
       </dl>
       <p>アプリと戻り先が意図したものか確認してください。</p>
       <label v-if="client">接続名<input v-model.trim="label" autocomplete="off" maxlength="120" :disabled="busy"></label>
       <p v-if="label && !validLabel">接続名は制御文字を含まない 120 バイト以内の文字列にしてください。</p>
-      <button type="button" :disabled="busy" @click="emit('close')">キャンセル</button>
-      <button v-if="client" type="button" class="primary" :disabled="busy || !validLabel" @click="grant">下書きの送信を許可</button>
+      <template v-if="client">
+        <button type="button" :disabled="busy" @click="deny">キャンセル</button>
+        <button type="button" class="primary" :disabled="busy || !validLabel" @click="grant">下書きの送信を許可</button>
+      </template>
       <button v-else-if="!busy" type="button" @click="load">再読み込み</button>
     </template>
 
@@ -49,8 +51,8 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { getMcpConsent, grantMcpConsent, issueMcpConnection, listMcpConnections, revokeMcpConnection } from '../utils/mcpApi'
-import { approvedCallback, consentCallbackURL } from '../utils/mcp'
+import { denyMcpConsent, getMcpConsent, grantMcpConsent, issueMcpConnection, listMcpConnections, revokeMcpConnection } from '../utils/mcpApi'
+import { approvedCallback, consentCallbackURL, deniedCallback } from '../utils/mcp'
 import { replaceLocation } from '../utils/navigation'
 import McpDialog from './McpDialog.vue'
 import { useMcpOperation } from './useMcpOperation'
@@ -98,9 +100,20 @@ function grant() {
   })
 }
 
+function deny() {
+  if (!client.value) return
+  return run(signal => denyMcpConsent(props.challenge, signal), result => {
+    const url = deniedCallback(client.value.redirect_uri, result.redirect_uri)
+    client.value = null
+    if (!url) throw new Error('確認した戻り先と一致しないため移動しません。')
+    emit('close')
+    replaceLocation(url)
+  })
+}
+
 function issue() {
-  if (!validLabel.value || issued.value || !props.owner) return
-  return run(signal => issueMcpConnection(label.value, signal), ({ token, id, label: name, expires_at }) => {
+  if (!validLabel.value || issued.value || !props.ownerId) return
+  return run(signal => issueMcpConnection(label.value, signal, props.ownerId), ({ token, id, label: name, expires_at }) => {
     issued.value = { token, id }
     connections.value = [...(connections.value || []), { id, label: name, expires_at }]
     label.value = ''
