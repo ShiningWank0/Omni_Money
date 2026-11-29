@@ -1,5 +1,7 @@
 # AI連携・Discordレシート登録ロードマップ（廃止済みlegacy／将来設計）
 
+> **履歴資料**：以下の「現在」は旧AI API廃止時の記述です。旧AIの分析・取引直接登録・Discord連携は未提供です。実装済みのサーバー専用機能は [MCPによる下書き投函](mcp-drafts.md) を参照してください。
+
 ## 1. 目的
 
 これは現行機能の説明ではない。Desktop と multi-user server の両 production mode で AI は未提供であり、server は user/vault に束縛されない旧 AI environment variables を設定すると起動を拒否する。旧 package、CLI、route/schema は retired legacy と、将来の user-vault-bound design を検討する資料としてのみ残す。

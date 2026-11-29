@@ -67,6 +67,9 @@ services:
       # application itself rejects an empty value before opening a listener.
       ALLOWED_HOSTS: "${ALLOWED_HOSTS:-}"
       CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-}"
+      MCP_DRAFT_ORIGIN: "${MCP_DRAFT_ORIGIN:-}"
+      MCP_OWNER_ORIGIN: "${MCP_OWNER_ORIGIN:-}"
+      MCP_OAUTH_CLIENTS: "${MCP_OAUTH_CLIENTS:-}"
     secrets:
       - source: omni_data_at_rest_attestation
         target: omni_data_at_rest_attestation.json

@@ -10,7 +10,7 @@
 | CSV v3 | transactions/images/tags/links/ledger settingsを含む平文full ledger | 同左。auth/control/key、snapshot、volume recoveryは含まない |
 | Snapshot | local vaultの手動create/list/restore API。SQLCipher暗号文 | 本人のrequest leaseに束縛された手動create/list/restore API。同じvault DEKの暗号文 |
 | Automatic snapshot | `core.Service`のledger mutation成功後に非同期作成。burst coalesce、30世代/容量上限。時刻・retention設定/失敗通知UIなし | 同左。user vault単位で作成 |
-| AI | production 非提供 | production 非提供。旧AI設定は列挙分を起動拒否 |
+| AI | 非提供 | 任意のMCP下書き投函のみ。本人の確定まで台帳に反映しない。旧AI設定は起動拒否 |
 | Schema / legacy migration | schema migrationと明示的な旧root DB移行 | schema migrationのみ。旧single-DB serverからmulti-userへの自動移行は非提供、CSV v3による手動移行が必要 |
 | safe-update | server用safe-update対象外。固定artifactをrelease workflowで検証 | project `omni-money` のcompose/env/digestを固定検証し、固定imageをatomic更新 |
 
@@ -119,11 +119,11 @@ Go/Vueで構成された ledger を、利用者端末の Desktop と Docker/head
 
 Desktopとserverは手動create/list/restoreを提供し、`core.Service` が公開するledger mutationの成功後にはbound vault instanceの自動snapshotを非同期作成する。burst中は最大1回のfollow-upへcoalesceする。手動・自動とも共通のcreate処理が返却前に30世代と `SNAPSHOT_MAX_TOTAL_BYTES` の範囲へpruneし、自動workerも追加cleanupを行う。これは時刻schedulerではなく、時刻・retention policy・失敗通知の設定UIはない。server snapshotは認証済み本人のrequest leaseに束縛され、同じvault DEKの暗号文として扱う。application Admin/APIには他userの平文を開示しないが、同じservice UID、host root/operator、binary、process memoryはtrust boundary内である。snapshot単体はDR setではなく、control DB/key、vault/snapshot、volume recovery material、recovery codeを揃える。
 
-### 6.4. AI向けAPI（廃止済み・将来設計）
+### 6.4. MCPによる下書き提出（multi-user serverの任意機能）
 
-Desktop と multi-user server の両 production mode では AI を提供しない。`/api/v1/ai/*` と `/api/ai-console/*` は 404 であり、旧AI環境変数を設定すると server の起動を拒否する。以下の旧API・資格情報・listener案は dormant legacy と、将来 user-vault-bound に再設計する Stage 4（planned/unshipped）の資料であり、現行機能として実装・文書化してはならない。詳細は [AI連携ロードマップ](docs/ai-integration-roadmap.md) を参照する。
+専用HTTPS originは本人が許可したセッションに束縛された `drafts:submit` だけを提供する。ユーザー/保管庫の選択引数はない。AIは既存台帳・下書きを読めず、本人だけが通常の認証・CSRF保護下で下書きを確定/破棄できる。画像の信頼境界・接続期限・設定は [MCPガイド](docs/mcp-drafts.md) を参照する。
 
-旧AIのAPI、credential scope、専用listener、Discord連携案は retired legacy であり、ここでは仕様として実装しない。将来に再設計する場合も user/vault binding、明示的なscope、検証、audit、private transportを満たす Stage 4 の検討事項として [AI連携ロードマップ](docs/ai-integration-roadmap.md) を更新する。
+旧AI listener/console (`/api/v1/ai/*`・`/api/ai-console/*`) は引き続き404。旧AI資格情報や直接台帳へ書くAPIをMCPから使用しない。
 
 ### 6.5. 画像添付機能
 
@@ -134,7 +134,7 @@ Desktop と multi-user server の両 production mode では AI を提供しな�
   * ファイル選択ダイアログからの画像ファイル選択
   * ドラッグ&ドロップによる画像ファイルの添付
   * 添付済み画像はサムネイルプレビューで表示し、個別に削除可能とする。
-* **AI API対応**: 現行 production のAI APIは提供しない。画像の手動添付は通常のDesktop/server ledger UIだけで行う。
+* **AI API対応**: MCP下書きだけは隔離した検査と再生成を行う。手動UIの添付形式・処理は変更しない。
 * **対応形式**: JPEG, PNG, GIF, WebP を許容する。
 
 ### 6.6. タグシステム
@@ -159,7 +159,7 @@ HTTP middleware（session、CSRF、proxy、security headers、CORS、rate limit�
 
 * **認証方式**: セッションベース認証を基本とする。Cookieにセッション識別子を格納し、サーバー側でセッション状態を管理する。
 * **パスワード**: 現行は固定 Argon2id profile と暗号化 envelope を使用し、`AUTH_PASSWORD_HASH`（bcrypt）は受け付けない。旧設定は値が存在すれば production 起動を拒否する。
-* **セッション**: server-side session、CSRF、recent reauthentication、idle/absolute expiry、session concurrency は `backend/middleware/session.go` と関連テストを source of truth とする。高影響操作には現行実装が要求する再認証を適用し、AI操作という未提供機能を追加しない。
+* **セッション**: server-side session、CSRF、recent reauthentication、idle/absolute expiry、session concurrency は `backend/middleware/session.go` と関連テストを source of truth とする。高影響操作には現行実装が要求する再認証を適用し、MCPの接続許可にも再認証を適用する。
 * **passkey**: 認証済みrequest leaseの開いたVault鍵を、control鍵から用途分離した専用鍵でwrapする。登録にアカウントpasswordの再入力やPRF assertionを要求しない。loginはWebAuthn署名・challenge・RP/origin・user handle・user verificationを検証してからcredentialに束縛したenvelopeを開く。旧PRF/password-required形式はpassword loginまたはログイン済みの設定画面で自動移行する。control鍵とcontrol DBを持つhost operatorにはcustody envelopeのDEKが復号可能だが、application Admin APIは他userのVaultを開けない。旧 `AUTH_TOTP_SECRET_FILE` / `AUTH_REQUIRE_TOTP` は設定時にproduction起動を拒否する。
 * **ログアウト**: 通常logoutはsession family（並行する再認証rotationを含む）を失効してcookieを削除し、Vault cleanupは非同期に行う。受付済みwriteは自身のleaseで継続し、同じDEKを証明した新loginは処理中のinstanceを再利用できる。credential失効・disable・restore・shutdownの明示drainは新loginによる再利用を許可しない。frontendは私的状態を直ちに消去し、遅れて到着した応答をgenerationで拒否する。
 * **公開 allowlist**: unauthenticated route は `backend/middleware/session.go` の exact allowlist と server router を source of truth とする。代表例は静的配信、login/status、初回 bootstrap、passkey login options/finish、invite acceptance、password-reset completion であり、その他の API は認証必須である。allowlistを文書で再実装しない。
@@ -170,7 +170,7 @@ TLS、trusted proxy、host allowlist、直接TLS終端の挙動は `backend/midd
 
 #### 6.7.3. レート制限（Rate Limiting）
 
-外部公開時のrate limitは現行 `backend/middleware/` 実装とテストを source of truth とする。ログイン等の認証境界を弱めず、AI用の未提供 endpoint や旧数値契約を追加しない。
+外部公開時のrate limitは現行 `backend/middleware/` 実装とテストを source of truth とする。ログイン等の認証境界を弱めず、MCPを旧AI endpointへ転送しない。
 
 #### 6.7.4. セキュリティヘッダーとCORS
 
@@ -185,7 +185,7 @@ server環境変数の完全な source of truth は [`.env.example`](.env.example
 
 ## 7. データベース設計（SQLite）
 
-ledger schema versionは6。構造・migration・index/trigger検証は `backend/database/database.go` と `backend/database/transaction_save_schema.go` を正とする。以下は主要なledgerデータで、control DBのuser/token/envelopeや廃止機能の互換テーブルとは区別する。
+ledger schema versionは7。MCPの下書きと再送防止記録は `backend/database/mcp_draft_schema.go` に定義する。構造・migration・index/trigger検証は `backend/database/database.go` と `backend/database/transaction_save_schema.go` を正とする。以下は主要なledgerデータで、control DBのuser/token/envelopeや廃止機能の互換テーブルとは区別する。
 
 ### サーバーの取引保存受付
 
@@ -193,7 +193,7 @@ ledger schema versionは6。構造・migration・index/trigger検証は `backend
 
 ログアウトが待つのは送信・受付確認とsession失効までで、取引反映・画像処理・自動snapshotは待たない。処理中・失敗入力は本人だけが参照し、失敗入力と画像は本人による通知削除まで暗号化して保持する。ID/hashの再送防止記録は残す。再起動後のpendingは次回Vault unlockで再開する。通常HTTP bodyの上限は10 MiB、UIの画像原データは合計7 MiBまで。queue内部は1入力32 MiB、保持入力32件/合計128 MiBの上限を持つが、HTTP上限を緩和しない。
 
-CSV v3はこの受付queueと再送防止記録を含まない。schema 6のsnapshotとwhole-data-root archiveはDB内の記録も保全する。過去のsnapshotへのrestoreは後の受付記録も巻き戻す。ブラウザの未確認入力はメモリのみで、永続offline outboxは提供しない。詳細は [API契約](docs/api-errors.md) と [server安全モデル](docs/server-multi-vault.md) を参照する。
+CSV v3はこの受付queueと再送防止記録を含まない。現行schema 7のsnapshotとwhole-data-root archiveはDB内の記録も保全する。過去のsnapshotへのrestoreは後の受付記録も巻き戻す。ブラウザの未確認入力はメモリのみで、永続offline outboxは提供しない。詳細は [API契約](docs/api-errors.md) と [server安全モデル](docs/server-multi-vault.md) を参照する。
 
 ### 主要なledgerデータ
 
@@ -287,5 +287,5 @@ CSV v3はこの受付queueと再送防止記録を含まない。schema 6のsnap
 
 - mode、auth、vault、CSV、snapshot、AI、releaseの変更は、先に現行 source/test とこの文書の capability matrixを照合する。
 - Desktop は roleのない local vault、server は control/vault分離を維持する。旧 single-DB server、bcrypt/TOTP、旧AI envを復活させない。
-- production AIは現状非提供である。自動server snapshotはmutation連動で提供済みだが、時刻schedule・可変retention・失敗通知を追加する場合は、既存のuser-vault bindingと暗号化境界を保ち、別設計、明示的な承認、security testを必須にする。
+- 台帳の読み取りを許すAI APIは提供しない。自動server snapshotはmutation連動で提供済みだが、時刻schedule・可変retention・失敗通知を追加する場合は、既存のuser-vault bindingと暗号化境界を保ち、別設計、明示的な承認、security testを必須にする。
 - 配布は固定SQLCipher/Wails/Docker workflowを使う。コード変更に必要なGo/Nodeテスト、frontend build、security tests、actionlintは変更範囲に応じて実施し、ローカルの負荷と実行許可を確認する。全変更で `git diff --check` を確認する。

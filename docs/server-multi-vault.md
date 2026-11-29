@@ -5,11 +5,7 @@ An application administrator can manage accounts, invitations, disabled state, a
 server settings, but does not receive another user's vault key and cannot use an
 administration API to open another user's ledger.
 
-Both Desktop and multi-user server production modes currently provide no AI
-capability. The production server returns 404 for `/api/v1/ai/*` and
-`/api/ai-console/*`, and rejects legacy AI environment variables at startup.
-Per-user AI is Stage 4 planned/unshipped; dormant source packages are not a
-production feature.
+The optional server-only [MCP draft inbox](mcp-drafts.md) uses a separate HTTPS origin. A client cannot select or discover a user, acquire a vault key, read the ledger, or approve a draft. Owner consent binds each connection to one existing human session record. The AI cannot prolong that session or unlock the vault. Desktop does not expose MCP. Retired `/api/v1/ai/*` and `/api/ai-console/*` endpoints remain absent and legacy AI environment variables are still rejected.
 
 ## Storage layout
 
@@ -257,8 +253,7 @@ The multi-vault change is intentionally split into reviewable stages:
    session/request vault lease ownership;
 3. first-admin HTTP bootstrap, invitations, login/recovery/reset, production
    route selection, account-only admin UI, and authenticated per-user snapshots;
-4. per-user AI credentials bound cryptographically to their owner vault
-   (planned/unshipped; production AI remains disabled);
+4. opt-in, write-only MCP draft submissions bound to an already unlocked owner session;
 5. the desktop single-user vault setup, unlock, recovery, and lock lifecycle.
 
 ## Snapshot restore drill

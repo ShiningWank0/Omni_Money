@@ -190,7 +190,9 @@ snapshot単体はDR setではありません。次の全てを別々の安全な
 - 暗号化volumeのkey/recovery material、attestation、復旧・更新手順
 - 各userが保持するrecovery code
 
-CSV v3には保存queue（処理中・失敗入力と再送防止記録）を含みません。schema version 6のVault DBを含むsnapshot・whole-server backupにはこれらの記録も含まれます。過去のsnapshotへ復元すると、その後の取引と受付記録も巻き戻ります。サーバー再起動時のpendingは本人がVaultを解錠した後に再開します。
+MCPの接続・画像の送信・本人による確定は [MCP 下書きガイド](mcp-drafts.md) を参照してください。
+
+CSV v3には保存queue（処理中・失敗入力と再送防止記録）を含みません。現行schema 7のVault DBを含むsnapshot・whole-server backupにはこれらの記録も含まれます。過去のsnapshotへ復元すると、その後の取引と受付記録も巻き戻ります。サーバー再起動時のpendingは本人がVaultを解錠した後に再開します。
 
 backup取得だけでは不十分です。本番とは隔離した環境で定期的に復旧し、control DB/key、vault/snapshot、volume recovery material、recovery codeが揃ってcontrol DBが開くこと、user本人のrecovery codeで対象vaultだけが開くこと、別userやAdminからは開けないことを確認します。元snapshotは変更しません。
 
