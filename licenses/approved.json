@@ -41,6 +41,11 @@
       "license": "Apache-2.0",
       "sha256": "2255daa348ec6acb7edb6835865ea9864fd6bbae81ed546f9c477f34a63b6c88"
     },
+    "go:github.com/google/jsonschema-go": {
+      "version": "v0.4.3",
+      "license": "MIT",
+      "sha256": "f37afe27fb0a9abe2b062bc1210bfecd6b1dc9f4cfdc420dda248bf03e87c7a5"
+    },
     "go:github.com/google/uuid": {
       "version": "v1.6.0",
       "license": "BSD-3-Clause",
@@ -51,10 +56,25 @@
       "license": "MIT",
       "sha256": "31ccca318fd8aade366a73440061fd06b43ecf10f665bf2bad69ecf979c07f9e"
     },
+    "go:github.com/modelcontextprotocol/go-sdk": {
+      "version": "v1.8.0",
+      "license": "Apache-2.0 AND MIT",
+      "sha256": "2d6b5651733fd95ff808e2bbaa95e4aff0265be85ac35143457632ba8cd25e6c"
+    },
     "go:github.com/philhofer/fwd": {
       "version": "v1.2.0",
       "license": "MIT",
       "sha256": "36f5008c9a6527a8ce8f5d21d4089a9d014101c61eeebfba2d20abbcae1171b8"
+    },
+    "go:github.com/segmentio/asm": {
+      "version": "v1.1.3",
+      "license": "MIT",
+      "sha256": "545c1aa59ab38699c5e52bf8232de59f3ee9e38d379dae8e12581a088bb4654a"
+    },
+    "go:github.com/segmentio/encoding": {
+      "version": "v0.5.4",
+      "license": "MIT",
+      "sha256": "e91253ec623bfbce44ccfc56bbdb451c6088bdb23df9182fc411b39fc8762234"
     },
     "go:github.com/tinylib/msgp": {
       "version": "v1.6.4",
@@ -71,6 +91,11 @@
       "license": "MIT",
       "sha256": "4bcacbf3f84cd738cbdfc61080be423083de940b87d3db719b420aea952a2d4c"
     },
+    "go:github.com/yosida95/uritemplate/v3": {
+      "version": "v3.0.2",
+      "license": "BSD-3-Clause",
+      "sha256": "919203a9299dfc60b46679e20ef7f1290156b14e865cc8a5169ebbc17f31afbb"
+    },
     "go:golang.org/x/crypto": {
       "version": "v0.59.0",
       "license": "BSD-3-Clause",
@@ -81,8 +106,23 @@
       "license": "BSD-3-Clause",
       "sha256": "d4dbf5bb0080d2b598a694bdbd86c016472bcf54934aeddfa43fd1e078bb8564"
     },
+    "go:golang.org/x/oauth2": {
+      "version": "v0.35.0",
+      "license": "BSD-3-Clause",
+      "sha256": "da605d851d629c343e9bdbede4d0aa884521ba1d5919ba2de96c3e7aaabf6c8b"
+    },
+    "go:golang.org/x/sync": {
+      "version": "v0.25.0",
+      "license": "BSD-3-Clause",
+      "sha256": "d4dbf5bb0080d2b598a694bdbd86c016472bcf54934aeddfa43fd1e078bb8564"
+    },
     "go:golang.org/x/sys": {
       "version": "v0.50.0",
+      "license": "BSD-3-Clause",
+      "sha256": "d4dbf5bb0080d2b598a694bdbd86c016472bcf54934aeddfa43fd1e078bb8564"
+    },
+    "go:golang.org/x/time": {
+      "version": "v0.15.0",
       "license": "BSD-3-Clause",
       "sha256": "d4dbf5bb0080d2b598a694bdbd86c016472bcf54934aeddfa43fd1e078bb8564"
     },

@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["request_id", "account", "date", "item", "type", "amount"],
+  "properties": {
+    "request_id": {"type": "string", "format": "uuid", "description": "A new UUID for each draft. Reuse the same UUID and arguments on retry."},
+    "account": {"type": "string", "minLength": 1, "maxLength": 256, "description": "Proposed ledger account label; up to 256 UTF-8 bytes."},
+    "date": {"type": "string", "format": "date", "description": "Transaction date (YYYY-MM-DD)."},
+    "time": {"type": "string", "description": "Optional local transaction time (HH:MM)."},
+    "item": {"type": "string", "minLength": 1, "maxLength": 512, "description": "Item label; up to 512 UTF-8 bytes."},
+    "type": {"type": "string", "enum": ["income", "expense"]},
+    "amount": {"type": "integer", "minimum": 1, "maximum": 1000000000, "description": "Positive amount in whole yen."},
+    "memo": {"type": "string", "maxLength": 4096, "description": "Optional memo; up to 4096 UTF-8 bytes."},
+    "images": {
+      "type": "array", "maxItems": 3,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["filename", "data"],
+        "properties": {
+          "filename": {"type": "string", "minLength": 1, "maxLength": 255, "description": "Image filename only (.jpeg, .jpg or .png)."},
+          "data": {"type": "string", "contentEncoding": "base64", "description": "Inline standard Base64. Up to 2 MiB per decoded file, 4 MiB total; 4 million pixels per image."},
+          "mime_type": {"type": "string", "enum": ["", "image/jpeg", "image/png"]}
+        }
+      }
+    }
+  }
+}
