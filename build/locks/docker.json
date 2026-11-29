@@ -2,7 +2,7 @@
   "schema": 1,
   "engineVersion": "29.10.1",
   "buildxVersion": "0.39.1",
-  "composeVersion": "5.8.0",
+  "composeVersion": "5.8.1",
   "buildkitImage": "ghcr.io/shiningwank0/omni_money-build-buildkit@sha256:2e511b48e4251272883c43a1a6d28956e07045f5bbcafc48b0e7cff907bcc850",
   "sbomImage": "docker/buildkit-syft-scanner:1.13.0@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430",
   "platforms": {
@@ -21,8 +21,8 @@
         "sha256": "903090816da68f8bc1a2ff5346dd163a5adacfce4548d003c75df42cd47a9bf4"
       },
       "compose": {
-        "url": "https://github.com/docker/compose/releases/download/v5.8.0/docker-compose-linux-x86_64",
-        "sha256": "b8840f5008c447f41fce0a57ae3adeab42c89b1eb6e6012524bcabbfb4ffbaf6"
+        "url": "https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-x86_64",
+        "sha256": "cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359"
       }
     },
     "aarch64": {
@@ -40,8 +40,8 @@
         "sha256": "05c88e0f9152825e609a1cdb391faf14d5f94d23d071eaecb87bae69d98da8b8"
       },
       "compose": {
-        "url": "https://github.com/docker/compose/releases/download/v5.8.0/docker-compose-linux-aarch64",
-        "sha256": "1a9c918b2fb49b9c87f0018c64b5abd0d30715155e98dc939779fbaee6c414d3"
+        "url": "https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-aarch64",
+        "sha256": "e169103deb35aa6633a78eca0a2a0658275d573dd689a33c839c71badfa00cce"
       }
     }
   },
