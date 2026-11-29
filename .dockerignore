@@ -16,6 +16,8 @@
 !backend/**
 
 !cmd/
+!cmd/draft-image-worker/
+!cmd/draft-image-worker/*.go
 !cmd/omni-totp/
 !cmd/omni-totp/**
 !cmd/verify-public-assets/
