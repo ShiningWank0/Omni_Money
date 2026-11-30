@@ -21,6 +21,7 @@ func TestTagRootPartialUniqueIndexArchivesDuplicateRootsLosslessly(t *testing.T)
 	if _, err := instance.DB().Exec(`INSERT INTO tags(name, parent_id, level) VALUES ('same', NULL, 1), ('same', NULL, 1)`); err != nil {
 		t.Fatal(err)
 	}
+	dropV7DraftTables(t, instance.DB())
 	if _, err := instance.DB().Exec("PRAGMA user_version = 1"); err != nil {
 		t.Fatal(err)
 	}
@@ -81,6 +82,7 @@ func TestVersionFiveLedgerMigratesSaveQueueWithoutWeakeningValidation(t *testing
 				t.Fatal(err)
 			}
 			defer instance.Close()
+			dropV7DraftTables(t, instance.DB())
 			for _, statement := range []string{"DROP TABLE transaction_save_requests", "PRAGMA user_version = 5", "INSERT INTO transactions(account, date, item, type, amount, balance, memo) VALUES('cash', '2026-10-04 00:00:00', 'existing', 'income', 100, 100, '')"} {
 				if _, err := instance.DB().Exec(statement); err != nil {
 					t.Fatal(err)
@@ -125,6 +127,7 @@ func TestTagMigrationRepairsSameNamedNonUniqueIndex(t *testing.T) {
 	if _, err := instance.DB().Exec("DROP INDEX idx_tags_root_name_unique; CREATE INDEX idx_tags_root_name_unique ON tags(name)"); err != nil {
 		t.Fatal(err)
 	}
+	dropV7DraftTables(t, instance.DB())
 	if _, err := instance.DB().Exec("PRAGMA user_version = 1"); err != nil {
 		t.Fatal(err)
 	}

@@ -65,6 +65,7 @@ it('routes the restored emit through the generation gate and locks before comple
   expect(store.accounts).toEqual(['cash'])
 
   await wrapper.get('.hamburger-menu').trigger('click')
+  expect(wrapper.text()).not.toContain('MCP')
   await clickButton(wrapper, 'スナップショット管理')
   await vi.dynamicImportSettled()
   await flushPromises()

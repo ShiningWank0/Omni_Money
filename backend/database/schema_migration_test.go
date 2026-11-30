@@ -39,6 +39,7 @@ func TestLedgerSchemaV5AddsArchiveSidecarsWithoutChangingCurrentRows(t *testing.
 	if err := createTablesOn(db); err != nil {
 		t.Fatal(err)
 	}
+	dropV7DraftTables(t, db)
 	if _, err := db.Exec(`INSERT INTO transactions (account, date, item, type, amount, balance, memo)
 		VALUES ('cash', '2026-01-01', 'kept', 'income', 42, 42, 'memo')`); err != nil {
 		t.Fatal(err)
@@ -101,6 +102,7 @@ func TestLedgerSchemaV5LosslesslyRebuildsV4ArchiveAndMigratesLargeAmount(t *test
 	if err := createTablesOn(db); err != nil {
 		t.Fatal(err)
 	}
+	dropV7DraftTables(t, db)
 	for _, statement := range []string{
 		`INSERT INTO transactions (account, date, item, type, amount, balance, memo)
 			VALUES ('cash', '2026-01-01', 'kept', 'income', 42, 42, '')`,
@@ -277,6 +279,7 @@ func TestVersionTwoLegacyImageRebuildRecreatesDependentObjects(t *testing.T) {
 	if err := createTablesOn(db); err != nil {
 		t.Fatalf("initial legacy migration failed: %v", err)
 	}
+	dropV7DraftTables(t, db)
 	if _, err := db.Exec(`DROP TRIGGER trg_transaction_images_quota_insert;
 		DROP TRIGGER trg_transaction_images_immutable_update;
 		DROP INDEX idx_transaction_images_txid;

@@ -86,10 +86,9 @@ export const useAppStore = defineStore('app', () => {
     // 口座リストを取得
     async function fetchAccounts({ throwOnError = false } = {}) {
         await readList('accounts', getAccounts, result => {
+            const allSelected = selectedFundItems.value.length === accounts.value.length
             accounts.value = result
-            if (selectedFundItems.value.length === 0 && accounts.value.length > 0) {
-                selectedFundItems.value = [...accounts.value]
-            }
+            selectedFundItems.value = allSelected ? [...result] : selectedFundItems.value.filter(item => result.includes(item))
         }, '口座一覧', throwOnError)
     }
 
@@ -161,12 +160,8 @@ export const useAppStore = defineStore('app', () => {
     }
 
     // 全選択/全解除
-    function toggleAllFundItems() {
-        if (selectedFundItems.value.length === accounts.value.length) {
-            selectedFundItems.value = []
-        } else {
-            selectedFundItems.value = [...accounts.value]
-        }
+    function toggleAllFundItems(selectAll = selectedFundItems.value.length !== accounts.value.length) {
+        selectedFundItems.value = selectAll ? [...accounts.value] : []
     }
 
     // 全状態をリセット（スナップショット復元後などに使用）

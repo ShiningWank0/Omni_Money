@@ -2,6 +2,8 @@ package core
 
 import (
 	"encoding/json"
+	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -23,6 +25,32 @@ func TestBankAccountSettingsRoundTrip(t *testing.T) {
 	}
 	if got, want := strings.Join(items, ","), "main bank,savings"; got != want {
 		t.Fatalf("bank account settings = %q, want %q", got, want)
+	}
+}
+
+func TestFundItemFilterOrderRoundTrip(t *testing.T) {
+	setupCoreTestDB(t)
+	service, err := NewLegacyService()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := service.GetFundItemFilterOrder()
+	if err != nil || len(got) != 0 {
+		t.Fatalf("default order = %v, error = %v", got, err)
+	}
+	order := []string{"account:現金", "drafts", "account:仮データ", "account:カード"}
+	if err := service.SaveFundItemFilterOrder(order); err != nil {
+		t.Fatal(err)
+	}
+	waitForSnapshotCount(t, 1)
+	for _, invalid := range [][]string{nil, {"drafts", "drafts"}, {"account:"}, {"unknown"}} {
+		if err := service.SaveFundItemFilterOrder(invalid); !errors.Is(err, ErrInvalidFundItemFilterOrder) {
+			t.Fatalf("invalid order %v accepted: %v", invalid, err)
+		}
+	}
+	got, err = service.GetFundItemFilterOrder()
+	if err != nil || !slices.Equal(got, order) {
+		t.Fatalf("order = %v, want %v, error = %v", got, order, err)
 	}
 }
 

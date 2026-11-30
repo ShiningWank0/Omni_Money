@@ -22,6 +22,8 @@ Desktop版はroleを持たない単一local vault運用です。初回起動でp
 
 メイン画面から収入・支出を登録し、資金項目、検索、タグ、画像、取引リンクを管理できます。CSV出力前には平文であることを確認する警告が表示されます。CSV出力は常にv3で、画像、タグ階層・取引タグ、カード引落しリンク、ledger設定を正規化して含み、復元時に関連IDが安全に再採番されます。旧v1/v2 CSVはappendでインポートできますが、旧クライアント向けのtransactions-only v2出力は明示的な互換APIに限られ、完全バックアップではありません。拡張データを表現できない旧形式のreplaceは安全のため拒否されます。完全置換にはCSV v3を使用してください。v3 exportの末尾manifestには全record typeの件数とcanonical digestが含まれ、replaceは公式完全ヘッダーとmanifestが一致しない入力をDB変更前に拒否します。CSV v3のreplaceは全体を1つのtransactionで適用し、検証・画像処理・関連付けのどこで失敗しても元データへrollbackします。appendは既存の取引関連データ・ledger設定を保持し、CSV設定が既存値と競合する場合はatomicに中止します。既存リンクは自動削除されません。CSV入力はストリーミングraw CSVが512 MiB、解析済みテキストが64 MiBまでです。後方互換のWails/JSON文字列経路は64 MiBまでなので、完全バックアップにはDesktopのファイルダイアログまたはserverのraw CSV uploadを使用してください。必ず暗号化済みvolumeへ直接保存し、不要になったcopyを残さないでください。browserは保存完了や保存先の暗号化を検証できず、SSD上のfile削除も完全消去を保証しません。
 
+Desktop版・サーバー版ともに、左メニューの「資金項目の表示順」で絞り込み欄のチェックボックスを並べ替えられます。「上へ」「下へ」で移動し、「保存」を押してください。設定は保管庫に保存されます。MCP が有効な保管庫では、位置を指定するまで「仮データ」が絞り込み欄の先頭に表示されます。
+
 ### Web / ServerでのCSVインポート
 
 1. CSVファイルと「追加」または「置換」を選び、「プレビュー」を実行します。この時点ではデータを変更しません。
@@ -190,7 +192,9 @@ snapshot単体はDR setではありません。次の全てを別々の安全な
 - 暗号化volumeのkey/recovery material、attestation、復旧・更新手順
 - 各userが保持するrecovery code
 
-CSV v3には保存queue（処理中・失敗入力と再送防止記録）を含みません。schema version 6のVault DBを含むsnapshot・whole-server backupにはこれらの記録も含まれます。過去のsnapshotへ復元すると、その後の取引と受付記録も巻き戻ります。サーバー再起動時のpendingは本人がVaultを解錠した後に再開します。
+MCPの接続・画像の送信・本人による確定は [MCP 下書きガイド](mcp-drafts.md) を参照してください。
+
+CSV v3には保存queue（処理中・失敗入力と再送防止記録）を含みません。現行schema 7のVault DBを含むsnapshot・whole-server backupにはこれらの記録も含まれます。過去のsnapshotへ復元すると、その後の取引と受付記録も巻き戻ります。サーバー再起動時のpendingは本人がVaultを解錠した後に再開します。
 
 backup取得だけでは不十分です。本番とは隔離した環境で定期的に復旧し、control DB/key、vault/snapshot、volume recovery material、recovery codeが揃ってcontrol DBが開くこと、user本人のrecovery codeで対象vaultだけが開くこと、別userやAdminからは開けないことを確認します。元snapshotは変更しません。
 

@@ -27,6 +27,8 @@ const api = vi.hoisted(() => ({
   getTransactionImages: vi.fn(),
   getCreditCardSettings: vi.fn(),
   getBankAccountSettings: vi.fn(),
+  getFundItemFilterOrder: vi.fn(),
+  saveFundItemFilterOrder: vi.fn(),
   getItems: vi.fn(),
   createTag: vi.fn(),
   createTagByPath: vi.fn(),
@@ -46,6 +48,12 @@ const api = vi.hoisted(() => ({
 }))
 
 vi.mock('../../src/utils/api', () => ({ ...api, isWailsMode: false }))
+const mcp = vi.hoisted(() => ({
+  listMcpDrafts: vi.fn(), getMcpDraft: vi.fn(), approveMcpDraft: vi.fn(),
+  listMcpConnections: vi.fn(), getMcpConsent: vi.fn(), grantMcpConsent: vi.fn(),
+  denyMcpConsent: vi.fn(), issueMcpConnection: vi.fn()
+}))
+vi.mock('../../src/utils/mcpApi', () => mcp)
 
 const navigation = vi.hoisted(() => ({ replaceLocation: vi.fn(), reloadLocation: vi.fn() }))
 vi.mock('../../src/utils/navigation', () => navigation)
@@ -70,6 +78,7 @@ async function clickButton(wrapper, label) {
 }
 
 beforeEach(() => {
+  mcp.listMcpDrafts.mockResolvedValue([])
   api.getTransactionSaveNotices.mockResolvedValue([])
   api.getAuthStatus.mockResolvedValue({
     authenticated: true,
@@ -80,6 +89,8 @@ beforeEach(() => {
   api.getAccounts.mockResolvedValue(['cash'])
   api.getCreditCardSettings.mockResolvedValue([])
   api.getBankAccountSettings.mockResolvedValue([])
+  api.getFundItemFilterOrder.mockResolvedValue([])
+  api.saveFundItemFilterOrder.mockResolvedValue()
   api.getItems.mockResolvedValue([])
   api.getTransactionImages.mockResolvedValue([])
   api.listSnapshots.mockResolvedValue(['omni_money_20260102_030405.db'])
@@ -103,6 +114,7 @@ it('opens offline licenses from the menu for a non-admin server user', async () 
   await flushPromises()
   await wrapper.get('.hamburger-menu').trigger('click')
   expect(wrapper.text()).not.toContain('サーバーユーザー管理')
+  expect(wrapper.text()).not.toContain('MCP')
   await clickButton(wrapper, 'オープンソースライセンス')
   await vi.dynamicImportSettled()
   await flushPromises()
@@ -111,6 +123,251 @@ it('opens offline licenses from the menu for a non-admin server user', async () 
   dialog.querySelector('.panel-close-button').click()
   await flushPromises()
   expect(document.querySelector('[role="dialog"]')).toBeNull()
+})
+
+const mcpStatus = {
+  authenticated: true, features: { mcp_drafts: true }, user: { id: 'owner-id', email: 'owner@example.test', display_name: '所有者' }
+}
+
+it.each([false, true])('shows the draft fund filter only when MCP is enabled (%s)', async enabled => {
+  api.getAuthStatus.mockResolvedValueOnce({ ...mcpStatus, features: { mcp_drafts: enabled } })
+  api.getAccounts.mockResolvedValue(['現金', 'カード'])
+  api.getTransactions.mockResolvedValue([])
+  // A stored draft position must not create an empty slot while MCP is off.
+  api.getFundItemFilterOrder.mockResolvedValue(enabled ? [] : ['account:カード', 'drafts', 'account:現金'])
+  const wrapper = mount(App, { global: { plugins: [createPinia()] } })
+  await flushPromises()
+  await wrapper.get('.project-selector-button').trigger('click')
+  await flushPromises()
+
+  const list = wrapper.get('.fund-item-list')
+  const labels = list.findAll('label')
+  expect(labels.map(label => label.text())).toEqual(enabled ? ['仮データ', '現金', 'カード'] : ['カード', '現金'])
+  expect(list.element.children).toHaveLength(labels.length)
+  expect(labels.every(label => label.get('input').element.checked)).toBe(true)
+  expect(mcp.listMcpDrafts).toHaveBeenCalledTimes(enabled ? 1 : 0)
+  wrapper.unmount()
+})
+
+it('keeps a real account named 仮データ selectable under its own label when MCP is disabled', async () => {
+  api.getAuthStatus.mockResolvedValueOnce({ ...mcpStatus, features: { mcp_drafts: false } })
+  api.getAccounts.mockResolvedValue(['現金', '仮データ'])
+  api.getTransactions.mockResolvedValue([])
+  api.getFundItemFilterOrder.mockResolvedValue(['drafts', 'account:仮データ', 'account:現金'])
+  const wrapper = mount(App, { global: { plugins: [createPinia()] } })
+  await flushPromises()
+  await wrapper.get('.project-selector-button').trigger('click')
+  await flushPromises()
+
+  const labels = wrapper.get('.fund-item-list').findAll('label')
+  expect(labels.map(label => label.text())).toEqual(['仮データ（資金項目）', '現金'])
+  await labels[1].get('input').setValue(false)
+  await flushPromises()
+  expect(wrapper.get('.project-selector-button').text()).toContain('仮データ（資金項目）')
+  expect(api.getTransactions).toHaveBeenLastCalledWith('仮データ', '')
+  expect(mcp.listMcpDrafts).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
+
+it('takes a signed-out owner through login without carrying caller-supplied destinations', async () => {
+  window.history.replaceState({}, '', '/?next=https://attacker.example&mcp_authorize=testChallenge')
+  api.getAuthStatus.mockResolvedValueOnce({ authenticated: false, features: { mcp_drafts: true } })
+  const wrapper = mount(App, { global: { plugins: [createPinia()] } })
+  await flushPromises()
+  expect(navigation.replaceLocation).toHaveBeenCalledWith('/login?mcp_authorize=testChallenge')
+  expect(mcp.getMcpConsent).not.toHaveBeenCalled()
+  expect(api.getAccounts).not.toHaveBeenCalled()
+  wrapper.unmount()
+  window.history.replaceState({}, '', '/')
+})
+
+it('opens consent for the authenticated vault only, scrubs the URL, and can close locally', async () => {
+  window.history.replaceState({}, '', '/?mcp_authorize=challenge')
+  api.getAuthStatus.mockResolvedValueOnce(mcpStatus)
+  api.getTransactions.mockResolvedValue([])
+  mcp.getMcpConsent.mockResolvedValue({ client_name: 'Scanner', redirect_uri: 'https://scanner.example/callback' })
+  const wrapper = mount(App, { global: { plugins: [createPinia()] } })
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  expect(window.location.search).toBe('')
+  expect(wrapper.get('.mcp-dialog').text()).toContain('owner@example.test')
+  expect(mcp.getMcpConsent).toHaveBeenCalledWith('challenge', expect.anything())
+  await wrapper.get('.mcp-dialog [aria-label="閉じる"]').trigger('click')
+  expect(wrapper.find('.mcp-dialog').exists()).toBe(false)
+  expect(mcp.grantMcpConsent).not.toHaveBeenCalled()
+  expect(mcp.denyMcpConsent).not.toHaveBeenCalled()
+  expect(navigation.replaceLocation).not.toHaveBeenCalled()
+})
+
+it('exposes connection management and destroys the connection token immediately on session expiry', async () => {
+  api.getAuthStatus.mockResolvedValueOnce(mcpStatus)
+  api.getTransactions.mockResolvedValue([])
+  mcp.listMcpConnections.mockResolvedValue([])
+  mcp.listMcpDrafts.mockResolvedValue([])
+  mcp.issueMcpConnection.mockResolvedValue({ id: 'id', label: 'label', expires_at: '2026-12-01T00:00:00Z', token: 'private-token' })
+  const wrapper = mount(App, { global: { plugins: [createPinia()] } })
+  await flushPromises()
+  await wrapper.get('.hamburger-menu').trigger('click')
+  expect(wrapper.get('#side-menu').text()).not.toContain('MCP 取引下書き')
+  expect(mcp.listMcpDrafts).toHaveBeenCalledOnce()
+  await clickButton(wrapper, 'MCP 接続管理')
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  await wrapper.get('.mcp-dialog input').setValue('label')
+  await wrapper.get('.mcp-dialog form').trigger('submit')
+  await flushPromises()
+  expect(wrapper.get('.mcp-dialog textarea').element.value).toBe('private-token')
+  window.dispatchEvent(new CustomEvent('omni-money:session-expired', { cancelable: true }))
+  await flushPromises()
+  expect(wrapper.find('.mcp-dialog').exists()).toBe(false)
+  expect(wrapper.find('.idle-lock-curtain').exists()).toBe(true)
+  expect(wrapper.html()).not.toContain('owner@example.test')
+  expect(localStorage.length + sessionStorage.length).toBe(0)
+})
+
+it('marks pending drafts separately from ledger rows, filters them independently, and promotes only on approval', async () => {
+  api.getAuthStatus.mockResolvedValueOnce(mcpStatus)
+  api.getAccounts.mockResolvedValueOnce(['仮データ'])
+  const ledger = { id: 42, date: '2026-11-29 12:00:00', account: '仮データ', item: '確定済み', type: 'income', amount: 1500, balance: 1500 }
+  const transaction = { date: '2026-11-30', time: '09:15', account: '仮データ', item: '<b data-draft-format>パン</b>', type: 'expense', amount: 250, memo: 'Receipt text' }
+  const draft = { id: 'draft-id', transaction, image_count: 0 }
+  api.getTransactions.mockResolvedValue([ledger])
+  mcp.listMcpDrafts.mockResolvedValue([draft])
+  mcp.getMcpDraft.mockResolvedValue(draft)
+  mcp.approveMcpDraft.mockImplementationOnce(async () => {
+    api.getTransactions.mockResolvedValue([{ ...ledger, id: 43, date: '2026-11-30 09:15:00', item: transaction.item, type: 'expense', amount: 250, balance: 1250 }, ledger])
+    mcp.listMcpDrafts.mockResolvedValue([])
+  })
+
+  const pinia = createPinia()
+  const wrapper = mount(App, { global: { plugins: [pinia] } })
+  await flushPromises()
+  const store = useAppStore(pinia)
+  const rows = () => wrapper.findAll('.transaction-table tbody tr')
+  expect(rows()).toHaveLength(2)
+  expect(rows()[0].classes()).toContain('transaction-draft-row')
+  expect(rows()[0].get('.item-cell').text()).toBe(transaction.item)
+  expect(rows()[0].attributes('aria-label')).toContain('仮データ')
+  expect(rows()[0].text()).toContain(transaction.item)
+  expect(rows()[0].find('[data-draft-format]').exists()).toBe(false)
+  expect(rows()[0].get('[aria-label="残高に未反映"]').text()).toBe('—')
+  expect(rows()[1].classes()).not.toContain('transaction-draft-row')
+  expect(store.currentBalance).toBe(1500n)
+  expect(store.transactions).toHaveLength(1)
+  expect(mcp.getMcpDraft).not.toHaveBeenCalled()
+
+  await wrapper.get('.project-selector-button').trigger('click')
+  const filters = wrapper.findAll('.fund-item-checkbox')
+  expect(filters.map(label => label.text())).toEqual(['仮データ', '仮データ（資金項目）'])
+  await filters[0].get('input').setValue(false)
+  expect(rows()).toHaveLength(1)
+  expect(rows()[0].text()).toContain('確定済み')
+  await filters[0].get('input').setValue(true)
+  await filters[1].get('input').setValue(false)
+  await flushPromises()
+  expect(wrapper.get('.project-selector-button').text()).toContain('仮データ')
+  expect(rows()).toHaveLength(1)
+  expect(rows()[0].classes()).toContain('transaction-draft-row')
+  expect(store.currentBalance).toBe(0)
+  store.searchQuery = 'receipt'
+  await flushPromises()
+  expect(rows()[0].classes()).toContain('transaction-draft-row')
+  store.searchQuery = 'missing'
+  await flushPromises()
+  expect(rows()[0].text()).toContain('検索条件に一致する取引はありません')
+  store.searchQuery = ''
+  await flushPromises()
+  await rows()[0].trigger('keydown.enter')
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  let dialog = wrapper.get('.transaction-modal')
+  expect(mcp.getMcpDraft).toHaveBeenCalledWith(draft.id, expect.anything())
+  expect(mcp.approveMcpDraft).not.toHaveBeenCalled()
+  await dialog.get('input[placeholder="メモを入力"]').setValue('未保存')
+  await clickButton(dialog, '戻る')
+  expect(wrapper.find('.transaction-modal').exists()).toBe(false)
+  expect(rows()[0].classes()).toContain('transaction-draft-row')
+  expect(store.selectedFundItems).toEqual([])
+  expect(mcp.approveMcpDraft).not.toHaveBeenCalled()
+  await rows()[0].trigger('click')
+  await flushPromises()
+  dialog = wrapper.get('.transaction-modal')
+  expect(dialog.get('input[placeholder="メモを入力"]').element.value).toBe(transaction.memo)
+  await dialog.get('input[placeholder="メモを入力"]').setValue('確認済み')
+  await clickButton(dialog, '承認')
+  await flushPromises()
+  expect(mcp.approveMcpDraft).toHaveBeenCalledWith(draft.id, { ...transaction, memo: '確認済み' }, expect.anything())
+  expect(wrapper.find('.transaction-modal').exists()).toBe(false)
+  expect(rows()[0].text()).toContain('確認待ちの仮データはありません')
+  expect(store.selectedFundItems).toEqual([])
+  await wrapper.get('.project-selector-button').trigger('click')
+  await wrapper.findAll('.fund-item-checkbox')[1].get('input').setValue(true)
+  await flushPromises()
+  expect(rows()[0].text()).toContain(transaction.item)
+  expect(rows()[0].find('[data-draft-format]').exists()).toBe(false)
+  expect(rows()[0].classes()).not.toContain('transaction-draft-row')
+  expect(store.currentBalance).toBe(1250n)
+  wrapper.unmount()
+})
+
+it('aborts the ledger draft read and ignores a late response on session expiry', async () => {
+  api.getAuthStatus.mockResolvedValueOnce(mcpStatus)
+  api.getTransactions.mockResolvedValue([])
+  const pending = deferred()
+  mcp.listMcpDrafts.mockReturnValueOnce(pending.promise)
+  const wrapper = mount(App, { global: { plugins: [createPinia()] } })
+  await flushPromises()
+  const [[signal]] = mcp.listMcpDrafts.mock.calls
+  expect(signal.aborted).toBe(false)
+  window.dispatchEvent(new CustomEvent('omni-money:session-expired', { cancelable: true }))
+  expect(signal.aborted).toBe(true)
+  pending.resolve([{ id: 'late', transaction: { item: 'private late draft' } }])
+  await flushPromises()
+  expect(wrapper.text()).not.toContain('private late draft')
+  expect(wrapper.find('.draft-list-tools').exists()).toBe(false)
+  wrapper.unmount()
+})
+
+it('saves the filter order from the side menu, preserves checked items, and restores the saved order', async () => {
+  api.getAuthStatus.mockResolvedValue(mcpStatus)
+  api.getAccounts.mockResolvedValue(['現金', 'カード'])
+  api.getTransactions.mockResolvedValue([])
+  const mountApp = () => mount(App, { global: { plugins: [createPinia()] } })
+  const filters = wrapper => wrapper.findAll('.fund-item-checkbox')
+  const labels = wrapper => filters(wrapper).map(label => label.text())
+  const wrapper = mountApp()
+  await flushPromises()
+  await wrapper.get('.project-selector-button').trigger('click')
+  await flushPromises()
+  expect(labels(wrapper)).toEqual(['仮データ', '現金', 'カード'])
+  await filters(wrapper)[1].get('input').setValue(false)
+
+  await wrapper.get('.hamburger-menu').trigger('click')
+  await clickButton(wrapper, '資金項目の表示順')
+  await flushPromises()
+  const panel = wrapper.get('[aria-labelledby="fund-item-order-title"]')
+  await panel.get('[aria-label="仮データを下へ"]').trigger('click')
+  await panel.get('[aria-label="カードを上へ"]').trigger('click')
+  expect(panel.findAll('li bdi').map(option => option.text())).toEqual(['現金', 'カード', '仮データ'])
+  expect(api.saveFundItemFilterOrder).not.toHaveBeenCalled()
+  await panel.trigger('submit')
+  await flushPromises()
+  const saved = ['account:現金', 'account:カード', 'drafts']
+  expect(api.saveFundItemFilterOrder).toHaveBeenCalledWith(saved)
+  expect(wrapper.find('[aria-labelledby="fund-item-order-title"]').exists()).toBe(false)
+  await wrapper.get('.project-selector-button').trigger('click')
+  expect(labels(wrapper)).toEqual(['現金', 'カード', '仮データ'])
+  expect(filters(wrapper).map(label => label.get('input').element.checked)).toEqual([false, true, true])
+  wrapper.unmount()
+
+  api.getFundItemFilterOrder.mockResolvedValue(saved)
+  api.getAccounts.mockResolvedValue(['カード', '口座', '現金'])
+  const reopened = mountApp()
+  await flushPromises()
+  await reopened.get('.project-selector-button').trigger('click')
+  await flushPromises()
+  expect(labels(reopened)).toEqual(['現金', 'カード', '仮データ', '口座'])
+  reopened.unmount()
 })
 
 it('shows failed saves after login and purges their private input on logout', async () => {
@@ -675,7 +932,7 @@ it('keeps all server menu actions in the scroll area and logout in a separate fo
   const wrapper = await mountTransactionApp([])
   await wrapper.get('.hamburger-menu').trigger('click')
   expect(wrapper.get('.side-menu-items').findAll('button').map(button => button.text())).toEqual([
-    'CSVバックアップ', 'CSVインポート', 'クレジットカード設定', '銀行口座設定',
+    'CSVバックアップ', 'CSVインポート', '資金項目の表示順', 'クレジットカード設定', '銀行口座設定',
     '残高推移グラフ表示', 'タグ別分析', 'タグ管理', 'スナップショット管理',
     '認証情報の管理', 'パスキー設定', 'サーバーユーザー管理', 'オープンソースライセンス'
   ])

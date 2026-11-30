@@ -227,6 +227,15 @@ export function GetDesktopVaultStatus() {
 }
 
 /**
+ * @returns {$CancellablePromise<string[]>}
+ */
+export function GetFundItemFilterOrder() {
+    return $Call.ByName("main.App.GetFundItemFilterOrder").then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType7($result);
+    }));
+}
+
+/**
  * @param {string} account
  * @returns {$CancellablePromise<string[]>}
  */
@@ -434,6 +443,14 @@ export function SaveBankAccountSettings(items) {
  */
 export function SaveCreditCardSettings(items) {
     return $Call.ByName("main.App.SaveCreditCardSettings", items);
+}
+
+/**
+ * @param {string[]} order
+ * @returns {$CancellablePromise<void>}
+ */
+export function SaveFundItemFilterOrder(order) {
+    return $Call.ByName("main.App.SaveFundItemFilterOrder", order);
 }
 
 /**

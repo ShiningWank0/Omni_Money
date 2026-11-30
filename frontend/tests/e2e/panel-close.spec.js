@@ -7,6 +7,7 @@ async function mockPanelAPIs(page) {
   const replies = {
     '/api/auth/status': { authenticated: true, idle_timeout_seconds: 0, user: { id: 'layout-admin', role: 'admin' }, features: { admin: true, passkeys: true, snapshots: true, ai: false } },
     '/api/accounts': ['現金', ...Array.from({ length: 23 }, (_, i) => `確認用資金${i + 1}`)],
+    '/api/fund_item_filter_order': [],
     '/api/items': [],
     '/api/transactions': [],
     '/api/transaction-saves': { saves: [] },

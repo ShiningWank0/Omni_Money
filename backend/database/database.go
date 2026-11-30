@@ -31,7 +31,7 @@ import (
 )
 
 const defaultSnapshotMaxTotalBytes int64 = 2 * 1024 * 1024 * 1024
-const ledgerSchemaVersion = 6
+const ledgerSchemaVersion = 7
 
 // application_id is the SQLite file identity for Omni Money ledgers. Zero is
 // accepted only for legacy files that predate the identity marker; another
@@ -738,7 +738,7 @@ func createTablesOnContext(ctx context.Context, target *sql.DB) error {
 	// table (and its dependent objects) in place. Re-run the idempotent DDL
 	// after rebuilding that table so indexes/triggers dropped by the rebuild
 	// are recreated even though user_version already equals the current value.
-	if version < ledgerSchemaVersion || legacyImageLayout {
+	if version < 6 || legacyImageLayout {
 		for _, stmt := range statements {
 			if _, err := tx.ExecContext(ctx, stmt); err != nil {
 				return fmt.Errorf("SQL実行エラー (%s): %w", stmt[:50], err)
@@ -782,6 +782,15 @@ func createTablesOnContext(ctx context.Context, target *sql.DB) error {
 		if _, err := tx.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_tags_root_name_unique ON tags(name) WHERE parent_id IS NULL AND legacy_duplicate = 0`); err != nil {
 			return fmt.Errorf("rootタグ一意index作成エラー: %w", err)
 		}
+	}
+	if version < 7 {
+		for _, stmt := range []string{mcpDraftsTableSQL, mcpDraftImmutableSQL, mcpDraftReceiptsTableSQL, mcpDraftReceiptExpiryIndexSQL} {
+			if _, err := tx.ExecContext(ctx, stmt); err != nil {
+				return fmt.Errorf("create MCP draft storage: %w", err)
+			}
+		}
+	}
+	if version < ledgerSchemaVersion {
 		if _, err := tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", ledgerSchemaVersion)); err != nil {
 			return fmt.Errorf("スキーマversion更新エラー: %w", err)
 		}
@@ -1156,7 +1165,10 @@ func validateLedgerSchemaContextInternal(ctx context.Context, target schemaQuery
 	if err := requireColumnsContext(ctx, target, "transactions", []string{"id", "account", "date", "item", "type", "amount", "balance", "memo"}); err != nil {
 		return fmt.Errorf("ledger minimum schema: %w", err)
 	}
-	if version == ledgerSchemaVersion || version == 5 {
+	if requireCurrent && version != ledgerSchemaVersion {
+		return schemaMismatchf("schema version %d was not migrated", version)
+	}
+	if version >= 5 {
 		strict := strictCurrent
 		if strictCurrent && identity == 0 {
 			// application_id=0 is never a compatibility marker. A historical
@@ -1171,13 +1183,7 @@ func validateLedgerSchemaContextInternal(ctx context.Context, target schemaQuery
 		}
 		return validateFullLedgerSchemaContext(ctx, target, strict)
 	}
-	if !requireCurrent {
-		return nil
-	}
-	if version != ledgerSchemaVersion {
-		return schemaMismatchf("schema version %d was not migrated", version)
-	}
-	return validateFullLedgerSchemaContext(ctx, target, strictCurrent)
+	return nil
 }
 
 func validateLedgerSchemaAfterMigration(target schemaQueryer, strict bool) error {
@@ -1618,6 +1624,10 @@ func validateFullLedgerSchemaContext(ctx context.Context, target schemaQueryer, 
 	if queueRequired {
 		allowedTables["transaction_save_requests"] = true
 	}
+	if version >= 7 {
+		allowedTables["mcp_pending_drafts"] = true
+		allowedTables["mcp_draft_receipts"] = true
+	}
 	rows, err := target.QueryContext(ctx, "SELECT name FROM sqlite_master WHERE type='table' AND "+sqliteUserTablePredicate)
 	if err != nil {
 		return err
@@ -1671,6 +1681,14 @@ func validateFullLedgerSchemaContext(ctx context.Context, target schemaQueryer, 
 	if queueRequired {
 		objects = append(objects, struct{ typ, name string }{"index", "idx_transaction_saves_pending"})
 		if err := validateTransactionSaveSchema(ctx, target); err != nil {
+			return err
+		}
+	}
+	if version >= 7 {
+		objects = append(objects,
+			struct{ typ, name string }{"index", "idx_mcp_draft_receipts_accepted_at"},
+			struct{ typ, name string }{"trigger", "trg_mcp_pending_drafts_immutable_update"})
+		if err := validateMCPDraftSchemaObjects(ctx, target); err != nil {
 			return err
 		}
 	}
@@ -1746,7 +1764,12 @@ func validateFullLedgerSchemaContext(ctx context.Context, target schemaQueryer, 
 	// CHECK/FOREIGN KEY with a weaker expression. Legacy transaction tables
 	// are the only intentionally relaxed objects during the supported
 	// pre-identity migration; every other table remains exact.
-	for table, expected := range expectedLedgerTableDefinitions() {
+	tableDefinitions := expectedLedgerTableDefinitions()
+	if version >= 7 {
+		tableDefinitions["mcp_pending_drafts"] = canonicalDDL(mcpDraftsTableSQL)
+		tableDefinitions["mcp_draft_receipts"] = canonicalDDL(mcpDraftReceiptsTableSQL)
+	}
+	for table, expected := range tableDefinitions {
 		if !strictConstraints && (table == "transactions" || table == "transaction_images") {
 			continue
 		}

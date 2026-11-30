@@ -80,10 +80,12 @@ RUN go mod download
 # UIだけの変更でバックエンドビルドキャッシュが無効になることを避ける。
 COPY server.go ./
 COPY backend/ ./backend/
+COPY cmd/draft-image-worker/ ./cmd/draft-image-worker/
 COPY cmd/verify-public-assets/ ./cmd/verify-public-assets/
 COPY cmd/verify-licenses/ ./cmd/verify-licenses/
 RUN CGO_ENABLED=0 go build -trimpath -o /verify-public-assets ./cmd/verify-public-assets
 RUN CGO_ENABLED=0 go build -trimpath -o /verify-licenses ./cmd/verify-licenses
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /draft-image-worker ./cmd/draft-image-worker
 
 # サーバーモードでビルド（-tags server で server.go を使用）
 RUN CGO_ENABLED=1 \
@@ -122,6 +124,7 @@ WORKDIR /app
 
 # バイナリとフロントエンド成果物をコピー
 COPY --from=backend-builder /omni_money_server ./omni_money_server
+COPY --from=backend-builder --chown=0:0 --chmod=0555 /draft-image-worker /usr/local/libexec/omni-money/draft-image-worker
 COPY --from=backend-builder /usr/local/lib/libsqlite3.so /usr/local/lib/libsqlite3.so
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 COPY --from=frontend-builder /app/frontend/public-assets-manifest.json ./frontend/public-assets-manifest.json

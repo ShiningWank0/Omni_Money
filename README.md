@@ -9,7 +9,7 @@ Wails によるデスクトップアプリとして使えるほか、Docker で�
 | CSV v3 | transactions/images/tags/links/ledger settingsを含む平文full ledger | 同左。auth/control/key、snapshot、volume recoveryは含まない |
 | Snapshot | local vaultの手動create/list/restore API。SQLCipher暗号文 | 本人のrequest leaseに束縛された手動create/list/restore API。同じvault DEKの暗号文 |
 | Automatic snapshot | `core.Service`のledger mutation成功後に非同期作成。burst coalesce、30世代/容量上限。時刻・retention設定/失敗通知UIなし | 同左。user vault単位で作成 |
-| AI | production 非提供 | production 非提供。旧AI設定は列挙分を起動拒否 |
+| AI | 非提供 | 任意のMCP下書き投函のみ。本人の確定まで台帳に反映しない。旧AI設定は起動拒否 |
 | Schema / legacy migration | schema migrationと明示的な旧root DB移行 | schema migrationのみ。旧single-DB serverからmulti-userへの自動移行は非提供、CSV v3による手動移行が必要 |
 | safe-update | server用safe-update対象外。固定artifactをrelease workflowで検証 | project `omni-money` のcompose/env/digestを固定検証し、固定imageをatomic更新 |
 
@@ -25,7 +25,7 @@ Desktopアプリと Docker / TrueNAS の導入・アクセス・バックアッ�
 | 鍵・保存媒体・復旧 | [SQLCipher鍵の運用](docs/sqlcipher-key-operations.md)、[保存時暗号化volume](docs/at-rest-encryption.md)、[DR runbook](docs/disaster-recovery.md) |
 | サーバー更新・旧版からの移行 | [安全な更新](docs/safe-update.md)、[旧single-user server移行](docs/single-user-migration.md) |
 | 開発・配布・依存更新 | [開発仕様](Agent.md)、[作業手順](AGENT_WORKFLOW.md)、[Frontend](frontend/README.md)、[Desktopビルド資材](build/README.md)、[依存更新](docs/dependency-updates.md) |
-| セキュリティ検査・将来のAI設計 | [セキュリティ監視](docs/security-monitoring.md)、[AI roadmap（未提供）](docs/ai-integration-roadmap.md) |
+| セキュリティ検査・AI連携 | [セキュリティ監視](docs/security-monitoring.md)、[MCPの設定と承認手順](docs/mcp-drafts.md)、[旧AI roadmap（履歴）](docs/ai-integration-roadmap.md) |
 
 ## 主な機能
 
@@ -41,7 +41,7 @@ Desktopアプリと Docker / TrueNAS の導入・アクセス・バックアッ�
 - 取引画像の添付、一覧取得、削除
 - 最大 3 階層のタグ管理とタグ別円グラフ分析
 - 取引同士の紐付け
-- AI は両モードの production で提供していません（旧実装は dormant legacy）
+- サーバーでは任意で [MCPからの下書き提出](docs/mcp-drafts.md) に対応（本人の承認・編集保存が必要）
 - GitHub Actions による VERSION 起点のデスクトップ版リリースと Docker イメージリリース
 
 ### サーバーのパスキーとログイン・ログアウト
@@ -64,7 +64,7 @@ v1/v2（`id,account,date,item,type,amount,balance[,memo]`）は引き続きappen
 
 CSVは画像を含め常に暗号化されない平文です。DesktopではダイアログでFileVault・BitLocker・LUKS等に保護された保存先を選び、serverではブラウザのダウンロード先が暗号化volume上であることを確認してください。保存先や共有先の安全性はアプリから検証できません。
 
-CSV v3には取引保存の受付ID、処理中・失敗した入力、再送防止記録を含みません。それらの保全にはschema version 6のVault DBを含む暗号化snapshotまたはwhole-server backupを使用してください。過去のsnapshotへの復元では、その時点以降の取引と受付記録が戻る点にも注意してください。
+CSV v3には取引保存の受付ID、処理中・失敗した入力、再送防止記録を含みません。それらの保全には現行schema 7のVault DBを含む暗号化snapshotまたはwhole-server backupを使用してください。過去のsnapshotへの復元では、その時点以降の取引と受付記録が戻る点にも注意してください。
 
 ### 画像添付の安全上限
 
@@ -276,9 +276,11 @@ TrueNAS Custom Appでは `compose.yaml` 相当の設定を使い、次を守っ�
 - AI用の追加ポートやlegacy AI overlayを公開しない
 - 外部公開はPangolin等でTLS終端し、`TRUSTED_PROXIES`をNewtの固定IPだけに設定する
 
-## AI（両 production mode で非提供）
+## MCP による家計簿の下書き（サーバー版）
 
-AI資格情報はまだcontrol userとvault DEKに結び付いていません。このためproduction serverは `backend/config/server.go` が列挙する旧設定（`AI_API_TOKEN`、`AI_CREDENTIALS_FILE`、`AI_CONSOLE_TOKEN_FILE`、`AI_AUDIT_HMAC_KEYRING_FILE`、`AI_HOST_IP`、`AI_PORT`、`AI_ALLOW_REMOTE`、AI TLS関連file）が設定されている場合に起動を拒否し、AI listenerとWeb consoleを登録しません。列挙外の環境変数まで一括拒否する契約ではありません。旧AI実装とCLIは将来のuser-bound capability移行の参考としてsourceに残していますが、現在のserver運用では使用しないでください。進捗は[AI連携ロードマップ](docs/ai-integration-roadmap.md)と[server multi-vault security model](docs/server-multi-vault.md)を参照してください。
+AIに台帳の読み取り権限や確定権限を渡すことなく、メモ・レシート画像付き下書きを提出できます。設定、対応クライアントと権限の詳細は [MCP 下書きガイド](docs/mcp-drafts.md) を参照してください。
+
+旧AI資格情報はcontrol userとvault DEKに結び付いていません。このためproduction serverは `backend/config/server.go` が列挙する旧設定（`AI_API_TOKEN`、`AI_CREDENTIALS_FILE`、`AI_CONSOLE_TOKEN_FILE`、`AI_AUDIT_HMAC_KEYRING_FILE`、`AI_HOST_IP`、`AI_PORT`、`AI_ALLOW_REMOTE`、AI TLS関連file）が設定されている場合に起動を拒否し、AI listenerとWeb consoleを登録しません。列挙外の環境変数まで一括拒否する契約ではありません。旧AI実装とCLIは将来のuser-bound capability移行の参考としてsourceに残していますが、現在のserver運用では使用しないでください。進捗は[AI連携ロードマップ](docs/ai-integration-roadmap.md)と[server multi-vault security model](docs/server-multi-vault.md)を参照してください。
 
 <!-- Legacy AI protocol documentation is intentionally omitted from the active server instructions. -->
 
@@ -318,7 +320,7 @@ SQLCipher・Desktop配布・Docker・server/browser E2Eの本番条件はGitHub 
 - 取引紐付けの検索・候補表示 UI の改善
 - スナップショット作成タイミングの設定化
 - CSVプレビューの差分表示の拡充（現行serverは候補表示のみで、自動スキップは行わない）
-- 将来の user-vault-bound AI 設計（Stage 4、未出荷）の検討
+- 将来の Discord 連携など、MCP 下書き以外の設計の検討
 
 ## ライセンス
 

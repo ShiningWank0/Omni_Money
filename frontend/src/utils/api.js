@@ -134,10 +134,14 @@ export function apiFetch(url, options = {}, config = {}) {
 
 async function apiFetchCore(url, options = {}, config = {}) {
   const generation = clientSessionGeneration
+  const { expectedUserID } = config
   const path = getPathname(url)
   const isLogout = path === '/api/auth/logout'
   if (logoutPending && !isLogout && !config.logoutRecovery && !config.saveReceipt) {
     throw new ApiError('ログアウト中のため、この操作は終了しました', { code: 'session_invalidated' })
+  }
+  if (expectedUserID !== undefined && expectedUserID !== authenticatedUserID) {
+    throw new ApiError('確認したアカウントと現在のログインが一致しません', { code: 'session_invalidated' })
   }
   const { skipAuthRedirect = false, skipReauth = false } = config
   const method = (options.method || 'GET').toUpperCase()
@@ -160,15 +164,22 @@ async function apiFetchCore(url, options = {}, config = {}) {
     throw new ApiError('通信に失敗しました', { code: 'network_error', cause })
   }
 
-  if (!isLogout && !config.saveReceipt && generation !== clientSessionGeneration) {
+  if ((!isLogout && !config.saveReceipt && generation !== clientSessionGeneration) ||
+      (expectedUserID !== undefined && expectedUserID !== authenticatedUserID)) {
     try { await response.body?.cancel() } catch { /* response already consumed */ }
     throw new ApiError('セッションが終了したため、応答を破棄しました', { code: 'session_invalidated' })
   }
 
-  if (!isWailsMode && !skipReauth && response.status === 428 &&
-      !['/api/auth/login', '/api/auth/reauth', '/api/auth/status'].includes(path)) {
+  const canReauthenticate = !isWailsMode && !skipReauth &&
+    !['/api/auth/login', '/api/auth/reauth', '/api/auth/status'].includes(path)
+  if (canReauthenticate && (response.status === 428 ||
+      (config.reauthOnMarkedForbidden && response.status === 403 &&
+       (await readJSONOnce(response.clone()))?.recent_auth_required === true))) {
+    requireSessionGeneration(generation)
+    options.signal?.throwIfAborted()
     await requestReauthentication()
     requireSessionGeneration(generation)
+    options.signal?.throwIfAborted()
     // The original request body is retained in `options` (all current API
     // callers use replayable strings or Blobs).  Retry exactly once after fresh auth.
     return await apiFetch(url, options, { ...config, skipReauth: true })
@@ -1033,6 +1044,25 @@ export async function saveBankAccountSettings(items) {
     body: JSON.stringify({ bank_account_items: items })
   })
   await expectVoid(res, value => schema.object(value) && Array.isArray(value.bank_account_items))
+}
+
+export async function getFundItemFilterOrder() {
+  if (isWails) {
+    return await desktopFinancialCall(() => window.go.main.App.GetFundItemFilterOrder())
+  }
+  return await expectList(await apiFetch('/api/fund_item_filter_order'), schema.strings)
+}
+
+export async function saveFundItemFilterOrder(order) {
+  if (isWails) {
+    return await desktopFinancialCall(() => window.go.main.App.SaveFundItemFilterOrder(order))
+  }
+  const res = await apiFetch('/api/fund_item_filter_order', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ order })
+  })
+  await expectVoid(res, schema.success)
 }
 
 /**

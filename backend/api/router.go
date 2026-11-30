@@ -146,6 +146,8 @@ func registerFinancialRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/balance_history_filtered", methodGuard(http.MethodGet, handleBalanceHistoryFiltered))
 	mux.HandleFunc("/api/credit_card_settings", handleCreditCardSettings)
 	mux.HandleFunc("/api/bank_account_settings", handleBankAccountSettings)
+	mux.HandleFunc("GET /api/fund_item_filter_order", handleGetFundItemFilterOrder)
+	mux.HandleFunc("POST /api/fund_item_filter_order", handleSaveFundItemFilterOrder)
 	mux.HandleFunc("/api/backup_csv", methodGuard(http.MethodGet, handleBackupCSV))
 	mux.HandleFunc("/api/import_csv", methodGuard(http.MethodPost, handleImportCSV))
 	mux.HandleFunc("/api/transaction_images/", handleTransactionImages)
@@ -455,6 +457,40 @@ func handleBankAccountSettings(w http.ResponseWriter, r *http.Request) {
 		}, http.StatusOK)
 
 	}
+}
+
+func handleGetFundItemFilterOrder(w http.ResponseWriter, r *http.Request) {
+	service, ok := financialService(w, r)
+	if !ok {
+		return
+	}
+	order, err := service.GetFundItemFilterOrder()
+	if err != nil {
+		writeFinancialError(w, err, http.StatusInternalServerError)
+		return
+	}
+	jsonResponse(w, order, http.StatusOK)
+}
+
+func handleSaveFundItemFilterOrder(w http.ResponseWriter, r *http.Request) {
+	service, ok := financialService(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Order []string `json:"order"`
+	}
+	if !decodeStrictServerJSONLimit(w, r, &body, core.MaxFundItemFilterOrderBytes+32) {
+		return
+	}
+	if err := service.SaveFundItemFilterOrder(body.Order); errors.Is(err, core.ErrInvalidFundItemFilterOrder) {
+		jsonError(w, err.Error(), http.StatusBadRequest)
+		return
+	} else if err != nil {
+		writeFinancialError(w, err, http.StatusInternalServerError)
+		return
+	}
+	jsonResponse(w, map[string]bool{"success": true}, http.StatusOK)
 }
 
 func handleBackupCSV(w http.ResponseWriter, r *http.Request) {

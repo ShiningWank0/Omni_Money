@@ -49,24 +49,24 @@
                 <span v-if="showAccountDropdown" key="down">▼</span>
                 <span v-else key="up">▶</span>
               </span>
-              <span>{{ store.selectedFundItemDisplay }}</span>
+              <span>{{ selectedFundFilterDisplay }}</span>
             </button>
             <div v-if="showAccountDropdown" id="account-dropdown" class="account-dropdown" @click.stop>
               <div class="fund-item-header">
                 <PanelCloseButton label="資金項目の選択を閉じる" @click="showAccountDropdown = false" />
-                <button type="button" @click="store.toggleAllFundItems(); refreshData()" class="toggle-all-btn">
-                  {{ store.selectedFundItems.length === store.actualFundItems.length ? '全解除' : '全選択' }}
+                <button type="button" @click="toggleAllFundFilters" class="toggle-all-btn">
+                  {{ allFundFiltersSelected ? '全解除' : '全選択' }}
                 </button>
               </div>
               <div class="fund-item-list">
-                <label v-for="fundItemName in store.actualFundItems" :key="fundItemName" class="fund-item-checkbox">
+                <label v-for="filter in fundItemFilters" :key="filter.id" class="fund-item-checkbox">
                   <input
                     type="checkbox"
-                    :checked="store.selectedFundItems.includes(fundItemName)"
-                    @change="store.toggleFundItem(fundItemName); refreshData()"
+                    :checked="filter.id === draftFilterId ? includeMcpDrafts : store.selectedFundItems.includes(filter.account)"
+                    @change="changeFundItemFilter(filter, $event.target.checked)"
                   >
                   <span class="checkmark"></span>
-                  <span class="fund-item-name">{{ fundItemName }}</span>
+                  <span class="fund-item-name">{{ filter.label }}</span>
                 </label>
               </div>
             </div>
@@ -92,8 +92,10 @@
         <div class="side-menu-items">
           <button class="menu-btn" @click="backupToCSV">CSVバックアップ</button>
           <button class="menu-btn" @click="showImportCSVModalMethod">CSVインポート</button>
-          <button class="menu-btn menu-group-start" @click="openCreditCardSettings">クレジットカード設定</button>
+          <button class="menu-btn menu-group-start" @click="openFundItemOrderSettings">資金項目の表示順</button>
+          <button class="menu-btn" @click="openCreditCardSettings">クレジットカード設定</button>
           <button v-if="serverFeatures.ai" class="menu-btn" @click="openAIAPIConsole">AI API操作</button>
+          <button v-if="serverFeatures.mcp_drafts" class="menu-btn" @click="openMcp('connections')">MCP 接続管理</button>
           <button class="menu-btn" @click="openBankAccountSettings">銀行口座設定</button>
           <button class="menu-btn menu-group-start" @click="showGraphModal">残高推移グラフ表示</button>
           <button class="menu-btn" @click="openTagChart">タグ別分析</button>
@@ -122,12 +124,19 @@
         <button type="button" :disabled="retryingData" @click="retryPrivateData">再読み込み</button>
       </div>
 
+      <div v-if="showMcpDrafts" class="draft-list-tools">
+        <button type="button" :disabled="mcpDraftListRequest !== null" @click="refreshMcpDraftRows">
+          {{ mcpDraftListRequest ? '仮データを読み込み中…' : '仮データを更新' }}
+        </button>
+        <span v-if="mcpDraftListError" role="alert">{{ mcpDraftListError }}</span>
+      </div>
+
       <div class="transaction-section" :aria-busy="isTableLoading">
         <table class="transaction-table">
           <caption class="sr-only">取引履歴</caption>
           <colgroup>
             <col class="compact-column">
-            <col v-if="store.shouldShowFundItemColumn" class="compact-column">
+            <col v-if="showFundItemColumn" class="compact-column">
             <col class="item-column">
             <col class="compact-column">
             <col class="compact-column">
@@ -140,7 +149,7 @@
                   <span aria-hidden="true">{{ dateSortOrder === 'asc' ? '▲' : '▼' }}</span>
                 </button>
               </th>
-              <th v-if="store.shouldShowFundItemColumn" scope="col">資金項目</th>
+              <th v-if="showFundItemColumn" scope="col">資金項目</th>
               <th scope="col">項目</th>
               <th scope="col" class="numeric-column">金額</th>
               <th scope="col" class="numeric-column">残高</th>
@@ -151,12 +160,13 @@
               <td :colspan="transactionColumnCount"><span role="status">取引を読み込んでいます…</span></td>
             </tr>
             <tr v-else-if="sortedTransactions.length === 0" class="table-status-row">
-              <td :colspan="transactionColumnCount">{{ store.loadError ? 'データを読み込めませんでした' : store.searchQuery ? '検索条件に一致する取引はありません' : '取引はまだありません' }}</td>
+              <td :colspan="transactionColumnCount">{{ emptyTransactionMessage }}</td>
             </tr>
             <template v-else>
               <tr
                 v-for="transaction in sortedTransactions"
-                :key="transaction.id"
+                :key="transaction.draftId ? 'draft-' + transaction.draftId : transaction.id"
+                :class="{ 'transaction-draft-row': transaction.draftId }"
                 tabindex="0"
                 :aria-label="getTransactionAriaLabel(transaction)"
                 @click="showTransactionDetails(transaction)"
@@ -166,10 +176,13 @@
                 <td class="date-cell">
                   <span class="transaction-datetime"><span class="transaction-date">{{ formatDateTime(transaction.date, 'date') }}</span>{{ ' ' }}<span class="transaction-time">{{ formatDateTime(transaction.date, 'time') }}</span></span>
                 </td>
-                <td v-if="store.shouldShowFundItemColumn" class="fund-item-cell">{{ transaction.fundItem || transaction.account }}</td>
-                <td class="item-cell">{{ transaction.item }}</td>
+                <td v-if="showFundItemColumn" class="fund-item-cell"><bdi>{{ transaction.fundItem || transaction.account }}</bdi></td>
+                <td class="item-cell">
+                  <bdi>{{ transaction.item }}</bdi>
+                </td>
                 <td class="numeric-cell" :class="getAmountCellClass(transaction.type)">{{ formatAmount(transaction.amount, transaction.type, transaction.amount_exact) }}</td>
-                <td class="numeric-cell">{{ isCreditCardItem(transaction.account || transaction.fundItem) ? '-' : formatCurrency(transaction.balance, transaction.balance_exact) }}</td>
+                <td v-if="transaction.draftId" class="numeric-cell" aria-label="残高に未反映">—</td>
+                <td v-else class="numeric-cell">{{ isCreditCardItem(transaction.account || transaction.fundItem) ? '-' : formatCurrency(transaction.balance, transaction.balance_exact) }}</td>
               </tr>
             </template>
           </tbody>
@@ -277,6 +290,53 @@
       v-if="showPasskeySettings"
       @close="showPasskeySettings = false"
     />
+
+    <McpConnections
+      v-if="serverFeatures.mcp_drafts && (mcpPanel === 'connections' || mcpPanel === 'consent')"
+      :key="currentServerUserId + mcpPanel"
+      :owner="mcpOwner"
+      :owner-id="currentServerUserId"
+      :challenge="consentChallenge"
+      @close="closeMcp"
+    />
+    <McpDrafts
+      v-if="serverFeatures.mcp_drafts && mcpPanel === 'drafts' && reviewingMcpDraftId"
+      :key="currentServerUserId + ':' + reviewingMcpDraftId"
+      :owner="mcpOwner"
+      :draft-id="reviewingMcpDraftId"
+      :fund-items="store.accounts"
+      :item-names="store.itemNames"
+      @close="closeMcp"
+      @approved="handleMcpDraftApproved"
+      @discarded="handleMcpDraftDiscarded"
+    />
+
+    <div v-if="showFundItemOrderSettings" class="reauth-overlay" @click.self="!savingFundItemOrder && closeFundItemOrderSettings()">
+      <form class="reauth-card floating-close-panel" role="dialog" aria-modal="true"
+        aria-labelledby="fund-item-order-title" @submit.prevent="saveFundItemOrder">
+        <PanelCloseButton class="panel-floating-close" :disabled="savingFundItemOrder" @click="closeFundItemOrderSettings" />
+        <div class="panel-scroll-content">
+          <div class="panel-header"><h3 id="fund-item-order-title">資金項目の表示順</h3></div>
+          <p v-if="fundItemOrderError" role="alert">{{ fundItemOrderError }}</p>
+          <ol v-if="editableFundFilters.length" class="fund-item-order-list">
+            <li v-for="(filter, index) in editableFundFilters" :key="filter.id">
+              <bdi>{{ filter.label }}</bdi>
+              <button type="button" :disabled="savingFundItemOrder || index === 0"
+                :aria-label="filter.label + 'を上へ'" @click="moveFundItemFilter(index, -1)">上へ</button>
+              <button type="button" :disabled="savingFundItemOrder || index === editableFundFilters.length - 1"
+                :aria-label="filter.label + 'を下へ'" @click="moveFundItemFilter(index, 1)">下へ</button>
+            </li>
+          </ol>
+          <p v-else-if="editedFundItemOrder">並び替えできる資金項目がありません。</p>
+          <button v-else-if="fundItemOrderError" type="button" @click="openFundItemOrderSettings">再読み込み</button>
+          <p v-else role="status">表示順を読み込んでいます…</p>
+          <div class="reauth-actions">
+            <button type="button" class="reauth-cancel" :disabled="savingFundItemOrder" @click="closeFundItemOrderSettings">戻る</button>
+            <button type="submit" class="reauth-submit" :disabled="savingFundItemOrder || !editableFundFilters.length">保存</button>
+          </div>
+        </div>
+      </form>
+    </div>
 
     <div v-if="showDesktopIdleSettings" class="reauth-overlay" @click.self="closeDesktopIdleSettings">
       <form class="reauth-card floating-close-panel" role="dialog" aria-modal="true" aria-labelledby="desktop-idle-title" @submit.prevent="saveDesktopIdleSettings">
@@ -386,6 +446,8 @@ import { passkeysSupported } from './utils/passkeys'
 import { validatePasswordBytes } from './utils/passwordPolicy'
 import { formatExactCurrency } from './utils/exactAmount'
 import { reloadLocation, replaceLocation } from './utils/navigation'
+import { clearMcpChallenge, mcpChallenge, withMcpChallenge } from './utils/mcp'
+import { listMcpDrafts } from './utils/mcpApi'
 
 // 初期表示に不要な管理・分析モーダルは、開いた時だけ読み込む。
 const CSVImportModal = defineAsyncComponent(() => import('./components/CSVImportModal.vue'))
@@ -398,6 +460,8 @@ const TagManager = defineAsyncComponent(() => import('./components/TagManager.vu
 const AIAPIConsoleModal = defineAsyncComponent(() => import('./components/AIAPIConsoleModal.vue'))
 const ServerAccountAdminModal = defineAsyncComponent(() => import('./components/ServerAccountAdminModal.vue'))
 const PasskeySettingsModal = defineAsyncComponent(() => import('./components/PasskeySettingsModal.vue'))
+const McpDrafts = defineAsyncComponent(() => import('./components/McpDrafts.vue'))
+const McpConnections = defineAsyncComponent(() => import('./components/McpConnections.vue'))
 const CredentialSettingsModal = defineAsyncComponent(() => import('./components/CredentialSettingsModal.vue'))
 import {
   addTransaction,
@@ -408,6 +472,8 @@ import {
   backupToCSVFile as apiBackupToCSVFile,
   saveCreditCardSettings as apiSaveCreditCardSettings,
   saveBankAccountSettings as apiSaveBankAccountSettings,
+  getFundItemFilterOrder,
+  saveFundItemFilterOrder,
   getBalanceHistoryFiltered,
   isWailsMode,
   logout as apiLogout,
@@ -455,7 +521,23 @@ const reauthPasswordInput = ref(null)
 let reauthRequest = null
 let reauthListenerRegistered = false
 const idleTimeoutSeconds = ref(0)
-const serverFeatures = ref({ admin: false, ai: false, snapshots: isWailsMode, passkeys: false })
+const serverFeatures = ref({ admin: false, ai: false, snapshots: isWailsMode, passkeys: false, mcp_drafts: false })
+const mcpPanel = ref('')
+const mcpOwner = ref('')
+const consentChallenge = ref('')
+const reviewingMcpDraftId = ref('')
+const includeMcpDrafts = ref(false)
+const draftFilterId = 'drafts'
+const draftFilterLabel = '仮データ'
+const fundItemOrder = ref(null)
+const editedFundItemOrder = ref(null)
+const showFundItemOrderSettings = ref(false)
+const fundItemOrderError = ref('')
+const savingFundItemOrder = ref(false)
+let fundItemOrderRequest = null
+const mcpDraftRows = ref([])
+const mcpDraftListRequest = ref(null)
+const mcpDraftListError = ref('')
 const canUsePasskeyReauth = computed(() => !isWailsMode && serverFeatures.value.passkeys && passkeysSupported())
 const currentServerUserId = ref('')
 const idleScreenLocked = ref(false)
@@ -511,21 +593,71 @@ function showToast(message, type = 'success', duration = 3000) {
   }, duration)
 }
 
+const showMcpDrafts = computed(() => serverFeatures.value.mcp_drafts && includeMcpDrafts.value)
+function fundAccountFilterLabel(account) {
+  return account === draftFilterLabel ? `${account}（資金項目）` : account
+}
+
+const defaultFundFilters = computed(() => {
+  const accounts = store.actualFundItems.map(account => ({
+    id: 'account:' + account,
+    account,
+    label: fundAccountFilterLabel(account)
+  }))
+  return serverFeatures.value.mcp_drafts ? [{ id: draftFilterId, label: draftFilterLabel }, ...accounts] : accounts
+})
+function orderedFundFilters(order) {
+  const positions = new Map((order ?? []).map((id, index) => [id, index]))
+  const position = filter => positions.get(filter.id) ?? (filter.id === draftFilterId ? -1 : positions.size)
+  return [...defaultFundFilters.value].sort((left, right) => position(left) - position(right))
+}
+const fundItemFilters = computed(() => orderedFundFilters(fundItemOrder.value))
+const editableFundFilters = computed(() => editedFundItemOrder.value ? orderedFundFilters(editedFundItemOrder.value) : [])
+const allFundFiltersSelected = computed(() => store.selectedFundItems.length === store.actualFundItems.length &&
+  (!serverFeatures.value.mcp_drafts || includeMcpDrafts.value))
+const selectedFundFilterDisplay = computed(() => {
+  const count = store.selectedFundItems.length + Number(showMcpDrafts.value)
+  if (count === 0) return store.selectedFundItemDisplay
+  if (count === 1 && showMcpDrafts.value) return draftFilterLabel
+  if (allFundFiltersSelected.value) return 'すべて'
+  if (count === 1) return fundAccountFilterLabel(store.selectedFundItems[0])
+  return `${count}件選択中`
+})
+const visibleDraftTransactions = computed(() => {
+  if (!showMcpDrafts.value) return []
+  const query = store.searchQuery.toLowerCase()
+  return mcpDraftRows.value
+    .filter(({ transaction }) => !query || [transaction.item, transaction.memo].some(text => text?.toLowerCase().includes(query)))
+    .map(({ id, transaction }) => ({
+      ...transaction,
+      draftId: id,
+      date: `${transaction.date} ${transaction.time || '00:00'}:00`
+    }))
+})
+
 // 日付でソートされた取引リスト
 const sortedTransactions = computed(() => {
-  const txs = [...store.transactions]
+  const txs = [...store.transactions, ...visibleDraftTransactions.value]
   txs.sort((a, b) => {
     const dateA = new Date(a.date)
     const dateB = new Date(b.date)
     const diff = dateSortOrder.value === 'asc' ? dateA - dateB : dateB - dateA
     if (diff !== 0) return diff
+    if (a.draftId || b.draftId) return Number(Boolean(a.draftId)) - Number(Boolean(b.draftId))
     return dateSortOrder.value === 'asc' ? a.id - b.id : b.id - a.id
   })
   return txs
 })
 
 const isTableLoading = computed(() => isInitialLoading.value || store.loading)
-const transactionColumnCount = computed(() => store.shouldShowFundItemColumn ? 5 : 4)
+const showFundItemColumn = computed(() => store.shouldShowFundItemColumn || visibleDraftTransactions.value.length > 0)
+const transactionColumnCount = computed(() => showFundItemColumn.value ? 5 : 4)
+const emptyTransactionMessage = computed(() => {
+  if (store.loadError || (showMcpDrafts.value && mcpDraftListError.value)) return 'データを読み込めませんでした'
+  if (showMcpDrafts.value && mcpDraftListRequest.value) return '仮データを読み込んでいます…'
+  if (store.searchQuery) return '検索条件に一致する取引はありません'
+  return showMcpDrafts.value && store.selectedFundItems.length === 0 ? '確認待ちの仮データはありません' : '取引はまだありません'
+})
 
 // 通貨フォーマット
 function formatCurrency(value, exactValue) {
@@ -552,7 +684,8 @@ function getAmountCellClass(type) {
 
 function getTransactionAriaLabel(transaction) {
   const account = transaction.fundItem || transaction.account || '資金項目なし'
-  return `${formatDateTime(transaction.date)}、${account}、${transaction.item}、${formatAmount(transaction.amount, transaction.type, transaction.amount_exact)}。詳細を見る`
+  const draft = Boolean(transaction.draftId)
+  return `${draft ? '仮データ、' : ''}${formatDateTime(transaction.date)}、${account}、${transaction.item}、${formatAmount(transaction.amount, transaction.type, transaction.amount_exact)}。${draft ? '確認・編集する' : '詳細を見る'}`
 }
 
 function isCreditCardItem(account) {
@@ -566,10 +699,145 @@ function toggleMenu() {
 
 function toggleAccountDropdown() {
   showAccountDropdown.value = !showAccountDropdown.value
+  if (showAccountDropdown.value) void loadFundItemOrder()
+}
+
+function changeFundItemFilter(filter, checked) {
+  if (filter.id === draftFilterId) {
+    if (!serverFeatures.value.mcp_drafts) return
+    includeMcpDrafts.value = checked
+    void refreshMcpDraftRows()
+    return
+  }
+  store.toggleFundItem(filter.account)
+  void refreshData()
+}
+
+function loadFundItemOrder() {
+  if (fundItemOrder.value) return Promise.resolve(true)
+  if (fundItemOrderRequest) return fundItemOrderRequest
+  const request = Promise.resolve().then(() => getFundItemFilterOrder()).then(order => {
+    if (fundItemOrderRequest !== request) return false
+    fundItemOrder.value = order
+    return true
+  }).catch(() => false).finally(() => {
+    if (fundItemOrderRequest === request) fundItemOrderRequest = null
+  })
+  fundItemOrderRequest = request
+  return request
+}
+
+async function openFundItemOrderSettings() {
+  showMenu.value = false
+  showAccountDropdown.value = false
+  showFundItemOrderSettings.value = true
+  fundItemOrderError.value = ''
+  const generation = financialUIGeneration
+  const loaded = await loadFundItemOrder()
+  if (generation !== financialUIGeneration || !showFundItemOrderSettings.value) return
+  if (loaded) editedFundItemOrder.value = fundItemFilters.value.map(filter => filter.id)
+  else fundItemOrderError.value = '資金項目の表示順を読み込めませんでした。'
+}
+
+function closeFundItemOrderSettings() {
+  showFundItemOrderSettings.value = false
+  editedFundItemOrder.value = null
+  fundItemOrderError.value = ''
+}
+
+function moveFundItemFilter(index, step) {
+  const next = index + step
+  const order = editableFundFilters.value.map(filter => filter.id)
+  if (savingFundItemOrder.value || next < 0 || next >= order.length) return
+  const [moved] = order.splice(index, 1)
+  order.splice(next, 0, moved)
+  editedFundItemOrder.value = order
+}
+
+async function saveFundItemOrder() {
+  if (savingFundItemOrder.value || !editableFundFilters.value.length) return
+  const generation = financialUIGeneration
+  const order = editableFundFilters.value.map(filter => filter.id)
+  if (!serverFeatures.value.mcp_drafts && fundItemOrder.value.includes(draftFilterId)) {
+    const previousOrder = fundItemOrder.value
+    const preceding = previousOrder.slice(0, previousOrder.indexOf(draftFilterId)).filter(id => order.includes(id))
+    order.splice(preceding.length, 0, draftFilterId)
+  }
+  savingFundItemOrder.value = true
+  fundItemOrderError.value = ''
+  try {
+    await saveFundItemFilterOrder(order)
+    if (generation !== financialUIGeneration) return
+    fundItemOrder.value = order
+    closeFundItemOrderSettings()
+  } catch {
+    if (generation === financialUIGeneration) fundItemOrderError.value = '資金項目の表示順を保存できませんでした。'
+  } finally {
+    if (generation === financialUIGeneration) savingFundItemOrder.value = false
+  }
+}
+
+function clearFundItemOrder() {
+  fundItemOrderRequest = null
+  fundItemOrder.value = null
+  savingFundItemOrder.value = false
+  closeFundItemOrderSettings()
 }
 
 function toggleDateSort() {
   dateSortOrder.value = dateSortOrder.value === 'asc' ? 'desc' : 'asc'
+}
+
+function toggleAllFundFilters() {
+  const selectAll = !allFundFiltersSelected.value
+  store.toggleAllFundItems(selectAll)
+  includeMcpDrafts.value = serverFeatures.value.mcp_drafts && selectAll
+  void refreshMcpDraftRows()
+  void refreshData()
+}
+
+async function refreshMcpDraftRows() {
+  if (!componentMounted || idleScreenLocked.value || !showMcpDrafts.value) return
+  mcpDraftListRequest.value?.abort()
+  const request = new AbortController()
+  mcpDraftListRequest.value = request
+  mcpDraftListError.value = ''
+  try {
+    const rows = await listMcpDrafts(request.signal)
+    if (!request.signal.aborted) mcpDraftRows.value = rows
+  } catch {
+    if (!request.signal.aborted) mcpDraftListError.value = '仮データを読み込めませんでした。'
+  } finally {
+    if (!request.signal.aborted) mcpDraftListRequest.value = null
+  }
+}
+
+function clearMcpDraftRows() {
+  clearMcpDraftListRequest()
+  mcpDraftRows.value = []
+  mcpDraftListError.value = ''
+}
+
+function removeMcpDraftRow(id) {
+  mcpDraftRows.value = mcpDraftRows.value.filter(row => row.id !== id)
+  clearMcpDraftListRequest()
+  void refreshMcpDraftRows()
+}
+
+function clearMcpDraftListRequest() {
+  mcpDraftListRequest.value?.abort()
+  mcpDraftListRequest.value = null
+}
+
+function handleMcpDraftApproved(id) {
+  removeMcpDraftRow(id)
+  showToast('承認した取引を家計簿に登録しました。')
+  void refreshLedger()
+}
+
+function handleMcpDraftDiscarded(id) {
+  removeMcpDraftRow(id)
+  showToast('仮データを破棄しました。')
 }
 
 // データ更新
@@ -616,6 +884,11 @@ function showAddModal() {
 }
 
 function showTransactionDetails(tx) {
+  if (tx.draftId) {
+    openMcp('drafts', tx.draftId)
+    void store.fetchItems(tx.account)
+    return
+  }
   viewingTransaction.value = { ...tx }
 }
 
@@ -850,6 +1123,20 @@ function openPasskeySettings() {
   showPasskeySettings.value = true
 }
 
+function openMcp(panel, draftId = '') {
+  if (idleScreenLocked.value || !serverFeatures.value.mcp_drafts) return
+  showMenu.value = false
+  showAccountDropdown.value = false
+  reviewingMcpDraftId.value = draftId
+  mcpPanel.value = panel
+}
+
+function closeMcp() {
+  mcpPanel.value = ''
+  reviewingMcpDraftId.value = ''
+  consentChallenge.value = ''
+}
+
 function openDesktopIdleSettings() {
   showMenu.value = false
   desktopIdleDraftMinutes.value = desktopIdleMinutes.value
@@ -983,6 +1270,7 @@ function clearSensitiveStateForIdle(preserveCredentialSettings = false) {
   stopIdleLock()
   desktopIdleController?.stop()
   store.resetState()
+  clearFundItemOrder()
   showMenu.value = false
   showAccountDropdown.value = false
   showAddTransactionModal.value = false
@@ -997,6 +1285,12 @@ function clearSensitiveStateForIdle(preserveCredentialSettings = false) {
   showAIAPIConsole.value = false
   showServerAccountAdmin.value = false
   showPasskeySettings.value = false
+  closeMcp()
+  clearMcpDraftRows()
+  includeMcpDrafts.value = false
+  mcpOwner.value = ''
+  serverFeatures.value.mcp_drafts = false
+  if (!isWailsMode) clearMcpChallenge()
   showDesktopIdleSettings.value = false
   desktopIdleSettingsError.value = ''
 	  if (!preserveCredentialSettings) showCredentialSettings.value = false
@@ -1141,13 +1435,28 @@ function lockDesktopVaultNow() {
 
 function applyServerAuthStatus(status) {
   if (isWailsMode || !status?.features) return
+  currentServerUserId.value = typeof status?.user?.id === 'string' ? status.user.id : ''
+  const draftEnabled = status.authenticated === true && !!currentServerUserId.value && status.features.mcp_drafts === true
+  if (draftEnabled !== serverFeatures.value.mcp_drafts) {
+    includeMcpDrafts.value = draftEnabled
+    if (!draftEnabled) {
+      closeMcp()
+      clearMcpDraftRows()
+      mcpOwner.value = ''
+    }
+  }
   serverFeatures.value = {
     admin: Boolean(status.features.admin),
     ai: Boolean(status.features.ai),
     snapshots: Boolean(status.features.snapshots),
-    passkeys: Boolean(status.features.passkeys)
+    passkeys: Boolean(status.features.passkeys),
+    mcp_drafts: draftEnabled
   }
-  currentServerUserId.value = typeof status?.user?.id === 'string' ? status.user.id : ''
+  if (draftEnabled) {
+    const user = status.user
+    const identity = user.email || currentServerUserId.value
+    mcpOwner.value = user.display_name ? `${user.display_name}（${identity}）` : identity
+  }
 }
 
 async function handlePageShow(event) {
@@ -1339,6 +1648,7 @@ function handleVisibilityChange() {
     return
   }
   checkIdleTimeout()
+  if (!mcpDraftListRequest.value) void refreshMcpDraftRows()
 }
 
 async function lockForIdle() {
@@ -1458,6 +1768,9 @@ async function handleSnapshotRestored() {
 	}
 	// 全状態をリセットしてから再取得
   store.resetState()
+  clearFundItemOrder()
+  clearMcpDraftRows()
+  void refreshMcpDraftRows()
   try {
     await store.fetchAccounts()
     await store.fetchCreditCardSettings()
@@ -1513,6 +1826,18 @@ onMounted(async () => {
     const authStatus = await getAuthStatus()
     if (generation !== financialUIGeneration || !componentMounted) return
     applyServerAuthStatus(authStatus)
+    const challenge = mcpChallenge(window.location.search)
+    if (challenge && authStatus?.authenticated === false) {
+      replaceLocation(withMcpChallenge('/login', window.location.search))
+      return
+    }
+    clearMcpChallenge()
+    if (challenge && serverFeatures.value.mcp_drafts) {
+      consentChallenge.value = challenge
+      openMcp('consent')
+    } else if (challenge) {
+      showToast('このアカウントでは MCP 接続は利用できません。', 'error')
+    }
     if (componentMounted && !isWailsMode && authStatus?.authenticated) {
       const serverIdleSeconds = Number(authStatus?.idle_timeout_seconds)
       if (Number.isFinite(serverIdleSeconds) && serverIdleSeconds > 0) {
@@ -1523,6 +1848,7 @@ onMounted(async () => {
     // The normal API calls below provide the visible error/redirect behavior.
   }
   if (generation !== financialUIGeneration || !componentMounted) return
+  void refreshMcpDraftRows()
   try {
     await fetchPrivateData()
   } catch {
@@ -1545,8 +1871,10 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   clearTimeout(transactionSaveNoticeTimer)
+  clearMcpDraftRows()
   financialUIGeneration++
   store.resetState()
+  clearFundItemOrder()
   componentMounted = false
   document.removeEventListener('click', handleGlobalClick)
   window.removeEventListener('pageshow', handlePageShow)
@@ -1565,6 +1893,35 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.fund-item-order-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fund-item-order-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--omni-border);
+}
+
+.fund-item-order-list bdi { overflow-wrap: anywhere; }
+
+.fund-item-order-list button {
+  min-height: 2.5rem;
+  padding: 0.3rem 0.55rem;
+  color: var(--omni-primary-dark);
+  background: var(--omni-surface-muted);
+  border: 1px solid var(--omni-border-strong);
+  border-radius: 0.45rem;
+  font: inherit;
+}
+
+.fund-item-order-list button:disabled { opacity: 0.5; }
+
 .save-notices {
   margin: 1rem;
   padding: 1rem;

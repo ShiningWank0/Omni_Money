@@ -200,7 +200,8 @@ func (c *ProxyConfig) isTrustedProxy(ip net.IP) bool {
 	return false
 }
 
-func (c *ProxyConfig) isAllowedHost(host string) bool {
+// AllowsHost checks an exact authority against the validated host allowlist.
+func (c *ProxyConfig) AllowsHost(host string) bool {
 	host = normalizeHost(host)
 	if host == "" {
 		return false
@@ -250,7 +251,7 @@ func ProxyMiddleware(config *ProxyConfig, next http.Handler) http.Handler {
 		// Host validation is an authentication boundary when ALLOWED_HOSTS is
 		// configured. It must happen for every request, including HTTPS requests
 		// and requests that are not redirected.
-		if r.URL.Path != "/healthz" && len(config.allowedHosts) > 0 && !config.isAllowedHost(r.Host) {
+		if r.URL.Path != "/healthz" && len(config.allowedHosts) > 0 && !config.AllowsHost(r.Host) {
 			jsonError(w, "Invalid Host header", http.StatusBadRequest)
 			return
 		}
@@ -389,7 +390,7 @@ func (c *ProxyConfig) redirectTargetHost(requestHost string) string {
 		return c.redirectHost
 	}
 	host := normalizeHost(requestHost)
-	if !c.isAllowedHost(host) {
+	if !c.AllowsHost(host) {
 		return ""
 	}
 	return host

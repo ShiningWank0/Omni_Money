@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"omni_money/backend/control"
+	"omni_money/backend/draftauth"
 	"omni_money/backend/middleware"
 	"omni_money/backend/serverauth"
 	"omni_money/backend/vault"
@@ -85,6 +87,7 @@ var _ ServerCredentialLifecycleService = (*serverauth.Service)(nil)
 var _ ServerAdminLifecycleService = (*serverauth.Service)(nil)
 
 type ServerDependencies struct {
+	Drafts    *draftauth.Authority
 	Accounts  ServerAccountService
 	Sessions  *middleware.SessionManager
 	Control   ServerControlStore
@@ -109,6 +112,10 @@ func NewServerRouter(dependencies ServerDependencies) (http.Handler, error) {
 	proxyConfig := middleware.NewProxyConfigFromEnv()
 	if err := proxyConfig.Validate(); err != nil {
 		return nil, err
+	}
+	if a := dependencies.Drafts; a != nil && (!proxyConfig.AllowsHost(strings.TrimPrefix(a.Config.Origin, "https://")) ||
+		!proxyConfig.AllowsHost(strings.TrimPrefix(a.Config.OwnerOrigin, "https://"))) {
+		return nil, errors.New("MCP_DRAFT_ORIGIN and MCP_OWNER_ORIGIN must both be in ALLOWED_HOSTS")
 	}
 
 	mux := http.NewServeMux()
@@ -157,6 +164,9 @@ func NewServerRouter(dependencies ServerDependencies) (http.Handler, error) {
 	mux.HandleFunc("/api/admin/password-resets/", handleServerPasswordResetAction(dependencies))
 
 	registerFinancialRoutes(mux)
+	if dependencies.Drafts != nil {
+		registerMCPReview(mux, dependencies)
+	}
 	mux.HandleFunc("/api/transaction-saves", handleTransactionSaves)
 	mux.HandleFunc("/api/transaction-saves/", handleTransactionSaveStatus)
 	if dependencies.Snapshots == nil {
@@ -200,6 +210,9 @@ func NewServerRouter(dependencies ServerDependencies) (http.Handler, error) {
 	handler = middleware.RateLimitMiddleware(handler)
 	handler = middleware.CORSMiddleware(handler)
 	handler = middleware.NoStoreAPIMiddleware(handler)
+	if dependencies.Drafts != nil {
+		handler = splitDraftOrigins(dependencies, handler)
+	}
 	handler = middleware.SecurityHeadersMiddleware(handler)
 	handler = middleware.ProxyMiddleware(proxyConfig, handler)
 	handler = middleware.CacheControlMiddleware(handler)

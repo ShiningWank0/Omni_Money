@@ -687,6 +687,45 @@ func (s *Service) SaveBankAccountSettings(items []string) error {
 	return nil
 }
 
+const fundItemFilterOrderKey = "fund_item_filter_order"
+
+// MaxFundItemFilterOrderBytes bounds the stored JSON and its browser request.
+const MaxFundItemFilterOrderBytes = 2 * 1024 * 1024
+
+var ErrInvalidFundItemFilterOrder = errors.New("資金項目の表示順が無効です")
+
+func (s *Service) GetFundItemFilterOrder() ([]string, error) {
+	return s.getStringSliceSetting(fundItemFilterOrderKey)
+}
+
+func (s *Service) SaveFundItemFilterOrder(order []string) error {
+	if order == nil || len(order) > validation.MaxSettingItems {
+		return ErrInvalidFundItemFilterOrder
+	}
+	seen := make(map[string]bool, len(order))
+	for _, id := range order {
+		account, isAccount := strings.CutPrefix(id, "account:")
+		if seen[id] || (id != "drafts" && (!isAccount ||
+			validation.ValidateArchivedLedgerText("資金項目", account, MaxFundItemFilterOrderBytes, true) != nil)) {
+			return ErrInvalidFundItemFilterOrder
+		}
+		seen[id] = true
+	}
+	value, err := json.Marshal(order)
+	if err != nil || len(value) > MaxFundItemFilterOrderBytes {
+		return ErrInvalidFundItemFilterOrder
+	}
+	db, err := s.database()
+	if err != nil {
+		return err
+	}
+	if _, err := db.Exec("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", fundItemFilterOrderKey, string(value)); err != nil {
+		return err
+	}
+	s.autoSnapshot()
+	return nil
+}
+
 func (s *Service) getStringSliceSetting(key string) ([]string, error) {
 	db, err := s.database()
 	if err != nil {

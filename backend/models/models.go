@@ -19,6 +19,11 @@ const (
 	MaxImageBytesPerAccount int64 = 128 * 1024 * 1024
 	// MaxImageBytesDatabase はDB全体に保存できる画像データ合計上限（256 MiB）。
 	MaxImageBytesDatabase int64 = 256 * 1024 * 1024
+	// MCP limits apply both to untrusted ingress and to normalized receipt
+	// images persisted for owner review. Human uploads keep their own limits.
+	MaxMCPDraftImages          = 3
+	MaxMCPDraftImageBytes      = 2 << 20
+	MaxMCPDraftTotalImageBytes = 4 << 20
 	// Archive-only bounds preserve pre-quota images without exposing an
 	// unbounded multi-user parsing/storage surface.
 	MaxArchivedImageBytes           int64 = 8 * 1024 * 1024
@@ -175,6 +180,14 @@ type TransactionRequest struct {
 	LinkAddIDs     []int64                   `json:"link_add_ids,omitempty"`     // 更新時に追加する紐付け
 	LinkRemoveIDs  []int64                   `json:"link_remove_ids,omitempty"`  // 更新時に解除する紐付け
 	Tags           []int64                   `json:"tags,omitempty"`             // タグID一覧
+}
+
+// MCPDraft is the owner's view of a pending submission. Only the detail view
+// includes the sanitized images; a review ID is never returned to the AI.
+type MCPDraft struct {
+	ID          string             `json:"id"`
+	Transaction TransactionRequest `json:"transaction"`
+	ImageCount  int                `json:"image_count"`
 }
 
 // TransactionResponse はフロントエンドに返す取引データ

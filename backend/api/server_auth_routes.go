@@ -364,11 +364,13 @@ func handleServerAuthStatus(dependencies ServerDependencies) http.HandlerFunc {
 			}, http.StatusOK)
 			return
 		}
+		features := serverFeatureResponse(user.Role == control.RoleAdmin, dependencies.Accounts, dependencies.Snapshots != nil)
+		features["mcp_drafts"] = dependencies.Drafts != nil
 		jsonResponse(w, map[string]interface{}{
 			"authenticated": true, "setup_required": false, "user": serverUserResponse(user),
 			"expires_at": session.ExpiresAt.Format(time.RFC3339), "csrf_token": session.CSRFToken,
 			"idle_timeout_seconds": dependencies.Sessions.IdleTimeoutSeconds(),
-			"features":             serverFeatureResponse(user.Role == control.RoleAdmin, dependencies.Accounts, dependencies.Snapshots != nil),
+			"features":             features,
 		}, http.StatusOK)
 	}
 }
