@@ -103,12 +103,12 @@ test('a portal which unmounts with its private session needs no cleanup command'
   assert.deepEqual(evidence.unmounted, [])
 })
 
-test('Windows WebView option tests run after the real frontend and application build', () => {
+test('Windows release runs the desktop WebView option tests', () => {
   const workflow = readFileSync(join(root, '.github/workflows/release-desktop.yml'), 'utf8')
   const windows = workflow.slice(workflow.indexOf('- name: Build application on Windows'))
   const build = windows.indexOf('"$WAILS_EXE" build')
-  const test = windows.indexOf("-run '^TestFixedCIWebview'")
-  assert.ok(build >= 0 && test > build, 'Go embed tests require the real frontend build first')
+  const test = windows.indexOf("-run '^TestFixedCIWebview' ./internal/desktop")
+  assert.ok(build >= 0 && test > build)
 })
 const version = 'v3.1.0'
 const info = `binary: go1.27.3

@@ -1,6 +1,6 @@
 //go:build !server || omni_wails_browser
 
-package main
+package desktop
 
 import (
 	"bytes"
@@ -50,7 +50,7 @@ type DesktopVaultRecoveryResponse struct {
 	RecoveryCode string                `json:"recovery_code"`
 }
 
-// App is the Wails binding surface. It owns only the Desktop account
+// App implements the Wails binding surface. It owns only the Desktop account
 // coordinator; the encrypted database is opened only after explicit setup,
 // unlock, or recovery.
 type App struct {

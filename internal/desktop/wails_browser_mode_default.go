@@ -1,5 +1,5 @@
 //go:build !omni_wails_browser
 
-package main
+package desktop
 
 const wailsBrowserMode = false

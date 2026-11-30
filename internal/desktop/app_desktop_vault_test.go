@@ -1,6 +1,6 @@
 //go:build !server || omni_wails_browser
 
-package main
+package desktop
 
 import (
 	"bytes"

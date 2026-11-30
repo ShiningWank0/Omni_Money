@@ -8,7 +8,7 @@ import { Create as $Create } from "/wails/runtime.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as desktopaccount$0 from "./backend/desktopaccount/models.js";
+import * as desktopaccount$0 from "../../backend/desktopaccount/models.js";
 
 /**
  * DesktopVaultRecoveryResponse returns non-secret status plus a one-time
