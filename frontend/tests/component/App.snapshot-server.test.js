@@ -129,6 +129,26 @@ const mcpStatus = {
   authenticated: true, features: { mcp_drafts: true }, user: { id: 'owner-id', email: 'owner@example.test', display_name: '所有者' }
 }
 
+it.each([false, true])('shows the draft fund filter only when MCP is enabled (%s)', async enabled => {
+  api.getAuthStatus.mockResolvedValueOnce({ ...mcpStatus, features: { mcp_drafts: enabled } })
+  api.getAccounts.mockResolvedValue(['現金', 'カード'])
+  api.getTransactions.mockResolvedValue([])
+  // A stored draft position must not create an empty slot while MCP is off.
+  api.getFundItemFilterOrder.mockResolvedValue(enabled ? [] : ['account:カード', 'drafts', 'account:現金'])
+  const wrapper = mount(App, { global: { plugins: [createPinia()] } })
+  await flushPromises()
+  await wrapper.get('.project-selector-button').trigger('click')
+  await flushPromises()
+
+  const list = wrapper.get('.fund-item-list')
+  const labels = list.findAll('label')
+  expect(labels.map(label => label.text())).toEqual(enabled ? ['仮データ', '現金', 'カード'] : ['カード', '現金'])
+  expect(list.element.children).toHaveLength(labels.length)
+  expect(labels.every(label => label.get('input').element.checked)).toBe(true)
+  expect(mcp.listMcpDrafts).toHaveBeenCalledTimes(enabled ? 1 : 0)
+  wrapper.unmount()
+})
+
 it('takes a signed-out owner through login without carrying caller-supplied destinations', async () => {
   window.history.replaceState({}, '', '/?next=https://attacker.example&mcp_authorize=testChallenge')
   api.getAuthStatus.mockResolvedValueOnce({ authenticated: false, features: { mcp_drafts: true } })

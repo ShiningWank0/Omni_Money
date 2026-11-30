@@ -2,6 +2,74 @@ import { expect, test } from '@playwright/test'
 
 test.skip(!process.env.E2E_BASE_URL, 'Requires a local frontend to serve the page')
 
+for (const width of [390, 1280]) {
+  test(`MCP changes the fund filter by exactly one usable row at ${width}px`, async ({ page }) => {
+    let mcpEnabled = false
+    let draftReads = 0
+    const pageErrors = []
+    page.on('pageerror', error => pageErrors.push(error.message))
+    await page.setViewportSize({ width, height: 720 })
+    await page.route('**/api/**', async route => {
+      const path = new URL(route.request().url()).pathname
+      if (path === '/api/auth/status') {
+        return route.fulfill({ json: {
+          authenticated: true, features: { mcp_drafts: mcpEnabled }, user: { id: 'owner' }, csrf_token: 'csrf'
+        } })
+      }
+      if (path === '/api/accounts') return route.fulfill({ json: ['現金', 'カード'] })
+      if (path === '/api/transaction-saves') return route.fulfill({ json: { saves: [] } })
+      if (path === '/api/mcp/drafts') {
+        draftReads++
+        return route.fulfill({ json: { drafts: [] } })
+      }
+      return route.fulfill({ json: [] })
+    })
+
+    const list = page.locator('#account-dropdown .fund-item-list')
+    const labels = list.locator(':scope > label')
+    async function openFilters(expected) {
+      await page.locator('.project-selector-button').click()
+      await expect(labels).toHaveText(expected)
+      await expect(list.locator(':scope > *')).toHaveCount(expected.length)
+      return await list.evaluate(element => {
+        const box = element.getBoundingClientRect()
+        const rows = Array.from(element.children, row => row.getBoundingClientRect())
+        return {
+          height: box.height,
+          left: box.left,
+          right: box.right,
+          rowHeight: rows[0].height,
+          topInset: rows[0].top - box.top,
+          gaps: rows.slice(1).map((row, index) => row.top - rows[index].bottom)
+        }
+      })
+    }
+
+    await page.goto('/')
+    const off = await openFilters(['現金', 'カード'])
+    expect(draftReads).toBe(0)
+    mcpEnabled = true
+    await page.reload()
+    const on = await openFilters(['仮データ', '現金', 'カード'])
+    await expect.poll(() => draftReads).toBeGreaterThan(0)
+    expect(on.height - off.height).toBeCloseTo(on.rowHeight, 0)
+    expect(on.topInset).toBeCloseTo(off.topInset, 0)
+    for (const geometry of [off, on]) {
+      expect(geometry.left).toBeGreaterThanOrEqual(0)
+      expect(geometry.right).toBeLessThanOrEqual(width)
+      expect(geometry.rowHeight).toBeGreaterThan(0)
+      for (const gap of geometry.gaps) expect(gap).toBeCloseTo(0, 0)
+    }
+
+    const draftCheckbox = labels.first().locator('input[type="checkbox"]')
+    await expect(draftCheckbox).toBeChecked()
+    await labels.first().click()
+    await expect(draftCheckbox).not.toBeChecked()
+    await expect(labels.nth(1).locator('input[type="checkbox"]')).toBeChecked()
+    expect(pageErrors).toEqual([])
+  })
+}
+
 test('owner login and explicit, reauthenticated consent precede the OAuth callback', async ({ page }) => {
   const target = new URL(process.env.E2E_BASE_URL)
   const callback = 'https://scanner.example.invalid/callback?tenant=demo'
