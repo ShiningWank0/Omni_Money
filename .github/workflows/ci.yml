@@ -452,7 +452,7 @@ jobs:
           CGO_CFLAGS: -I/tmp/omni-sqlcipher/include
           CGO_LDFLAGS: -L/tmp/omni-sqlcipher/lib
           LD_LIBRARY_PATH: /tmp/omni-sqlcipher/lib
-        run: go build -tags "server libsqlite3 sqlite_omit_load_extension" -o /tmp/omni_money_server ./server.go
+        run: go build -tags "server libsqlite3 sqlite_omit_load_extension" -o /tmp/omni_money_server ./cmd/omni-money-server
 
       - name: Set up fixed Docker client
         id: set-up-fixed-docker-client
@@ -474,8 +474,8 @@ jobs:
         run: |
           docker compose config --quiet
           docker compose config --format json | jq -e '.name == "omni-money"'
-          docker compose -f compose.yaml -f compose.bootstrap.yaml config --quiet
-          docker compose -f compose.yaml -f compose.bootstrap.yaml -f compose.local.yaml config --quiet
+          docker compose -f compose.yaml -f deploy/compose/compose.bootstrap.yaml config --quiet
+          docker compose -f compose.yaml -f deploy/compose/compose.bootstrap.yaml -f deploy/compose/compose.local.yaml config --quiet
           test -x scripts/safe-update.sh
           bash -n scripts/safe-update.sh
           test -x scripts/safe-update_test.sh
@@ -512,8 +512,8 @@ jobs:
           trap 'rm -f "$base_config" "$local_config" "$bootstrap_config"' EXIT
 
           docker compose config --format json > "$base_config"
-          docker compose -f compose.yaml -f compose.local.yaml config --format json > "$local_config"
-          docker compose -f compose.yaml -f compose.bootstrap.yaml config --format json > "$bootstrap_config"
+          docker compose -f compose.yaml -f deploy/compose/compose.local.yaml config --format json > "$local_config"
+          docker compose -f compose.yaml -f deploy/compose/compose.bootstrap.yaml config --format json > "$bootstrap_config"
 
           # The default deployment must be reachable only through the shared
           # Pangolin/Newt network and must not publish any host port.
@@ -691,7 +691,7 @@ jobs:
                 else
                   while IFS= read -r path; do
                     case "$path" in
-                      scripts/safe-update*|compose*.yaml|.env.example|Dockerfile|server.go|backend/api/router.go|backend/api/server_router.go|backend/config/server.go|.github/workflows/*.yml|.github/workflows/*.yaml)
+                      scripts/safe-update*|compose*.yaml|deploy/compose/*.yaml|.env.example|Dockerfile|cmd/omni-money-server/*|backend/api/router.go|backend/api/server_router.go|backend/config/server.go|.github/workflows/*.yml|.github/workflows/*.yaml)
                         run_full=true
                         reason="PR changes safe-update inputs or CI/release workflows"
                         break
