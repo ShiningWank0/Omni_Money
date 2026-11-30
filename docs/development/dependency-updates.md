@@ -237,7 +237,7 @@ Appによる同期コミットから通常PR CIが新しく起動するため、
 
 workflowをmainへマージした後に有効になる。既存の対象PRにも、CIを再実行して完了させれば`workflow_run: completed`から適用できる。
 このworkflowはNode同期の`requested`と異なり、CI再実行後の完了も対象にする。古いheadのrun、キャンセルされたrunは処理しない。
-Summaryの「手動レビュー」が出た場合は`docs/oss-licenses.md`の手順で該当変更を確認する。
+Summaryの「手動レビュー」が出た場合は`docs/development/oss-licenses.md`の手順で該当変更を確認する。
 
 `node --test scripts/dependabot-oss-sync.test.mjs`はGo・npm・テスト専用依存の同期、原文・構成変更の拒否、
 fork・スクリプト変更・候補改ざん・競合・同期済みの無変更を検証する。通常CIでも必須実行する。

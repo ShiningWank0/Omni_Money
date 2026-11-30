@@ -18,6 +18,8 @@ data/
 
 # Frontend
 frontend/node_modules/
+frontend/test-results/
+frontend/playwright-report/
 frontend/dist/*
 !frontend/dist/.keep
 
@@ -52,6 +54,7 @@ trivy-report.json
 secrets/
 
 build/bin/
+/.build/
 # Generated outside the public tree; copied into Docker only from the builder.
 frontend/public-assets-manifest.json
 frontend/oss-display-inventory.json

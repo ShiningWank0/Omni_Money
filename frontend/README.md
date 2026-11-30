@@ -26,4 +26,4 @@ npm run build
 - HTTP成功はendpointのschemaと受付stateを確認します。失敗した読取りを空データで置換せず、取引更新成功後の再読取り失敗と保存失敗を区別します。
 - WebのCSV importはプレビューと、置換時の削除同意が必要です。画像原データは新規添付合計7 MiB（Desktopは20 MiB）までで、backendの形式・件数・容量検証も受けます。
 
-詳細は [APIエラーと保存受付](../docs/api-errors.md)、[利用ガイド](../docs/how-to-use.md)、[server安全モデル](../docs/server-multi-vault.md) を参照してください。通信・保存・認証のunit testは [tests](tests)、モーダル・画面の回帰検証は [tests/component](tests/component)、server E2Eは [tests/e2e](tests/e2e) にあります。
+詳細は [APIエラーと保存受付](../docs/development/api-errors.md)、[利用ガイド](../docs/guide/how-to-use.md)、[server安全モデル](../docs/development/server-multi-vault.md) を参照してください。通信・保存・認証のunit testは [tests](tests)、モーダル・画面の回帰検証は [tests/component](tests/component)、server E2Eは [tests/e2e](tests/e2e) にあります。

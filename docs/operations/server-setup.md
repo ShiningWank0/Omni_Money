@@ -1,44 +1,16 @@
-# Omni Money 利用ガイド（Desktop / Docker / TrueNAS）
+# サーバー版の導入（Docker / TrueNAS）
 
-このガイドは現行のDesktopとmulti-user serverを対象にしています。旧`AUTH_PASSWORD_HASH`、TOTP、`DB_PATH`、`DB_ENCRYPTION_KEY_FILE`、`compose.ai.yaml`を使う単一DB server手順は廃止され、設定されている場合は安全のため起動を拒否します。
+[文書目次](../README.md) · [日常の使い方](../guide/how-to-use.md)
 
-## 1. Desktopアプリ
+| 利用環境 | 最初に読むところ |
+| --- | --- |
+| Linuxで手元から試す | [暗号化ボリュームの準備](at-rest-encryption.md) → [初回起動](#2-docker-composeでローカル確認) |
+| Macで公開イメージを試す | [Mac + Colima の専用手順](mac-colima-verification.md) |
+| TrueNASで運用する | [Pangolin / TrueNAS](#3-pangolin--truenas)と[安全な更新](safe-update.md) |
 
-### インストールと起動
+特に記載のないコマンドはリポジトリのルートで実行します。既存の `data/`、`.env`、鍵ファイルは上書きしないでください。
 
-[GitHub Releases](https://github.com/ShiningWank0/Omni_Money/releases)からOS向けartifactを取得します。配布artifactは固定版SQLCipherを静的に組み込み、暗号化DBの作成、誤った鍵の拒否、平文headerとcanaryの不在、load extensionの無効化をCIでartifact自身に実行させてから公開します。
-
-開発buildでも通常SQLiteや未固定のDesktop CLIへ切り替えないでください。各OS向けの `scripts/build-sqlcipher-*.sh` でSQLCipherを作成し、release workflowと同じ `libsqlite3,sqlite_omit_load_extension` build tagとCGO設定で起動します。SQLCipherが不足・不正な場合、Desktopは平文DBへfallbackせず起動を拒否します。[SQLCipher鍵の運用](sqlcipher-key-operations.md)も参照してください。
-
-Desktop版はroleを持たない単一local vault運用です。初回起動でpasswordを設定し、1回だけ表示されるrecovery codeをpassword manager等へ保存します。取引データはOS標準のapplication data directory内のランダムなvault ID配下に、SQLCipher 4.20.0で暗号化して保存されます。
-
-- macOS: `~/Library/Application Support/OmniMoney/vaults/<vault-id>/omni_money.db`
-- Windows: `%APPDATA%/OmniMoney/vaults/<vault-id>/omni_money.db`
-- Linux: `$XDG_DATA_HOME/OmniMoney/vaults/<vault-id>/omni_money.db`（未設定時は `~/.local/share/OmniMoney`）
-
-旧versionのroot直下 `omni_money.db`がある場合は、password入力後に明示的な移行を行います。元DBとsnapshotを検証しながらSQLCipher vaultへ複写し、移行後のrecovery codeを保存したことを確認するまでvaultは利用できません。FileVault、BitLocker、LUKS等のfull-disk encryptionも、アプリの鍵を窃取できる別processや未暗号化の一時領域に対するdefense in depthとして有効にしてください。
-
-### 基本操作
-
-メイン画面から収入・支出を登録し、資金項目、検索、タグ、画像、取引リンクを管理できます。CSV出力前には平文であることを確認する警告が表示されます。CSV出力は常にv3で、画像、タグ階層・取引タグ、カード引落しリンク、ledger設定を正規化して含み、復元時に関連IDが安全に再採番されます。旧v1/v2 CSVはappendでインポートできますが、旧クライアント向けのtransactions-only v2出力は明示的な互換APIに限られ、完全バックアップではありません。拡張データを表現できない旧形式のreplaceは安全のため拒否されます。完全置換にはCSV v3を使用してください。v3 exportの末尾manifestには全record typeの件数とcanonical digestが含まれ、replaceは公式完全ヘッダーとmanifestが一致しない入力をDB変更前に拒否します。CSV v3のreplaceは全体を1つのtransactionで適用し、検証・画像処理・関連付けのどこで失敗しても元データへrollbackします。appendは既存の取引関連データ・ledger設定を保持し、CSV設定が既存値と競合する場合はatomicに中止します。既存リンクは自動削除されません。CSV入力はストリーミングraw CSVが512 MiB、解析済みテキストが64 MiBまでです。後方互換のWails/JSON文字列経路は64 MiBまでなので、完全バックアップにはDesktopのファイルダイアログまたはserverのraw CSV uploadを使用してください。必ず暗号化済みvolumeへ直接保存し、不要になったcopyを残さないでください。browserは保存完了や保存先の暗号化を検証できず、SSD上のfile削除も完全消去を保証しません。
-
-左メニューの「ユーザー設定」から、家計簿の設定、認証情報、外部連携、CSVやスナップショットの管理を開けます。項目を選ぶと設定一覧が閉じ、選んだ操作に進みます。その画面を閉じると、ユーザー設定を開く前の画面に戻ります。
-
-Desktop版・サーバー版ともに、「ユーザー設定」の「家計簿」にある「資金項目の表示順」で、絞り込み欄のチェックボックスを並べ替えられます。「上へ」「下へ」で移動し、「保存」を押してください。設定は保管庫に保存されます。MCP が有効な保管庫では、位置を指定するまで「仮データ」が絞り込み欄の先頭に表示されます。
-
-### Web / ServerでのCSVインポート
-
-「ユーザー設定」の「データ管理」から「CSVインポート」を開きます。「CSVバックアップ」も同じ区分にあります。
-
-1. CSVファイルと「追加」または「置換」を選び、「プレビュー」を実行します。この時点ではデータを変更しません。
-2. 新規・重複候補・競合候補の件数を確認します。既存取引と口座・日付・項目・種別・保存金額が一致し、メモも同じ場合は重複候補、メモが異なる場合は競合候補です。不正なCSVはエラーとして表示されます。候補は既存取引との比較であり、CSV内だけの重複検出や自動スキップは行いません。追加を実行すると候補を含む全行を取り込みます。
-3. 置換の場合は削除対象の件数を確認してから、削除への同意にチェックを入れます。「インポート実行」で全体を適用します。
-
-ファイルやモードの変更後は再プレビューが必要です。プレビュー後に対象データやCSVが変わった場合はHTTP 409で適用を中止します。表示内容を確認し、再プレビュー（置換では再同意）してから実行してください。その他の適用エラー後も再プレビューが必要です。プレビューは適用成功を保証するものではなく、設定の競合などによって適用時に中止することがあります。
-
-Desktopでは従来どおり「インポート実行」でOSのファイル選択ダイアログを開きます。Desktopのプレビュー表示は対象外です。
-
-## 2. Multi-user serverの安全モデル
+## 1. データの保存先と権限
 
 serverは次の領域を分離します。
 
@@ -50,13 +22,13 @@ serverは次の領域を分離します。
 
 Adminはuserの追加・無効化等を管理できますが、アプリのAdmin権限では他user vaultの中身を復号できません。パスキー用のサーバー管理envelopeが存在する場合、control鍵とcontrol DBを持つサーバー運用者にはそのVault鍵を復号可能です。serverのsnapshot APIも本人のrequest leaseに束縛されるため、application Admin/APIでも他user vaultの平文を列挙・復号・復元できません。ただし同じservice UID、host root/operator、差し替え可能なbinary、process memoryはtrust boundary内です。手動APIに加え、`core.Service`経由のledger mutation成功後にuser vault単位の自動snapshotを非同期作成します。自動処理はburstをcoalesceして30世代と容量上限を維持しますが、時刻schedule・retention policy・失敗通知を管理する製品UIはありません。snapshot restore後は全sessionが失効し、再ログインが必要です。
 
-詳細は[server multi-vault security model](server-multi-vault.md)、[SQLCipher鍵の運用](sqlcipher-key-operations.md)、[保存時暗号化volumeの運用contract](at-rest-encryption.md)を参照してください。
+詳細は[server multi-vault security model](../development/server-multi-vault.md)、[SQLCipher鍵の運用](sqlcipher-key-operations.md)、[保存時暗号化volumeの運用contract](at-rest-encryption.md)を参照してください。
 
 旧single-user serverからの移行は[移行runbook](single-user-migration.md)に従い、元データの保全と隔離環境での予行演習を行ってください。
 
-AIはDesktop/serverのproductionで提供していません。user-vault-bound AIはStage 4のplanned/unshipped設計であり、旧AI packageや追加portを運用へ持ち込まないでください。
+サーバー版では、本人が許可した接続からの[MCP下書き提出](../guide/mcp-drafts.md)を任意で有効にできます。旧AI用ポート、旧資格情報、直接登録APIは使用しません。
 
-## 3. Docker Composeでローカル確認
+## 2. Docker Composeでローカル確認
 
 この節は、運用者が明示的にローカル検証する場合の手順です。開発時のDocker build・server E2Eは原則CI/CDで行います。
 
@@ -74,7 +46,7 @@ Mac + Colimaで公開済みDockerイメージを検証する場合は、[Mac + C
 準備例です。attestation JSONは実際の暗号化volumeを検証して作成し、例だけをcopyしないでください。
 
 ```bash
-cp .env.example .env
+test -e .env || cp .env.example .env
 umask 077
 mkdir -p data secrets
 test -s secrets/control-database.key || openssl rand -hex 32 > secrets/control-database.key
@@ -89,7 +61,7 @@ chmod 600 secrets/control-database.key secrets/initial-admin-setup.token
 
 - `OMNI_DATA_DIR`
 - `OMNI_AT_REST_ATTESTATION_FILE`
-- `OMNI_UPDATE_ATTESTATION_FILE`（safe-updateを使う場合のroot-owned host attestation）
+- `OMNI_UPDATE_ATTESTATION_FILE`（ルートのComposeでパスの指定が必須。safe-updateが検証するホスト側の証明書類）
 - `OMNI_CONTROL_DB_ENCRYPTION_KEY_FILE`
 - `OMNI_INITIAL_ADMIN_SETUP_TOKEN_FILE`
 - `ALLOWED_HOSTS`
@@ -106,7 +78,7 @@ sudo chmod 700 data
 sudo chmod 440 secrets/control-database.key
 sudo chmod 400 secrets/initial-admin-setup.token
 sudo chmod 444 secrets/omni_data_at_rest.json
-docker compose -f compose.yaml -f compose.bootstrap.yaml -f compose.local.yaml up -d --build
+docker compose -f compose.yaml -f deploy/compose/compose.bootstrap.yaml -f deploy/compose/compose.local.yaml up -d --build
 ```
 
 このLinux向けローカルoverrideは`127.0.0.1:4000`だけへHTTPをpublishします。ブラウザで`http://localhost:4000`を開きます。Mac + Colimaでは[専用手順](mac-colima-verification.md)に従い、公開済みimageとVM内のnamed volumeを使います。
@@ -126,10 +98,10 @@ recovery codeはpassword manager等へ保存してください。serverは平文
 最初のAdminを作成したらbootstrap overlayを外してcontainerを再作成します。起動確認後、host側setup tokenを安全にretireできます。
 
 ```bash
-docker compose -f compose.yaml -f compose.local.yaml up -d --force-recreate
+docker compose -f compose.yaml -f deploy/compose/compose.local.yaml up -d --force-recreate
 ```
 
-ログイン後、Adminはメニューの「サーバーユーザー管理」から次を実行できます。
+ログイン後、Adminは左メニューの「サーバーユーザー管理」から次を実行できます。
 
 - userのemailとroleを指定して、24時間有効の一度だけ表示されるinvite tokenを作る
 - active userへ15分有効のpassword reset tokenを作る
@@ -161,18 +133,18 @@ password resetにはAdminのtokenに加えて本人だけが保持する既存re
 ### 停止、再開、安全な更新
 
 ```bash
-docker compose -f compose.yaml -f compose.local.yaml down
-docker compose -f compose.yaml -f compose.local.yaml up -d
-docker compose -f compose.yaml -f compose.local.yaml logs --tail=200 omni-money
+docker compose -f compose.yaml -f deploy/compose/compose.local.yaml down
+docker compose -f compose.yaml -f deploy/compose/compose.local.yaml up -d
+docker compose -f compose.yaml -f deploy/compose/compose.local.yaml logs --tail=200 omni-money
 ```
 
 `down -v`は使用しないでください。bind mountのdataを削除しなくても、control key、recovery code、暗号化volumeの復旧情報を失うと復号できません。
 
 Pangolin/TrueNAS本番のversion更新は、通常の`up --build`ではなく、digest固定したimageを`./scripts/safe-update.sh`へ渡します。tagは可変のため受け付けません。digestは `./scripts/resolve-image-digest.sh --verify --repo ShiningWank0/Omni_Money <image:tag>` でprovenanceを検証して解決します。data migrationはtransactionalに実行され、scriptは停止後のoffline checkpointを検証してからcandidateをingressに接続します。candidateがhealthyになる前に失敗した場合だけ、旧dataと旧imageへrollbackします。要件と復旧時の挙動は[安全な更新と限定ロールバック](safe-update.md)を参照してください。
 
-## 4. Pangolin / TrueNAS
+## 3. Pangolin / TrueNAS
 
-base `compose.yaml`はPangolin/Newt用で、hostへportをpublishしません。初回だけ`compose.bootstrap.yaml`を重ね、Admin作成後はbaseだけで再作成します。Pangolin targetは`http://omni-money:4000`です。
+base `compose.yaml`はPangolin/Newt用で、hostへportをpublishしません。初回だけ`deploy/compose/compose.bootstrap.yaml`を重ね、Admin作成後はbaseだけで再作成します。Pangolin targetは`http://omni-money:4000`です。
 
 - Omni MoneyとNewtだけを専用internal Docker networkへ参加させる
 - Newtを固定IPへ割り当て、その`/32`だけを`TRUSTED_PROXIES`に設定する
@@ -180,13 +152,13 @@ base `compose.yaml`はPangolin/Newt用で、hostへportをpublishしません。
 - TLSはPangolin edgeで終端し、Omni Moneyを直接Internetへpublishしない
 - TrueNAS datasetは暗号化し、container UID/GID `10001:10001`だけに書込みACLを与える
 - Privileged mode、host network、`chmod 777`を使わない
-- AI用port 4001や`compose.ai.yaml`を重ねない
+- 廃止済みのAI用ポート4001や旧版の追加構成を使わない
 
 TrueNAS Custom Appにはrepositoryの`compose.yaml`と同等のservice、secret、network制約を設定します。data root、control key、setup token、attestationは別々のmountとし、control keyやsetup tokenをdata root内へ置かないでください。
 
 TrueNAS 25.10.7のApps画面へWeb版と同じアイコンを登録する場合は、[Custom Appアイコンの登録手順](truenas-app-icon.md)を参照してください。Compose YAMLとは別のmetadata設定です。
 
-## 5. Backupと復旧試験
+## 4. バックアップと復旧試験
 
 snapshot単体はDR setではありません。次の全てを別々の安全な場所へbackupします。
 
@@ -196,31 +168,23 @@ snapshot単体はDR setではありません。次の全てを別々の安全な
 - 暗号化volumeのkey/recovery material、attestation、復旧・更新手順
 - 各userが保持するrecovery code
 
-MCPの接続・画像の送信・本人による確定は [MCP 下書きガイド](mcp-drafts.md) を参照してください。
-
 CSV v3には保存queue（処理中・失敗入力と再送防止記録）を含みません。現行schema 7のVault DBを含むsnapshot・whole-server backupにはこれらの記録も含まれます。過去のsnapshotへ復元すると、その後の取引と受付記録も巻き戻ります。サーバー再起動時のpendingは本人がVaultを解錠した後に再開します。
 
 backup取得だけでは不十分です。本番とは隔離した環境で定期的に復旧し、control DB/key、vault/snapshot、volume recovery material、recovery codeが揃ってcontrol DBが開くこと、user本人のrecovery codeで対象vaultだけが開くこと、別userやAdminからは開けないことを確認します。元snapshotは変更しません。
 
 server全体の冷間backupは `sudo bash scripts/backup-data-root.sh` で取得できます（service停止中のdata root全体tar、member/sha256/平文header検査、manifest付与、`--verify` モード付き）。取得手順、archiveと鍵materialの分離保管、restore手順、復元演習の詳細は [Disaster Recovery runbook](disaster-recovery.md) を参照してください。
 
-## 6. よくある起動エラー
+## 5. よくある起動エラー
 
 | 症状 | 確認箇所 |
 | --- | --- |
 | `CONTROL_DB_PATH is required` | 現行のserver環境変数を設定しているか |
 | legacy settingの拒否 | `AUTH_PASSWORD_HASH`、TOTP、`DB_PATH`、`DB_ENCRYPTION_KEY_FILE`を削除する |
-| AI settingの拒否 | `AI_*`環境変数と`compose.ai.yaml`を削除する |
+| AI settingの拒否 | `AI_*`環境変数と旧版から持ち込んだ `compose.ai.yaml` を起動構成から外す |
 | secret permission/ownerの拒否 | symlinkでない通常file、信頼できるowner、group/other非公開か |
-| data-at-rest attestationの拒否 | data root、key ID、verification/restore/rotation時刻と有効期限を再確認する |
+| data-at-rest attestationの拒否 | 暗号化済みのdata root、key ID、設定ファイルの配置と権限を[保存時暗号化の手順](at-rest-encryption.md)と照合する |
 | Host拒否 | browserのHostと`ALLOWED_HOSTS`を完全一致させる |
 | proxy/HTTPS拒否 | Newtの固定IP、`TRUSTED_PROXIES`、TLS終端、forwarded headersを確認する |
 | setup画面が出ない | control DBに既に最初のAdminが存在しないか確認する。DBを消してやり直さない |
 
 起動失敗時も、DBやsecretを削除して初期化し直さないでください。まずlogsと設定を確認し、必要ならbackup copyを使って隔離環境で復旧します。
-
-## 7. 開発時の確認
-
-変更範囲に応じてGoの関連package test、Frontendのunit/component test・buildを選びます。固定版と実行例は [Frontend README](../frontend/README.md)、配布条件は [Desktopビルド資材](../build/README.md)、作業時の許可・負荷管理は [AGENT_WORKFLOW.md](../AGENT_WORKFLOW.md) を参照してください。
-
-server/Desktopの本番暗号化とDocker build・server/browser E2EはGitHub Actionsが固定SQLCipherと同じbuild tags/CGO設定で検証します。ローカルDockerやSQLCipher source buildは明示的に依頼された場合だけ実行します。ドキュメントだけの変更にコードbuildは不要です。

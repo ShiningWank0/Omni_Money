@@ -5,7 +5,7 @@ An application administrator can manage accounts, invitations, disabled state, a
 server settings, but does not receive another user's vault key and cannot use an
 administration API to open another user's ledger.
 
-The optional server-only [MCP draft inbox](mcp-drafts.md) uses a separate HTTPS origin. A client cannot select or discover a user, acquire a vault key, read the ledger, or approve a draft. Owner consent binds each connection to one existing human session record. The AI cannot prolong that session or unlock the vault. Desktop does not expose MCP. Retired `/api/v1/ai/*` and `/api/ai-console/*` endpoints remain absent and legacy AI environment variables are still rejected.
+The optional server-only [MCP draft inbox](../guide/mcp-drafts.md) uses a separate HTTPS origin. A client cannot select or discover a user, acquire a vault key, read the ledger, or approve a draft. Owner consent binds each connection to one existing human session record. The AI cannot prolong that session or unlock the vault. Desktop does not expose MCP. Retired `/api/v1/ai/*` and `/api/ai-console/*` endpoints remain absent and legacy AI environment variables are still rejected.
 
 ## Storage layout
 
@@ -147,7 +147,7 @@ The first server administrator is created only through an explicit bootstrap
 flow protected by a secret read from `INITIAL_ADMIN_SETUP_TOKEN_FILE`. A fresh
 public server must never make the first unauthenticated HTTP caller an
 administrator. Compose deployments supply it only through
-`compose.bootstrap.yaml`, then recreate the service without that overlay and
+`deploy/compose/compose.bootstrap.yaml`, then recreate the service without that overlay and
 retire the token after the first administrator is confirmed.
 
 Administrators create invitations, not user passwords or vault keys. The invited
@@ -264,7 +264,7 @@ attestation/restore procedure, and each user's recovery code to separate safe
 locations. `scripts/backup-data-root.sh` automates the cold whole-data-root
 archive (tree contract validation, member validation, sha256 sidecar,
 plaintext-header rejection, manifest, `--verify` mode); see
-[disaster-recovery.md](disaster-recovery.md) for the storage trust model,
+[disaster-recovery.md](../operations/disaster-recovery.md) for the storage trust model,
 restore procedure, and drill steps. During a drill, copy the complete set to an isolated data root,
 start the server without exposing it, and verify a
 known transaction, image, tag, `PRAGMA integrity_check`, current schema

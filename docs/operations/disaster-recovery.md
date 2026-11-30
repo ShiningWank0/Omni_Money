@@ -3,7 +3,7 @@
 Issue #152 の縮小実装として、service停止中のwhole data-root冷間archive、整合性検証、
 off-host保管runbook、復元演習手順を提供する。online incremental backup engine、
 admin restore HTTP API、Admin向けDEK取得API、独自remote uploaderは提供しない
-（docs/server-multi-vault.md の脅威モデルを参照）。
+（docs/development/server-multi-vault.md の脅威モデルを参照）。
 
 標準パスキーのためのserver-custody envelopeは実装済みであり、control鍵とcontrol DBを持つhost operatorにはそのVault鍵を復号可能。アプリのAdmin権限による復旧と区別する。
 
@@ -99,7 +99,7 @@ restoreは自動化しない。破壊的な置換は必ず手順書に従い手�
 3. 復元対象generationの `data.tar.sha256` でchecksumを検証した上で
    `tar --numeric-owner -xpf data.tar -C <新data root>` する
 4. control DB key fileとattestationを、compose secretの正しいhost pathへ復元する
-   （owner/modeは [利用ガイド](how-to-use.md) と [at-rest encryption](at-rest-encryption.md) 参照）
+   （owner/modeは [利用ガイド](../guide/how-to-use.md) と [at-rest encryption](at-rest-encryption.md) 参照）
 5. `docker compose up -d` で起動し `/healthz` とadmin loginを確認する。
    起動時のschema migrationはserverが自動適用する
 6. 各userがrecovery codeで各自vaultだけへaccessできること、application adminから

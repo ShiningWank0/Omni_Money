@@ -1,6 +1,6 @@
 # Mac + Colima で公開済み Docker イメージを隔離検証する
 
-この手順は、対象バージョンの公開済み Omni Money イメージを Mac で試験データだけを使って確認するためのものです。TrueNAS のデータ移行、Pangolin/TLS、TrueNAS の ACL、Linux 専用の `safe-update.sh` は別途検証します。通常の `compose.yaml` と `compose.local.yaml` だけで起動するとホストの `data` を書き込み可能で bind mount するため、この手順では使いません。
+この手順は、対象バージョンの公開済み Omni Money イメージを Mac で試験データだけを使って確認するためのものです。TrueNAS のデータ移行、Pangolin/TLS、TrueNAS の ACL、Linux 専用の `safe-update.sh` は別途検証します。通常の `compose.yaml` と `deploy/compose/compose.local.yaml` だけで起動するとホストの `data` を書き込み可能で bind mount するため、この手順では使いません。
 
 この手順は運用者が明示的にローカルDocker検証を選ぶ場合だけ使用します。通常の開発検証はCI/CDで行います。VERSIONと一致するRelease成果物が公開されていることを確認し、未公開の版を公開済みとして扱わないでください。
 
@@ -32,7 +32,7 @@ context 名が違う場合は置き換えます。`docker context inspect "$CONT
 
 ## 2. 公開済みイメージと秘密ファイル
 
-[Docker Release workflow](../.github/workflows/release-docker.yml) の対象バージョンの実行結果から、公開された `ghcr.io/shiningwank0/omni_money@sha256:<64 桁>` を確認します。`latest` やタグだけを使わず、ワークフローの job summary と registry の digest が一致することを確認してください。Apple Silicon の Colima では `linux/arm64` を含む公開イメージの digest を使います。Mac 用 ZIP の SHA-256 や build job の単一アーキテクチャ digest は、この手順の公開イメージ digest と区別してください。手元で `--build` すると Dockerfile の既定バージョンは `dev` となり、公開成果物そのものの検証になりません。
+[Docker Release workflow](../../.github/workflows/release-docker.yml) の対象バージョンの実行結果から、公開された `ghcr.io/shiningwank0/omni_money@sha256:<64 桁>` を確認します。`latest` やタグだけを使わず、ワークフローの job summary と registry の digest が一致することを確認してください。Apple Silicon の Colima では `linux/arm64` を含む公開イメージの digest を使います。Mac 用 ZIP の SHA-256 や build job の単一アーキテクチャ digest は、この手順の公開イメージ digest と区別してください。手元で `--build` すると Dockerfile の既定バージョンは `dev` となり、公開成果物そのものの検証になりません。
 
 次の二つのファイルは Mac 上の専用ディレクトリに初回だけ作ります。ブロック内の `set -eC` はエラー時に中止し、既存ファイルへの上書きを禁止します。既存の鍵を上書きすると DB を復号できなくなるため、再実行時は既存ファイルを残します。`sudo chown` は実行しません。秘密ファイルの中身をチャット、Issue、PR、ログへ貼らないでください。Mac 側の `0600` ファイルはコンテナの UID `10001` から読めるとは限らないため、後で Colima VM 内の専用 volume に取り込みます。
 
@@ -145,7 +145,7 @@ docker --context "$CONTEXT" run --rm --network none --read-only --user 0:0 \
 ```bash
 docker --context "$CONTEXT" compose \
   --env-file "$TEST_DIR/compose.env" \
-  -f compose.yaml -f compose.bootstrap.yaml -f compose.local.yaml \
+  -f compose.yaml -f deploy/compose/compose.bootstrap.yaml -f deploy/compose/compose.local.yaml \
   -f "$TEST_DIR/compose.mac-test.yaml" config --format json
 ```
 
@@ -163,7 +163,7 @@ docker --context "$CONTEXT" compose \
 ```bash
 docker --context "$CONTEXT" compose \
   --env-file "$TEST_DIR/compose.env" \
-  -f compose.yaml -f compose.bootstrap.yaml -f compose.local.yaml \
+  -f compose.yaml -f deploy/compose/compose.bootstrap.yaml -f deploy/compose/compose.local.yaml \
   -f "$TEST_DIR/compose.mac-test.yaml" up -d --no-build --pull never
 ```
 
@@ -172,7 +172,7 @@ docker --context "$CONTEXT" compose \
 ```bash
 docker --context "$CONTEXT" compose \
   --env-file "$TEST_DIR/compose.env" \
-  -f compose.yaml -f compose.bootstrap.yaml -f compose.local.yaml \
+  -f compose.yaml -f deploy/compose/compose.bootstrap.yaml -f deploy/compose/compose.local.yaml \
   -f "$TEST_DIR/compose.mac-test.yaml" ps
 docker --context "$CONTEXT" port omni-money 4000/tcp
 ```
@@ -200,7 +200,7 @@ Admin 作成後は bootstrap overlay を外した次の構成で再作成しま�
 ```bash
 docker --context "$CONTEXT" compose \
   --env-file "$TEST_DIR/compose.env" \
-  -f compose.yaml -f compose.local.yaml \
+  -f compose.yaml -f deploy/compose/compose.local.yaml \
   -f "$TEST_DIR/compose.mac-test.yaml" up -d --no-build --pull never --force-recreate
 docker --context "$CONTEXT" run --rm --network none --read-only --user 0:0 \
   --entrypoint /bin/sh \
@@ -221,7 +221,7 @@ docker --context "$CONTEXT" run --rm --network none --read-only --user 0:0 \
 ```bash
 docker --context "$CONTEXT" compose \
   --env-file "$TEST_DIR/compose.env" \
-  -f compose.yaml -f compose.local.yaml \
+  -f compose.yaml -f deploy/compose/compose.local.yaml \
   -f "$TEST_DIR/compose.mac-test.yaml" down
 colima stop --profile omni-money-v2
 ```

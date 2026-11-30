@@ -44,7 +44,7 @@ importの応答が不明な場合は先に対象vaultを確認し、無条件に
 
 元DB・旧snapshot・旧imageと鍵の保全期間を決め、新環境の復元試験と照合が終わるまで削除しません。
 新serverではcontrol DB/key、各user vault/snapshot、recovery materialを別々に保全します。
-[利用ガイド](how-to-use.md#5-backupと復旧試験)と[serverの安全モデル](server-multi-vault.md#snapshot-restore-drill)も参照してください。
+[復旧に必要なもの](server-setup.md#4-バックアップと復旧試験)と[serverの安全モデル](../development/server-multi-vault.md#snapshot-restore-drill)も参照してください。
 
 ## 検証範囲
 
