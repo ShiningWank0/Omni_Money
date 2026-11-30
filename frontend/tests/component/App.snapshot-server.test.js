@@ -79,6 +79,14 @@ async function clickButton(wrapper, label) {
   await button.trigger('click')
 }
 
+async function openUserSettings(wrapper) {
+  if (!wrapper.find('#side-menu').exists()) await wrapper.get('.hamburger-menu').trigger('click')
+  await clickButton(wrapper.get('#side-menu'), 'ユーザー設定')
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  return wrapper.get('.user-settings-card')
+}
+
 beforeEach(() => {
   mcp.listMcpDrafts.mockResolvedValue([])
   api.getTransactionSaveNotices.mockResolvedValue([])
@@ -110,21 +118,23 @@ beforeEach(() => {
   })
 })
 
-it('opens offline licenses from the menu for a non-admin server user', async () => {
+it('opens offline licenses from user settings for a non-admin server user', async () => {
   api.getTransactions.mockResolvedValue([])
   const wrapper = mount(App, { global: { plugins: [createPinia()] }, attachTo: document.body })
   await flushPromises()
   await wrapper.get('.hamburger-menu').trigger('click')
   expect(wrapper.text()).not.toContain('サーバーユーザー管理')
   expect(wrapper.text()).not.toContain('MCP')
-  await clickButton(wrapper, 'オープンソースライセンス')
+  await clickButton(await openUserSettings(wrapper), 'オープンソースライセンス')
   await vi.dynamicImportSettled()
   await flushPromises()
   const dialog = document.querySelector('[role="dialog"]')
+  expect(wrapper.find('.user-settings-card').exists()).toBe(false)
   expect(dialog.textContent).toContain('ZETETIC')
   dialog.querySelector('.panel-close-button').click()
   await flushPromises()
   expect(document.querySelector('[role="dialog"]')).toBeNull()
+  wrapper.unmount()
 })
 
 const mcpStatus = {
@@ -212,7 +222,7 @@ it('exposes connection management and destroys the connection token immediately 
   await wrapper.get('.hamburger-menu').trigger('click')
   expect(wrapper.get('#side-menu').text()).not.toContain('MCP 取引下書き')
   expect(mcp.listMcpDrafts).toHaveBeenCalledOnce()
-  await clickButton(wrapper, 'MCP 接続管理')
+  await clickButton(await openUserSettings(wrapper), 'MCP 接続管理')
   await vi.dynamicImportSettled()
   await flushPromises()
   await wrapper.get('.mcp-dialog input').setValue('label')
@@ -330,7 +340,7 @@ it('aborts the ledger draft read and ignores a late response on session expiry',
   wrapper.unmount()
 })
 
-it('saves the filter order from the side menu, preserves checked items, and restores the saved order', async () => {
+it('saves the filter order from user settings, preserves checked items, and restores the saved order', async () => {
   api.getAuthStatus.mockResolvedValue(mcpStatus)
   api.getAccounts.mockResolvedValue(['現金', 'カード'])
   api.getTransactions.mockResolvedValue([])
@@ -344,8 +354,7 @@ it('saves the filter order from the side menu, preserves checked items, and rest
   expect(labels(wrapper)).toEqual(['仮データ', '現金', 'カード'])
   await filters(wrapper)[1].get('input').setValue(false)
 
-  await wrapper.get('.hamburger-menu').trigger('click')
-  await clickButton(wrapper, '資金項目の表示順')
+  await clickButton(await openUserSettings(wrapper), '資金項目の表示順')
   await flushPromises()
   const panel = wrapper.get('[aria-labelledby="fund-item-order-title"]')
   await panel.get('[aria-label="仮データを下へ"]').trigger('click')
@@ -416,8 +425,7 @@ it('routes a server restore through App session expiry and rejects late private 
   await flushPromises()
   expect(store.accounts).toEqual(['cash'])
 
-  await wrapper.get('.hamburger-menu').trigger('click')
-  await clickButton(wrapper, 'スナップショット管理')
+  await clickButton(await openUserSettings(wrapper), 'スナップショット管理')
   await vi.dynamicImportSettled()
   await flushPromises()
   expect(wrapper.find('.snapshot-modal').exists()).toBe(true)
@@ -457,8 +465,7 @@ it('unmounts the CSV modal and refreshes Pinia only after a successful imported 
   const store = useAppStore(pinia)
   await flushPromises()
 
-  await wrapper.get('.hamburger-menu').trigger('click')
-  await clickButton(wrapper, 'CSVインポート')
+  await clickButton(await openUserSettings(wrapper), 'CSVインポート')
   await vi.dynamicImportSettled()
   await flushPromises()
   expect(wrapper.find('.csv-import-modal').exists()).toBe(true)
@@ -778,10 +785,10 @@ it.each([
   ['銀行口座設定', 'saveBankAccountSettings']
 ])('keeps %s open on failed save and closes only after success', async (label, method) => {
   const wrapper = await mountTransactionApp()
-  await wrapper.get('.hamburger-menu').trigger('click')
-  await clickButton(wrapper, label)
+  await clickButton(await openUserSettings(wrapper), label)
   await vi.dynamicImportSettled()
   await flushPromises()
+  expect(wrapper.find('.user-settings-card').exists()).toBe(false)
   await wrapper.get('.cc-settings-modal .select-button').trigger('click')
   await wrapper.get('.cc-settings-modal input').setValue(true)
   api[method].mockRejectedValueOnce(new Error('settings failed')).mockResolvedValueOnce(undefined)
@@ -792,6 +799,7 @@ it.each([
   await wrapper.get('.cc-settings-modal .ok-btn').trigger('click')
   await flushPromises()
   expect(wrapper.find('.cc-settings-modal').exists()).toBe(false)
+  expect(wrapper.find('.user-settings-card').exists()).toBe(false)
 })
 
 it('shows a retryable initial read failure instead of leaving the table loading', async () => {
@@ -809,8 +817,7 @@ it('does not reopen settings or continue hydration after the session has ended',
   const wrapper = await mountTransactionApp()
   const settings = deferred()
   api.getCreditCardSettings.mockReturnValueOnce(settings.promise)
-  await wrapper.get('.hamburger-menu').trigger('click')
-  await clickButton(wrapper, 'クレジットカード設定')
+  await clickButton(await openUserSettings(wrapper), 'クレジットカード設定')
   window.dispatchEvent(new CustomEvent('omni-money:session-expired', { cancelable: true, detail: { reason: 'session-expired' } }))
   settings.resolve(['private-card'])
   await flushPromises()
@@ -925,7 +932,7 @@ it('preserves date/time precision and column alignment roles with four or five c
   wrapper.unmount()
 })
 
-it('keeps all server menu actions in the scroll area and logout in a separate footer', async () => {
+it('keeps daily actions and admin access in the drawer and groups available settings in the dialog', async () => {
   api.getAuthStatus.mockResolvedValueOnce({
     authenticated: true, idle_timeout_seconds: 0,
     features: { admin: true, ai: false, snapshots: true, passkeys: true },
@@ -934,12 +941,41 @@ it('keeps all server menu actions in the scroll area and logout in a separate fo
   const wrapper = await mountTransactionApp([])
   await wrapper.get('.hamburger-menu').trigger('click')
   expect(wrapper.get('.side-menu-items').findAll('button').map(button => button.text())).toEqual([
-    'CSVバックアップ', 'CSVインポート', '重複を確認', '資金項目の表示順', 'クレジットカード設定', '銀行口座設定',
-    '残高推移グラフ表示', 'タグ別分析', 'タグ管理', 'スナップショット管理',
-    '認証情報の管理', 'パスキー設定', 'サーバーユーザー管理', 'オープンソースライセンス'
+    '重複を確認', '残高推移グラフ表示', 'タグ別分析', 'ユーザー設定', 'サーバーユーザー管理'
   ])
   expect(wrapper.get('.side-menu > .logout-btn').text()).toBe('ログアウト')
   expect(wrapper.find('.side-menu-items .logout-btn').exists()).toBe(false)
+  const settings = await openUserSettings(wrapper)
+  expect(wrapper.find('#side-menu').exists()).toBe(false)
+  expect(settings.findAll('.user-settings-section').map(section => [
+    section.get('h3').text(), section.findAll('button').map(button => button.text())
+  ])).toEqual([
+    ['家計簿', ['資金項目の表示順', 'クレジットカード設定', '銀行口座設定', 'タグ管理']],
+    ['ログインと保護', ['認証情報の管理', 'パスキー設定']],
+    ['データ管理', ['CSVバックアップ', 'CSVインポート', 'スナップショット管理']]
+  ])
+  await settings.trigger('keydown', { key: 'Escape' })
+  expect(wrapper.find('.user-settings-card').exists()).toBe(false)
+  expect(wrapper.find('.transaction-table').exists()).toBe(true)
+  wrapper.unmount()
+})
+
+it('closes user settings before showing the existing CSV confirmation and exports only on acceptance', async () => {
+  const wrapper = await mountTransactionApp()
+  const confirm = vi.spyOn(window, 'confirm').mockImplementation(() => {
+    expect(wrapper.find('.user-settings-card').exists()).toBe(false)
+    return confirm.mock.calls.length === 2
+  })
+  api.backupToCSVFile.mockResolvedValueOnce('backup.csv')
+  await clickButton(await openUserSettings(wrapper), 'CSVバックアップ')
+  await flushPromises()
+  expect(api.backupToCSVFile).not.toHaveBeenCalled()
+  await clickButton(await openUserSettings(wrapper), 'CSVバックアップ')
+  await flushPromises()
+  expect(confirm).toHaveBeenCalledTimes(2)
+  expect(api.backupToCSVFile).toHaveBeenCalledOnce()
+  expect(wrapper.find('.user-settings-card').exists()).toBe(false)
+  wrapper.unmount()
 })
 
 it('reviews each duplicate independently and excludes only the two explicitly saved cards', async () => {

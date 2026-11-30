@@ -126,7 +126,8 @@ test('server round trip: bootstrap admin, persist a transaction, CSV v3 export a
   await expect(transactionRow).toHaveCount(1)
 
   await page.locator('.hamburger-menu').click()
-  await page.locator('#side-menu').getByRole('button', { name: 'クレジットカード設定', exact: true }).click()
+  await page.locator('#side-menu').getByRole('button', { name: 'ユーザー設定', exact: true }).click()
+  await page.getByRole('dialog', { name: 'ユーザー設定' }).getByRole('button', { name: 'クレジットカード設定', exact: true }).click()
   const settings = page.locator('.cc-settings-modal')
   await expect(settings).toBeVisible()
   await settings.locator('.select-button').click()
@@ -140,14 +141,15 @@ test('server round trip: bootstrap admin, persist a transaction, CSV v3 export a
   await settings.locator('.delete-btn').click()
   await expect(settings).toBeHidden()
 
-  // 5. Export CSV v3 through the side menu and verify the official header and
+  // 5. Export CSV v3 through user settings and verify the official header and
   //    the manifest row.
   const downloadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'omni-e2e-download-'))
   let csvPath = null
   try {
     await page.locator('.hamburger-menu').click()
+    await page.locator('#side-menu').getByRole('button', { name: 'ユーザー設定', exact: true }).click()
     const exportPromise = page.waitForEvent('download')
-    await page.locator('#side-menu').getByRole('button', { name: 'CSVバックアップ' }).click()
+    await page.getByRole('dialog', { name: 'ユーザー設定' }).getByRole('button', { name: 'CSVバックアップ' }).click()
     const download = await exportPromise
     csvPath = path.join(downloadDir, download.suggestedFilename())
     await download.saveAs(csvPath)
@@ -172,7 +174,8 @@ test('server round trip: bootstrap admin, persist a transaction, CSV v3 export a
 
     // 6. Re-import the same CSV in replace mode through the UI.
     await page.locator('.hamburger-menu').click()
-    await page.locator('#side-menu').getByRole('button', { name: 'CSVインポート' }).click()
+    await page.locator('#side-menu').getByRole('button', { name: 'ユーザー設定', exact: true }).click()
+    await page.getByRole('dialog', { name: 'ユーザー設定' }).getByRole('button', { name: 'CSVインポート' }).click()
     const importModal = page.locator('.csv-import-modal')
     await expect(importModal).toBeVisible()
     await importModal.locator('input[type="file"]').setInputFiles(csvPath)

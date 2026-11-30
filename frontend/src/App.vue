@@ -90,23 +90,11 @@
     <div v-if="showMenu" class="side-menu-overlay" @click.self="toggleMenu">
       <nav id="side-menu" class="side-menu" aria-label="アプリケーションメニュー">
         <div class="side-menu-items">
-          <button class="menu-btn" @click="backupToCSV">CSVバックアップ</button>
-          <button class="menu-btn" @click="showImportCSVModalMethod">CSVインポート</button>
           <button class="menu-btn" @click="openDuplicateReview">重複を確認</button>
-          <button class="menu-btn menu-group-start" @click="openFundItemOrderSettings">資金項目の表示順</button>
-          <button class="menu-btn" @click="openCreditCardSettings">クレジットカード設定</button>
-          <button v-if="serverFeatures.ai" class="menu-btn" @click="openAIAPIConsole">AI API操作</button>
-          <button v-if="serverFeatures.mcp_drafts" class="menu-btn" @click="openMcp('connections')">MCP 接続管理</button>
-          <button class="menu-btn" @click="openBankAccountSettings">銀行口座設定</button>
-          <button class="menu-btn menu-group-start" @click="showGraphModal">残高推移グラフ表示</button>
+          <button class="menu-btn" @click="showGraphModal">残高推移グラフ表示</button>
           <button class="menu-btn" @click="openTagChart">タグ別分析</button>
-          <button class="menu-btn" @click="openTagManager">タグ管理</button>
-          <button v-if="serverFeatures.snapshots" class="menu-btn menu-group-start" @click="openSnapshotManager">スナップショット管理</button>
-          <button v-if="isWailsMode" class="menu-btn menu-group-start" @click="openDesktopIdleSettings">自動ロック設定</button>
-          <button class="menu-btn menu-group-start" @click="openCredentialSettings">認証情報の管理</button>
-          <button v-if="!isWailsMode && serverFeatures.passkeys" class="menu-btn menu-group-start" @click="openPasskeySettings">パスキー設定</button>
+          <button class="menu-btn menu-group-start" @click="openUserSettings">ユーザー設定</button>
           <button v-if="serverFeatures.admin" class="menu-btn menu-group-start" @click="openServerAccountAdmin">サーバーユーザー管理</button>
-          <LicenseEntry menu />
         </div>
         <button v-if="isWailsMode" class="menu-btn logout-btn" @click="lockDesktopVaultNow">保管庫をロック</button>
         <button v-if="!isWailsMode" class="menu-btn logout-btn" @click="logout">ログアウト</button>
@@ -202,6 +190,10 @@
       @close="closeDuplicateReview"
       @changed="refreshAfterDuplicateReview"
     />
+
+    <UserSettingsModal v-if="showUserSettings" :sections="userSettingsSections" @close="closeUserSettings"
+      @select="runUserSetting" @licenses="openSettingsLicenses" />
+    <LicenseDialog v-if="showSettingsLicenses" @close="closeSettingsLicenses" />
 
     <TransactionDetailsModal
       v-if="viewingTransaction && !showAddTransactionModal"
@@ -445,7 +437,6 @@ import { useAppStore } from './store/index'
 import TransactionModal from './components/TransactionModal.vue'
 import PanelCloseButton from './components/PanelCloseButton.vue'
 import DesktopVaultGate from './components/DesktopVaultGate.vue'
-import LicenseEntry from './components/LicenseEntry.vue'
 import { csvExportWarning } from './utils/csvSafety'
 import { isDesktopVaultUnlocked } from './utils/desktopVaultSafety'
 import {
@@ -466,6 +457,8 @@ import { listMcpDrafts } from './utils/mcpApi'
 const CSVImportModal = defineAsyncComponent(() => import('./components/CSVImportModal.vue'))
 const TransactionDetailsModal = defineAsyncComponent(() => import('./components/TransactionDetailsModal.vue'))
 const DuplicateReview = defineAsyncComponent(() => import('./components/DuplicateReview.vue'))
+const UserSettingsModal = defineAsyncComponent(() => import('./components/UserSettingsModal.vue'))
+const LicenseDialog = defineAsyncComponent(() => import('./components/LicenseDialog.vue'))
 const CreditCardSettingsModal = defineAsyncComponent(() => import('./components/CreditCardSettingsModal.vue'))
 const BalanceChart = defineAsyncComponent(() => import('./components/BalanceChart.vue'))
 const SnapshotManager = defineAsyncComponent(() => import('./components/SnapshotManager.vue'))
@@ -506,6 +499,8 @@ const store = useAppStore()
 
 // UI状態
 const showMenu = ref(false)
+const showUserSettings = ref(false)
+const showSettingsLicenses = ref(false)
 const showDuplicateReview = ref(false)
 const showAccountDropdown = ref(false)
 const showAddTransactionModal = ref(false)
@@ -537,6 +532,29 @@ let reauthRequest = null
 let reauthListenerRegistered = false
 const idleTimeoutSeconds = ref(0)
 const serverFeatures = ref({ admin: false, ai: false, snapshots: isWailsMode, passkeys: false, mcp_drafts: false })
+const userSettingsSections = computed(() => [
+  { title: '家計簿', items: [
+    { label: '資金項目の表示順', run: openFundItemOrderSettings },
+    { label: 'クレジットカード設定', run: openCreditCardSettings },
+    { label: '銀行口座設定', run: openBankAccountSettings },
+    { label: 'タグ管理', run: openTagManager }
+  ] },
+  { title: 'ログインと保護', items: [
+    { label: '認証情報の管理', run: openCredentialSettings },
+    { label: 'パスキー設定', run: openPasskeySettings, available: !isWailsMode && serverFeatures.value.passkeys },
+    { label: '自動ロック設定', run: openDesktopIdleSettings, available: isWailsMode }
+  ] },
+  { title: '外部連携', items: [
+    { label: 'MCP 接続管理', run: () => openMcp('connections'), available: serverFeatures.value.mcp_drafts },
+    { label: 'AI API操作', run: openAIAPIConsole, available: serverFeatures.value.ai }
+  ] },
+  { title: 'データ管理', items: [
+    { label: 'CSVバックアップ', run: backupToCSV },
+    { label: 'CSVインポート', run: showImportCSVModalMethod },
+    { label: 'スナップショット管理', run: openSnapshotManager, available: serverFeatures.value.snapshots }
+  ] }
+].map(({ title, items }) => ({ title, items: items.filter(({ available = true }) => available) }))
+  .filter(({ items }) => items.length))
 const mcpPanel = ref('')
 const mcpOwner = ref('')
 const consentChallenge = ref('')
@@ -710,6 +728,37 @@ function isCreditCardItem(account) {
 // メニュー操作
 function toggleMenu() {
   showMenu.value = !showMenu.value
+}
+
+function openUserSettings() {
+  showMenu.value = false
+  showUserSettings.value = true
+}
+
+function focusMenuButton() {
+  nextTick(() => document.querySelector('#app .hamburger-menu')?.focus())
+}
+
+function closeUserSettings() {
+  showUserSettings.value = false
+  focusMenuButton()
+}
+
+async function runUserSetting(action) {
+  if (!showUserSettings.value) return
+  showUserSettings.value = false
+  const generation = financialUIGeneration
+  await nextTick()
+  if (componentMounted && generation === financialUIGeneration) await action()
+}
+
+function openSettingsLicenses() {
+  return runUserSetting(() => { showSettingsLicenses.value = true })
+}
+
+function closeSettingsLicenses() {
+  showSettingsLicenses.value = false
+  focusMenuButton()
 }
 
 function openDuplicateReview() {
@@ -1307,6 +1356,8 @@ function clearSensitiveStateForIdle(preserveCredentialSettings = false) {
   store.resetState()
   clearFundItemOrder()
   showMenu.value = false
+  showUserSettings.value = false
+  showSettingsLicenses.value = false
   showDuplicateReview.value = false
   showAccountDropdown.value = false
   showAddTransactionModal.value = false
