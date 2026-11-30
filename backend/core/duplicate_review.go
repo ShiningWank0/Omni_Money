@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -35,13 +34,8 @@ func (s *Service) DuplicateReviewGroups(ctx context.Context, includeDrafts bool)
 	}
 	for i := range transactions {
 		row := &transactions[i]
-		tags := make([]int64, 0, len(row.Tags))
-		for _, tag := range row.Tags {
-			tags = append(tags, tag.ID)
-		}
-		slices.Sort(tags)
 		date, clock, _ := strings.Cut(row.Date, " ")
-		key := duplicateContentKey(row.Account, date, clock, row.Item, row.Type, row.AmountExact, row.Memo, tags)
+		key := duplicateContentKey(row.Account, date, clock, row.Item, row.Type, row.AmountExact, row.Memo)
 		add(key, models.DuplicateReviewCandidate{Key: duplicateToken(key, "transaction", strconv.FormatInt(row.ID, 10)), Transaction: row})
 	}
 	if includeDrafts {
@@ -52,7 +46,7 @@ func (s *Service) DuplicateReviewGroups(ctx context.Context, includeDrafts bool)
 		for i := range drafts {
 			row := &drafts[i]
 			t := row.Transaction
-			key := duplicateContentKey(t.Account, t.Date, t.Time, t.Item, t.Type, strconv.FormatInt(t.Amount, 10), t.Memo, []int64{})
+			key := duplicateContentKey(t.Account, t.Date, t.Time, t.Item, t.Type, strconv.FormatInt(t.Amount, 10), t.Memo)
 			add(key, models.DuplicateReviewCandidate{Key: duplicateToken(key, "draft", row.ID), Draft: row})
 		}
 	}
@@ -82,14 +76,14 @@ func (s *Service) DuplicateReviewGroups(ctx context.Context, includeDrafts bool)
 	return result, nil
 }
 
-func duplicateContentKey(account, date, clock, item, kind, amount, memo string, tags []int64) string {
+func duplicateContentKey(account, date, clock, item, kind, amount, memo string) string {
 	if clock == "" {
 		clock = "00:00:00"
 	} else if len(clock) == len("15:04") {
 		clock += ":00"
 	}
-	// Strings and integer slices have no JSON marshaling failure modes.
-	raw, _ := json.Marshal([]any{account, date, clock, item, kind, amount, memo, tags})
+	// Strings have no JSON marshaling failure modes.
+	raw, _ := json.Marshal([]string{account, date, clock, item, kind, amount, memo})
 	return duplicateToken(string(raw))
 }
 

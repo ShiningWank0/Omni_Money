@@ -102,8 +102,7 @@ async function load() {
 function content(transaction) {
   return JSON.stringify([
     transaction.account, transaction.date, transaction.item, transaction.type,
-    String(transaction.amount_exact ?? transaction.amount), transaction.memo ?? '',
-    (transaction.tags ?? []).map(tag => tag.id).sort((a, b) => a - b)
+    String(transaction.amount_exact ?? transaction.amount), transaction.memo ?? ''
   ])
 }
 

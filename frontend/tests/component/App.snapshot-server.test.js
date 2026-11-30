@@ -951,7 +951,11 @@ it('reviews each duplicate independently and excludes only the two explicitly sa
     { key: b, transaction: { ...existingTransaction, id: 8 } },
     { key: 'c'.repeat(64), draft }
   ] }]
-  api.getDuplicateReviewGroups.mockResolvedValue(groups)
+  const afterTagEdit = [{ ...groups[0], candidates: [
+    { key: a, transaction: { ...existingTransaction, tags: [{ id: 5, name: 'food' }] } },
+    ...groups[0].candidates.slice(1)
+  ] }]
+  api.getDuplicateReviewGroups.mockResolvedValueOnce(groups).mockResolvedValue(afterTagEdit)
   api.saveDuplicateReviewExemptions.mockResolvedValue()
   api.getTransactionImages.mockResolvedValueOnce([{ id: 9, filename: 'receipt.png', data_url: 'data:image/png;base64,iVBORw0KGgo=' }])
   mcp.getMcpDraft.mockResolvedValue(draft)

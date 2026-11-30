@@ -30,13 +30,19 @@ func TestDuplicateReviewKeepsOnlySelectedPairs(t *testing.T) {
 	first := add(request)
 	withImage := request
 	withImage.Images = []models.TransactionImageRequest{imageRequest("receipt.png", "image/png", encodePNG(t))}
-	second := add(withImage)
+	tag, err := service.CreateTag("groceries", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tagged := withImage
+	tagged.Tags = []int64{tag.ID}
+	second := add(tagged)
 	different := request
 	different.Time = "10:42:30"
 	add(different)
 	groups := scan(false)
 	if len(groups) != 1 || len(groups[0].Candidates) != 2 {
-		t.Fatalf("match must ignore images and compare the exact time: %+v", groups)
+		t.Fatalf("match must ignore images and tags and compare the exact time: %+v", groups)
 	}
 	rows := groups[0].Candidates
 	pair := duplicatePairKey(rows[0].Key, rows[1].Key)
@@ -45,6 +51,13 @@ func TestDuplicateReviewKeepsOnlySelectedPairs(t *testing.T) {
 	}
 	if got := scan(false); len(got) != 0 {
 		t.Fatalf("confirmed pair was detected again: %+v", got)
+	}
+	request.Tags = []int64{tag.ID}
+	if _, err := service.UpdateTransaction(first.ID, request); err != nil {
+		t.Fatal(err)
+	}
+	if got := scan(false); len(got) != 0 {
+		t.Fatalf("editing only tags invalidated the pair exemption: %+v", got)
 	}
 	if err := service.SubmitMCPDraft(ctx, "duplicate-review-connection", saveTestID, withImage); err != nil {
 		t.Fatal(err)
