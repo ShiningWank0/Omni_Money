@@ -62,7 +62,7 @@
       "sqlite_omit_load_extension",
       "server"
     ],
-    "entry": "./server.go"
+    "entry": "./cmd/omni-money-server"
   },
   {
     "id": "server-linux-arm64",
@@ -74,6 +74,6 @@
       "sqlite_omit_load_extension",
       "server"
     ],
-    "entry": "./server.go"
+    "entry": "./cmd/omni-money-server"
   }
 ]

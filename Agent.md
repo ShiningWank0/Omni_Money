@@ -16,7 +16,7 @@
 
 server の金融 API は authenticated principal に束縛された vault lease のみを受け取り、Desktop/global DBへfallbackしない。`/api/v1/ai/*` と `/api/ai-console/*` はproductionで404、feature statusのAIはfalseである。
 
-現行の責務は `backend/api`（router/CSV/snapshot/save receipt）、`backend/control`（identity/role/envelope metadata）、`backend/core`（vault-bound service）、`backend/database`（ledger/CSV/snapshot/save worker）、`backend/desktopaccount`（local lifecycle）、`backend/keyenvelope`（Argon2id/AES-GCM）、`backend/serverauth`、`backend/securedb`、`backend/vault`（lease/drain）に分かれる。`frontend/src` はUIとDesktop idle-lock、`scripts` は固定SQLCipherとsafe-update、`compose*.yaml` と `Dockerfile` はserver配備を担当する。
+現行の責務は `backend/api`（router/CSV/snapshot/save receipt）、`backend/control`（identity/role/envelope metadata）、`backend/core`（vault-bound service）、`backend/database`（ledger/CSV/snapshot/save worker）、`backend/desktopaccount`（local lifecycle）、`backend/keyenvelope`（Argon2id/AES-GCM）、`backend/serverauth`、`backend/securedb`、`backend/vault`（lease/drain）に分かれる。`frontend/src` はUIとDesktop idle-lock、`scripts` は固定SQLCipherとsafe-update、`compose.yaml`、`deploy/compose/` と `Dockerfile` はserver配備を担当する。
 
 `core.Service` は各Desktop/server vault instanceの `StartAutoSnapshot` に束縛され、財務mutation成功後に非同期snapshotを作成する。これはwall-clock schedulerではなく、時刻・retention policy・失敗通知を利用者が設定する製品機能はない。
 
@@ -76,8 +76,11 @@ Go/Vueで構成された ledger を、利用者端末の Desktop と Docker/head
 ├── Dockerfile             # サーバーモード用のコンテナ定義
 ├── VERSION                # アプリバージョン（セマンティックバージョニング、CI/CDトリガー）
 ├── main.go                # Wailsアプリ用の起動地点
-├── server.go              # サーバーモード（Docker）用の起動地点
-├── wails.json             # Wails設定ファイル
+├── internal/desktop/      # Wailsアプリの実装とOS別の起動・保管庫処理
+├── cmd/omni-money-server/ # サーバーモード（Docker）用の起動地点
+├── deploy/compose/        # 初回設定とローカル検証用の追加構成
+├── tests/contracts/       # 配布・ビルド・セキュリティの契約テスト
+├── Taskfile.yml           # Wails開発タスク
 └── Agent.md               # 現行仕様
 
 ```
@@ -121,7 +124,7 @@ Desktopとserverは手動create/list/restoreを提供し、`core.Service` が公
 
 ### 6.4. MCPによる下書き提出（multi-user serverの任意機能）
 
-専用HTTPS originは本人が許可したセッションに束縛された `drafts:submit` だけを提供する。ユーザー/保管庫の選択引数はない。AIは既存台帳・下書きを読めず、本人だけが通常の認証・CSRF保護下で下書きを確定/破棄できる。画像の信頼境界・接続期限・設定は [MCPガイド](docs/mcp-drafts.md) を参照する。
+専用HTTPS originは本人が許可したセッションに束縛された `drafts:submit` だけを提供する。ユーザー/保管庫の選択引数はない。AIは既存台帳・下書きを読めず、本人だけが通常の認証・CSRF保護下で下書きを確定/破棄できる。画像の信頼境界・接続期限・設定は [MCPガイド](docs/guide/mcp-drafts.md) を参照する。
 
 旧AI listener/console (`/api/v1/ai/*`・`/api/ai-console/*`) は引き続き404。旧AI資格情報や直接台帳へ書くAPIをMCPから使用しない。
 
@@ -151,7 +154,7 @@ Desktopとserverは手動create/list/restoreを提供し、`core.Service` が公
 
 ### 6.7. セキュリティ・認証基盤（サーバーモード外部公開対応）
 
-HTTP middleware（session、CSRF、proxy、security headers、CORS、rate limit）は server mode にだけ適用する。ただし Desktop も HTTP middlewareを使わない local vault auth として password、recovery、idle-lock を持つ。外部公開時の詳細な実装契約は現行 source と [server model](docs/server-multi-vault.md) に従い、未実装の旧設計を追加しない。
+HTTP middleware（session、CSRF、proxy、security headers、CORS、rate limit）は server mode にだけ適用する。ただし Desktop も HTTP middlewareを使わない local vault auth として password、recovery、idle-lock を持つ。外部公開時の詳細な実装契約は現行 source と [server model](docs/development/server-multi-vault.md) に従い、未実装の旧設計を追加しない。
 
 #### 6.7.1. ユーザー認証とセッション管理（現行 server は multi-user）
 
@@ -178,7 +181,7 @@ security headers と CORS は `backend/middleware/security.go` と server router
 
 #### 6.7.5. サーバーモード起動時の環境変数一覧（詳細はsource of truthへリンク）
 
-server環境変数の完全な source of truth は [`.env.example`](.env.example) と [利用ガイド](docs/how-to-use.md) である。主要な必須値は `CONTROL_DB_PATH`、`CONTROL_DB_ENCRYPTION_KEY_FILE`、`VAULT_ROOT`、`DATA_AT_REST_MODE`、`DATA_AT_REST_ATTESTATION_FILE`、`ALLOWED_HOSTS` とする。control key はattested data root外、vault rootはattested data root内の専用領域に置く。
+server環境変数の完全な source of truth は [`.env.example`](.env.example) と [サーバー導入手順](docs/operations/server-setup.md) である。主要な必須値は `CONTROL_DB_PATH`、`CONTROL_DB_ENCRYPTION_KEY_FILE`、`VAULT_ROOT`、`DATA_AT_REST_MODE`、`DATA_AT_REST_ATTESTATION_FILE`、`ALLOWED_HOSTS` とする。control key はattested data root外、vault rootはattested data root内の専用領域に置く。
 
 旧 `DB_PATH`、`DB_ENCRYPTION_KEY_FILE`、`AUTH_PASSWORD_HASH`、`AUTH_REQUIRE_TOTP`、`AUTH_TOTP_SECRET_FILE` および `AI_API_TOKEN`、`AI_CREDENTIALS_FILE`、`AI_CONSOLE_TOKEN_FILE`、`AI_AUDIT_HMAC_KEYRING_FILE`、`AI_HOST_IP`、`AI_PORT`、`AI_ALLOW_REMOTE`、`AI_TLS_CERT_FILE`、`AI_TLS_KEY_FILE`、`AI_TLS_CLIENT_CA_FILE`、`AI_TLS_CA_FILE`、`AI_TLS_CLIENT_CERT_FILE`、`AI_TLS_CLIENT_KEY_FILE`は設定時に production 起動を拒否する。文書で旧名を紹介するときは廃止設定であることを明記する。
 
@@ -193,7 +196,7 @@ ledger schema versionは7。MCPの下書きと再送防止記録は `backend/dat
 
 ログアウトが待つのは送信・受付確認とsession失効までで、取引反映・画像処理・自動snapshotは待たない。処理中・失敗入力は本人だけが参照し、失敗入力と画像は本人による通知削除まで暗号化して保持する。ID/hashの再送防止記録は残す。再起動後のpendingは次回Vault unlockで再開する。通常HTTP bodyの上限は10 MiB、UIの画像原データは合計7 MiBまで。queue内部は1入力32 MiB、保持入力32件/合計128 MiBの上限を持つが、HTTP上限を緩和しない。
 
-CSV v3はこの受付queueと再送防止記録を含まない。現行schema 7のsnapshotとwhole-data-root archiveはDB内の記録も保全する。過去のsnapshotへのrestoreは後の受付記録も巻き戻す。ブラウザの未確認入力はメモリのみで、永続offline outboxは提供しない。詳細は [API契約](docs/api-errors.md) と [server安全モデル](docs/server-multi-vault.md) を参照する。
+CSV v3はこの受付queueと再送防止記録を含まない。現行schema 7のsnapshotとwhole-data-root archiveはDB内の記録も保全する。過去のsnapshotへのrestoreは後の受付記録も巻き戻す。ブラウザの未確認入力はメモリのみで、永続offline outboxは提供しない。詳細は [API契約](docs/development/api-errors.md) と [server安全モデル](docs/development/server-multi-vault.md) を参照する。
 
 ### 主要なledgerデータ
 
@@ -275,7 +278,7 @@ CSV v3はこの受付queueと再送防止記録を含まない。現行schema 7�
 
 * **Go側**: `main.go` にパッケージ変数 `var version = "dev"` を定義する。CI/CDでのビルド時に `-ldflags` でこの変数を上書きする。ローカル開発時は `"dev"` のまま動作する。
 * **フロントエンド側**: ビルド時に `VITE_APP_VERSION` を渡し、Vue.jsから `import.meta.env.VITE_APP_VERSION` で表示する。
-* **server / Docker**: `server.go` にも `var version = "dev"` があり、Dockerfileは `ARG VERSION=dev` をfrontendの `VITE_APP_VERSION`、Goの `-ldflags`、runtimeの `VERSION` へ渡す。配布workflowがルートの `VERSION` から同じ値を供給する。
+* **server / Docker**: `cmd/omni-money-server/` にも `var version = "dev"` があり、Dockerfileは `ARG VERSION=dev` をfrontendの `VITE_APP_VERSION`、Goの `-ldflags`、runtimeの `VERSION` へ渡す。配布workflowがルートの `VERSION` から同じ値を供給する。
 
 
 ## 9. 開発環境と検証範囲

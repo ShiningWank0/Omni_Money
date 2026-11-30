@@ -78,8 +78,8 @@ RUN go mod download
 
 # サーバーバイナリに必要なGoソースだけをコピーする。
 # UIだけの変更でバックエンドビルドキャッシュが無効になることを避ける。
-COPY server.go ./
 COPY backend/ ./backend/
+COPY cmd/omni-money-server/ ./cmd/omni-money-server/
 COPY cmd/draft-image-worker/ ./cmd/draft-image-worker/
 COPY cmd/verify-public-assets/ ./cmd/verify-public-assets/
 COPY cmd/verify-licenses/ ./cmd/verify-licenses/
@@ -87,7 +87,7 @@ RUN CGO_ENABLED=0 go build -trimpath -o /verify-public-assets ./cmd/verify-publi
 RUN CGO_ENABLED=0 go build -trimpath -o /verify-licenses ./cmd/verify-licenses
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /draft-image-worker ./cmd/draft-image-worker
 
-# サーバーモードでビルド（-tags server で server.go を使用）
+# サーバーモードでビルド（-tags server）
 RUN CGO_ENABLED=1 \
     CGO_CFLAGS="-I/usr/local/include" \
     CGO_LDFLAGS="-L/usr/local/lib" \
@@ -95,7 +95,7 @@ RUN CGO_ENABLED=1 \
     -tags "server libsqlite3 sqlite_omit_load_extension" \
     -ldflags "-X main.version=${VERSION} -s -w" \
     -o /omni_money_server \
-    ./server.go && \
+    ./cmd/omni-money-server && \
     LD_LIBRARY_PATH=/usr/local/lib /omni_money_server 2>&1 | grep -q "CONTROL_DB_PATH is required"
 
 # ===== Stage 3: 軽量ランタイム =====

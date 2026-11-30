@@ -146,8 +146,8 @@ jobs:
           if [ -n "$SYNC_CLIENT_ID" ] && [ -n "$SYNC_PRIVATE_KEY" ]; then
             echo 'configured=true' >> "$GITHUB_OUTPUT"
           else
-            echo '::warning::OSS sync reuses the Node sync GitHub App; follow docs/dependency-updates.md'
-            echo 'Node同期用GitHub Appの設定が必要です。既存のOSS必須検査は維持します。docs/dependency-updates.mdを参照してください。' >> "$GITHUB_STEP_SUMMARY"
+            echo '::warning::OSS sync reuses the Node sync GitHub App; follow docs/development/dependency-updates.md'
+            echo 'Node同期用GitHub Appの設定が必要です。既存のOSS必須検査は維持します。docs/development/dependency-updates.mdを参照してください。' >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Create repository-scoped short-lived write token
         id: app
