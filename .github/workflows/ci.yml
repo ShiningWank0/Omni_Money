@@ -906,7 +906,7 @@ jobs:
         continue-on-error: ${{ env.CI_MONITORING == 'true' }}
         env:
           CGO_ENABLED: "0"
-        run: go test -count=1 -run '^TestPrepareDesktopSQLCipherSelfTestStorageIsPrivateBeforeOpen$' ./desktop_sqlcipher_storage.go ./desktop_sqlcipher_selftest_test.go
+        run: go test -count=1 -run '^TestPrepareDesktopSQLCipherSelfTestStorageIsPrivateBeforeOpen$' ./internal/desktop/desktop_sqlcipher_storage.go ./internal/desktop/desktop_sqlcipher_selftest_test.go
       - name: Setup Node for monitoring evidence
         if: ${{ always() && env.CI_MONITORING == 'true' }}
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
