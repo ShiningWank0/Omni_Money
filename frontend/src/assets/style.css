@@ -2096,18 +2096,6 @@ body {
     overflow-wrap: anywhere;
 }
 
-.transaction-draft-label {
-    display: inline-block;
-    margin-inline-end: 0.45em;
-    padding-inline: 0.35em;
-    white-space: nowrap;
-    color: var(--omni-primary-dark);
-    border: 1px solid var(--omni-border-strong);
-    border-radius: 0.35rem;
-    font-size: 0.8em;
-    font-weight: 650;
-}
-
 .draft-list-tools {
     display: flex;
     flex-wrap: wrap;

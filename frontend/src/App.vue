@@ -178,7 +178,6 @@
                 </td>
                 <td v-if="showFundItemColumn" class="fund-item-cell"><bdi>{{ transaction.fundItem || transaction.account }}</bdi></td>
                 <td class="item-cell">
-                  <span v-if="transaction.draftId" class="transaction-draft-label">仮データ</span>
                   <bdi>{{ transaction.item }}</bdi>
                 </td>
                 <td class="numeric-cell" :class="getAmountCellClass(transaction.type)">{{ formatAmount(transaction.amount, transaction.type, transaction.amount_exact) }}</td>

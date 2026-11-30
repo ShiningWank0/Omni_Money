@@ -246,6 +246,8 @@ it('marks pending drafts separately from ledger rows, filters them independently
   const rows = () => wrapper.findAll('.transaction-table tbody tr')
   expect(rows()).toHaveLength(2)
   expect(rows()[0].classes()).toContain('transaction-draft-row')
+  expect(rows()[0].get('.item-cell').text()).toBe(transaction.item)
+  expect(rows()[0].attributes('aria-label')).toContain('仮データ')
   expect(rows()[0].text()).toContain(transaction.item)
   expect(rows()[0].find('[data-draft-format]').exists()).toBe(false)
   expect(rows()[0].get('[aria-label="残高に未反映"]').text()).toBe('—')
