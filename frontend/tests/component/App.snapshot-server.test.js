@@ -149,6 +149,26 @@ it.each([false, true])('shows the draft fund filter only when MCP is enabled (%s
   wrapper.unmount()
 })
 
+it('keeps a real account named 仮データ selectable under its own label when MCP is disabled', async () => {
+  api.getAuthStatus.mockResolvedValueOnce({ ...mcpStatus, features: { mcp_drafts: false } })
+  api.getAccounts.mockResolvedValue(['現金', '仮データ'])
+  api.getTransactions.mockResolvedValue([])
+  api.getFundItemFilterOrder.mockResolvedValue(['drafts', 'account:仮データ', 'account:現金'])
+  const wrapper = mount(App, { global: { plugins: [createPinia()] } })
+  await flushPromises()
+  await wrapper.get('.project-selector-button').trigger('click')
+  await flushPromises()
+
+  const labels = wrapper.get('.fund-item-list').findAll('label')
+  expect(labels.map(label => label.text())).toEqual(['仮データ（資金項目）', '現金'])
+  await labels[1].get('input').setValue(false)
+  await flushPromises()
+  expect(wrapper.get('.project-selector-button').text()).toContain('仮データ（資金項目）')
+  expect(api.getTransactions).toHaveBeenLastCalledWith('仮データ', '')
+  expect(mcp.listMcpDrafts).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
+
 it('takes a signed-out owner through login without carrying caller-supplied destinations', async () => {
   window.history.replaceState({}, '', '/?next=https://attacker.example&mcp_authorize=testChallenge')
   api.getAuthStatus.mockResolvedValueOnce({ authenticated: false, features: { mcp_drafts: true } })

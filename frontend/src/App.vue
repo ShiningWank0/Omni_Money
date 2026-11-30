@@ -527,8 +527,9 @@ const mcpPanel = ref('')
 const mcpOwner = ref('')
 const consentChallenge = ref('')
 const reviewingMcpDraftId = ref('')
-const includeMcpDrafts = ref(true)
+const includeMcpDrafts = ref(false)
 const draftFilterId = 'drafts'
+const draftFilterLabel = '仮データ'
 const fundItemOrder = ref(null)
 const editedFundItemOrder = ref(null)
 const showFundItemOrderSettings = ref(false)
@@ -594,14 +595,17 @@ function showToast(message, type = 'success', duration = 3000) {
 }
 
 const showMcpDrafts = computed(() => serverFeatures.value.mcp_drafts && includeMcpDrafts.value)
+function fundAccountFilterLabel(account) {
+  return account === draftFilterLabel ? `${account}（資金項目）` : account
+}
+
 const defaultFundFilters = computed(() => {
-  const draftEnabled = serverFeatures.value.mcp_drafts
   const accounts = store.actualFundItems.map(account => ({
     id: 'account:' + account,
     account,
-    label: draftEnabled && account === '仮データ' ? '仮データ（資金項目）' : account
+    label: fundAccountFilterLabel(account)
   }))
-  return draftEnabled ? [{ id: draftFilterId, label: '仮データ' }, ...accounts] : accounts
+  return serverFeatures.value.mcp_drafts ? [{ id: draftFilterId, label: draftFilterLabel }, ...accounts] : accounts
 })
 function orderedFundFilters(order) {
   const positions = new Map((order ?? []).map((id, index) => [id, index]))
@@ -613,13 +617,12 @@ const editableFundFilters = computed(() => editedFundItemOrder.value ? orderedFu
 const allFundFiltersSelected = computed(() => store.selectedFundItems.length === store.actualFundItems.length &&
   (!serverFeatures.value.mcp_drafts || includeMcpDrafts.value))
 const selectedFundFilterDisplay = computed(() => {
-  if (!serverFeatures.value.mcp_drafts) return store.selectedFundItemDisplay
-  const count = store.selectedFundItems.length
-  if (includeMcpDrafts.value && count === 0) return '仮データ'
+  const count = store.selectedFundItems.length + Number(showMcpDrafts.value)
+  if (count === 0) return store.selectedFundItemDisplay
+  if (count === 1 && showMcpDrafts.value) return draftFilterLabel
   if (allFundFiltersSelected.value) return 'すべて'
-  if (includeMcpDrafts.value) return `${count + 1}件選択中`
-  if (count === 1) return store.selectedFundItems[0]
-  return count ? `${count}件選択中` : store.selectedFundItemDisplay
+  if (count === 1) return fundAccountFilterLabel(store.selectedFundItems[0])
+  return `${count}件選択中`
 })
 const visibleDraftTransactions = computed(() => {
   if (!showMcpDrafts.value) return []
@@ -702,6 +705,7 @@ function toggleAccountDropdown() {
 
 function changeFundItemFilter(filter, checked) {
   if (filter.id === draftFilterId) {
+    if (!serverFeatures.value.mcp_drafts) return
     includeMcpDrafts.value = checked
     void refreshMcpDraftRows()
     return
@@ -788,7 +792,7 @@ function toggleDateSort() {
 function toggleAllFundFilters() {
   const selectAll = !allFundFiltersSelected.value
   store.toggleAllFundItems(selectAll)
-  includeMcpDrafts.value = selectAll
+  includeMcpDrafts.value = serverFeatures.value.mcp_drafts && selectAll
   void refreshMcpDraftRows()
   void refreshData()
 }
@@ -1284,7 +1288,7 @@ function clearSensitiveStateForIdle(preserveCredentialSettings = false) {
   showPasskeySettings.value = false
   closeMcp()
   clearMcpDraftRows()
-  includeMcpDrafts.value = true
+  includeMcpDrafts.value = false
   mcpOwner.value = ''
   serverFeatures.value.mcp_drafts = false
   if (!isWailsMode) clearMcpChallenge()
@@ -1433,14 +1437,23 @@ function lockDesktopVaultNow() {
 function applyServerAuthStatus(status) {
   if (isWailsMode || !status?.features) return
   currentServerUserId.value = typeof status?.user?.id === 'string' ? status.user.id : ''
+  const draftEnabled = status.authenticated === true && !!currentServerUserId.value && status.features.mcp_drafts === true
+  if (draftEnabled !== serverFeatures.value.mcp_drafts) {
+    includeMcpDrafts.value = draftEnabled
+    if (!draftEnabled) {
+      closeMcp()
+      clearMcpDraftRows()
+      mcpOwner.value = ''
+    }
+  }
   serverFeatures.value = {
     admin: Boolean(status.features.admin),
     ai: Boolean(status.features.ai),
     snapshots: Boolean(status.features.snapshots),
     passkeys: Boolean(status.features.passkeys),
-    mcp_drafts: status.authenticated === true && !!currentServerUserId.value && status.features.mcp_drafts === true
+    mcp_drafts: draftEnabled
   }
-  if (serverFeatures.value.mcp_drafts) {
+  if (draftEnabled) {
     const user = status.user
     const identity = user.email || currentServerUserId.value
     mcpOwner.value = user.display_name ? `${user.display_name}（${identity}）` : identity
