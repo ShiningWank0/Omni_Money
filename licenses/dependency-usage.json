@@ -2372,42 +2372,6 @@
       "evidence": "Not present in production frontend bundle module inventory"
     },
     {
-      "id": "npm:@emnapi/core",
-      "name": "@emnapi/core",
-      "version": "2.0.0-beta.2",
-      "dependencyType": "development",
-      "distribution": "excluded",
-      "targets": [],
-      "includedTargets": [],
-      "externalTargets": [],
-      "license": null,
-      "evidence": "Not present in production frontend bundle module inventory"
-    },
-    {
-      "id": "npm:@emnapi/runtime",
-      "name": "@emnapi/runtime",
-      "version": "2.0.0-beta.2",
-      "dependencyType": "development",
-      "distribution": "excluded",
-      "targets": [],
-      "includedTargets": [],
-      "externalTargets": [],
-      "license": null,
-      "evidence": "Not present in production frontend bundle module inventory"
-    },
-    {
-      "id": "npm:@emnapi/wasi-threads",
-      "name": "@emnapi/wasi-threads",
-      "version": "2.2.0",
-      "dependencyType": "development",
-      "distribution": "excluded",
-      "targets": [],
-      "includedTargets": [],
-      "externalTargets": [],
-      "license": null,
-      "evidence": "Not present in production frontend bundle module inventory"
-    },
-    {
       "id": "npm:@exodus/bytes",
       "name": "@exodus/bytes",
       "version": "1.16.0",
@@ -2470,7 +2434,7 @@
     {
       "id": "npm:@kurkle/color",
       "name": "@kurkle/color",
-      "version": "0.3.4",
+      "version": "0.6.6",
       "dependencyType": "runtime",
       "distribution": "included",
       "targets": [
@@ -2494,18 +2458,6 @@
       "evidence": "production frontend bundle module inventory"
     },
     {
-      "id": "npm:@napi-rs/wasm-runtime",
-      "name": "@napi-rs/wasm-runtime",
-      "version": "1.2.6",
-      "dependencyType": "development",
-      "distribution": "excluded",
-      "targets": [],
-      "includedTargets": [],
-      "externalTargets": [],
-      "license": null,
-      "evidence": "Not present in production frontend bundle module inventory"
-    },
-    {
       "id": "npm:@one-ini/wasm",
       "name": "@one-ini/wasm",
       "version": "0.2.1",
@@ -2520,7 +2472,7 @@
     {
       "id": "npm:@oxc-project/types",
       "name": "@oxc-project/types",
-      "version": "0.156.0",
+      "version": "0.160.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2544,7 +2496,7 @@
     {
       "id": "npm:@rolldown/binding-android-arm-eabi",
       "name": "@rolldown/binding-android-arm-eabi",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2556,7 +2508,7 @@
     {
       "id": "npm:@rolldown/binding-android-arm64",
       "name": "@rolldown/binding-android-arm64",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2568,7 +2520,7 @@
     {
       "id": "npm:@rolldown/binding-darwin-arm64",
       "name": "@rolldown/binding-darwin-arm64",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2580,7 +2532,7 @@
     {
       "id": "npm:@rolldown/binding-darwin-x64",
       "name": "@rolldown/binding-darwin-x64",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2592,7 +2544,7 @@
     {
       "id": "npm:@rolldown/binding-freebsd-x64",
       "name": "@rolldown/binding-freebsd-x64",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2604,7 +2556,7 @@
     {
       "id": "npm:@rolldown/binding-linux-arm-gnueabihf",
       "name": "@rolldown/binding-linux-arm-gnueabihf",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2616,7 +2568,7 @@
     {
       "id": "npm:@rolldown/binding-linux-arm64-gnu",
       "name": "@rolldown/binding-linux-arm64-gnu",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2628,7 +2580,7 @@
     {
       "id": "npm:@rolldown/binding-linux-arm64-musl",
       "name": "@rolldown/binding-linux-arm64-musl",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2640,7 +2592,7 @@
     {
       "id": "npm:@rolldown/binding-linux-ppc64-gnu",
       "name": "@rolldown/binding-linux-ppc64-gnu",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2652,7 +2604,7 @@
     {
       "id": "npm:@rolldown/binding-linux-s390x-gnu",
       "name": "@rolldown/binding-linux-s390x-gnu",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2664,7 +2616,7 @@
     {
       "id": "npm:@rolldown/binding-linux-x64-gnu",
       "name": "@rolldown/binding-linux-x64-gnu",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2676,7 +2628,7 @@
     {
       "id": "npm:@rolldown/binding-linux-x64-musl",
       "name": "@rolldown/binding-linux-x64-musl",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2688,7 +2640,7 @@
     {
       "id": "npm:@rolldown/binding-openharmony-arm64",
       "name": "@rolldown/binding-openharmony-arm64",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2700,7 +2652,7 @@
     {
       "id": "npm:@rolldown/binding-wasm32-wasi",
       "name": "@rolldown/binding-wasm32-wasi",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2712,7 +2664,7 @@
     {
       "id": "npm:@rolldown/binding-win32-arm64-msvc",
       "name": "@rolldown/binding-win32-arm64-msvc",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2724,7 +2676,7 @@
     {
       "id": "npm:@rolldown/binding-win32-x64-msvc",
       "name": "@rolldown/binding-win32-x64-msvc",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2737,18 +2689,6 @@
       "id": "npm:@rolldown/pluginutils",
       "name": "@rolldown/pluginutils",
       "version": "1.0.1",
-      "dependencyType": "development",
-      "distribution": "excluded",
-      "targets": [],
-      "includedTargets": [],
-      "externalTargets": [],
-      "license": null,
-      "evidence": "Not present in production frontend bundle module inventory"
-    },
-    {
-      "id": "npm:@tybys/wasm-util",
-      "name": "@tybys/wasm-util",
-      "version": "0.10.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2808,7 +2748,7 @@
     {
       "id": "npm:@vitest/mocker",
       "name": "@vitest/mocker",
-      "version": "5.1.1",
+      "version": "5.1.2",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2820,7 +2760,7 @@
     {
       "id": "npm:@vitest/spy",
       "name": "@vitest/spy",
-      "version": "5.1.1",
+      "version": "5.1.2",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -3140,7 +3080,7 @@
     {
       "id": "npm:chart.js",
       "name": "chart.js",
-      "version": "4.6.1",
+      "version": "4.6.2",
       "dependencyType": "runtime",
       "distribution": "included",
       "targets": [
@@ -3728,6 +3668,18 @@
       "evidence": "Not present in production frontend bundle module inventory"
     },
     {
+      "id": "npm:napi-windows-process-start-time",
+      "name": "napi-windows-process-start-time",
+      "version": "0.1.0",
+      "dependencyType": "development",
+      "distribution": "excluded",
+      "targets": [],
+      "includedTargets": [],
+      "externalTargets": [],
+      "license": null,
+      "evidence": "Not present in production frontend bundle module inventory"
+    },
+    {
       "id": "npm:nopt",
       "name": "nopt",
       "version": "10.0.1",
@@ -3925,7 +3877,7 @@
     {
       "id": "npm:rolldown",
       "name": "rolldown",
-      "version": "1.2.19",
+      "version": "1.3.4",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -4079,18 +4031,6 @@
       "evidence": "Not present in production frontend bundle module inventory"
     },
     {
-      "id": "npm:tslib",
-      "name": "tslib",
-      "version": "2.9.1",
-      "dependencyType": "development",
-      "distribution": "excluded",
-      "targets": [],
-      "includedTargets": [],
-      "externalTargets": [],
-      "license": null,
-      "evidence": "Not present in production frontend bundle module inventory"
-    },
-    {
       "id": "npm:undici",
       "name": "undici",
       "version": "8.12.4",
@@ -4105,7 +4045,7 @@
     {
       "id": "npm:vite",
       "name": "vite",
-      "version": "8.3.8",
+      "version": "8.4.0",
       "dependencyType": "development",
       "distribution": "included",
       "targets": [
@@ -4131,7 +4071,7 @@
     {
       "id": "npm:vitest",
       "name": "vitest",
-      "version": "5.1.1",
+      "version": "5.1.2",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],

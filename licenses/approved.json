@@ -147,9 +147,9 @@
       "sha256": "25c118b0af64412afc2c391fbc6e5b597e2d83359eb4eaa38fb3e07af5219c35"
     },
     "npm:@kurkle/color": {
-      "version": "0.3.4",
+      "version": "0.6.6",
       "license": "MIT",
-      "sha256": "ecf9c1549f38a0e690250d56ff67040cf0694e1382ced0efb93ba740c33d6856"
+      "sha256": "d3cb1db2abbc2407835d70bf69fe62f06e3b6759967fa0ea1b35f3c60b77cbf0"
     },
     "npm:@vue/reactivity": {
       "version": "3.5.46",
@@ -172,7 +172,7 @@
       "sha256": "28514ee18ef16f866ddc0c869aaef1dc39e3d37b92c94df606858b23dc856c8c"
     },
     "npm:chart.js": {
-      "version": "4.6.1",
+      "version": "4.6.2",
       "license": "MIT",
       "sha256": "15b729b63309a82476f05e5132392f7dc275bd2338d2df7961b92e954219a604"
     },
@@ -182,7 +182,7 @@
       "sha256": "9ef601416fdec1277f6246cdfe8c0c93cd5822ab66a4c5a89446608344653ebe"
     },
     "npm:vite": {
-      "version": "8.3.8",
+      "version": "8.4.0",
       "license": "MIT",
       "sha256": "614c975ac994720a48b213a04d4aa19e1913122e9c89f83d5c9f2a29429b1cfe"
     },

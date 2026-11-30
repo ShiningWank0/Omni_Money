@@ -1,7 +1,7 @@
 [
   {
     "name": "@kurkle/color",
-    "version": "0.3.4",
+    "version": "0.6.6",
     "directory": "node_modules/@kurkle/color"
   },
   {
@@ -26,7 +26,7 @@
   },
   {
     "name": "chart.js",
-    "version": "4.6.1",
+    "version": "4.6.2",
     "directory": "node_modules/chart.js"
   },
   {
@@ -36,7 +36,7 @@
   },
   {
     "name": "vite",
-    "version": "8.3.8",
+    "version": "8.4.0",
     "directory": "node_modules/vite"
   },
   {
