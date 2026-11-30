@@ -37,32 +37,48 @@ async function mockReview(page) {
 }
 
 const rect = locator => locator.evaluate(element => element.getBoundingClientRect().toJSON())
+const floatsAboveCard = button => button.evaluate(element => {
+  const { x, y, width, height } = element.getBoundingClientRect()
+  const layers = document.elementsFromPoint(x + width / 2, y + height / 2)
+  return element.contains(layers[0]) && layers.some(layer => layer.closest('.duplicate-review-card'))
+})
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1024, height: 768 }, { width: 1440, height: 720 }]) {
-  test(`moves only candidate cards while scrolling both axes at ${viewport.width}px`, async ({ page }) => {
+  test(`scrolls cards behind fixed corner buttons at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport)
     await mockReview(page)
     await page.goto('/')
     await page.getByRole('button', { name: 'メニューを開く' }).click()
     await page.getByRole('button', { name: '重複を確認', exact: true }).click()
 
-    const header = page.locator('.duplicate-review-header')
-    const status = page.locator('.duplicate-review-status')
-    const title = status.locator('.duplicate-group-title')
+    const main = page.getByRole('main', { name: '重複を確認' })
+    const menu = main.getByRole('button', { name: 'メニューを開く' })
+    const close = main.getByRole('button', { name: '閉じてホームに戻る' })
     const scroller = page.getByRole('region', { name: '重複候補', exact: true })
-    const first = page.getByRole('region', { name: '食料品の候補 3 件を横に表示' })
-    const second = page.getByRole('region', { name: '交通費の候補 3 件を横に表示' })
+    const firstGroup = scroller.getByRole('region', { name: '食料品', exact: true })
+    const secondGroup = scroller.getByRole('region', { name: '交通費', exact: true })
+    const title = firstGroup.getByRole('heading', { name: '食料品', exact: true })
+    const nextTitle = secondGroup.getByRole('heading', { name: '交通費', exact: true })
+    const first = firstGroup.getByRole('group', { name: '候補 3 件' })
+    const second = secondGroup.getByRole('group', { name: '候補 3 件' })
     const card = first.locator('article').first()
     const save = card.getByRole('button', { name: '保存', exact: true })
     const remove = card.getByRole('button', { name: '削除', exact: true })
     await expect(save).toBeEnabled()
-    await expect(title).toContainText('食料品')
+    await expect(main.getByRole('heading', { name: '重複を確認', exact: true })).toHaveCount(0)
+    await expect(main.getByText('画像とタグを除く取引内容', { exact: false })).toHaveCount(0)
     await expect(page.getByRole('button', { name: '前の候補' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: '次の候補' })).toHaveCount(0)
 
-    const fixedRects = await Promise.all([rect(header), rect(status), rect(title)])
+    const fixedRects = await Promise.all([rect(menu), rect(close)])
+    const titleBefore = await rect(title)
+    const controlsBottom = Math.max(...fixedRects.map(button => button.bottom))
+    expect(titleBefore.top - controlsBottom).toBeGreaterThan(0)
+    expect(titleBefore.top - controlsBottom).toBeLessThanOrEqual(12)
+    expect((await rect(scroller)).top).toBe(0)
     const [cardBefore, saveBefore, removeBefore, otherBefore] = await Promise.all([rect(card), rect(save), rect(remove), rect(second)])
     const track = await rect(first)
+    expect(viewport.width - track.right).toBeLessThanOrEqual(42)
     if (viewport.width === 390) {
       const next = await rect(first.locator('article').nth(1))
       const portion = (track.right - next.left) / cardBefore.width
@@ -76,7 +92,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1024, height: 768 
     expect(await scroller.evaluate(element => element.scrollTop)).toBe(0)
     expect(await second.evaluate(element => element.scrollLeft)).toBe(0)
     expect(await rect(second)).toEqual(otherBefore)
-    expect(await Promise.all([rect(header), rect(status), rect(title)])).toEqual(fixedRects)
+    expect(await rect(title)).toEqual(titleBefore)
+    expect(await Promise.all([rect(menu), rect(close)])).toEqual(fixedRects)
 
     const [cardAfter, saveAfter, removeAfter] = await Promise.all([rect(card), rect(save), rect(remove)])
     const delta = cardAfter.x - cardBefore.x
@@ -86,12 +103,19 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1024, height: 768 
     expect(saveAfter.y).toBe(saveBefore.y)
     expect(removeAfter.y).toBe(removeBefore.y)
 
-    await page.mouse.wheel(0, Math.ceil(otherBefore.top - track.top + 8))
-    await expect(second.locator('article').first().getByRole('button', { name: '保存', exact: true })).toBeEnabled()
-    await page.mouse.wheel(0, Math.ceil(otherBefore.top - track.top + 8))
-    await expect(title).toContainText('交通費')
+    await page.mouse.wheel(0, Math.ceil(track.top + 12))
+    await expect.poll(async () => (await rect(first)).top).toBeLessThan(fixedRects[0].top)
+    expect((await rect(title)).top).toBeLessThan(titleBefore.top)
+    expect(await floatsAboveCard(menu)).toBe(true)
+    expect(await floatsAboveCard(close)).toBe(true)
+
+    const nextTitleDistance = (await rect(nextTitle)).top - controlsBottom - 24
+    await page.mouse.wheel(0, Math.ceil(nextTitleDistance))
+    await expect(nextTitle).toBeInViewport()
     expect((await rect(second)).top).toBeLessThan(otherBefore.top)
     expect(await second.evaluate(element => element.scrollLeft)).toBe(0)
-    expect(await Promise.all([rect(header), rect(status), rect(title)])).toEqual(fixedRects)
+    expect(await Promise.all([rect(menu), rect(close)])).toEqual(fixedRects)
+    await close.click()
+    await expect(page.locator('.transaction-table')).toBeVisible()
   })
 }

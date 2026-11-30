@@ -966,6 +966,7 @@ it('reviews each duplicate independently and excludes only the two explicitly sa
   await vi.dynamicImportSettled()
   await flushPromises()
   expect(wrapper.find('.transaction-table').exists()).toBe(false)
+  expect(wrapper.get('.duplicate-group-title').text()).toBe(existingTransaction.item)
   const cards = wrapper.findAll('.duplicate-review-card')
   expect(cards).toHaveLength(3)
   expect(cards[0].get('img').attributes('alt')).toBe('receipt.png')
