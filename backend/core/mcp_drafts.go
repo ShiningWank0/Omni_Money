@@ -266,18 +266,23 @@ func decodeMCPDraftImages(raw []byte, count int) ([]models.TransactionImageReque
 }
 
 func (s *Service) ApproveMCPDraft(ctx context.Context, id string, edits *models.TransactionRequest) error {
+	_, err := s.PromoteMCPDraft(ctx, id, edits)
+	return err
+}
+
+func (s *Service) PromoteMCPDraft(ctx context.Context, id string, edits *models.TransactionRequest) (*models.TransactionResponse, error) {
 	draft, err := s.GetMCPDraft(ctx, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	request := draft.Transaction
 	if edits != nil {
 		if edits.Images != nil {
-			return ErrMCPDraftInvalid
+			return nil, ErrMCPDraftInvalid
 		}
 		request, err = draftScalars(*edits)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		request.Images = draft.Transaction.Images
 	}
@@ -285,30 +290,31 @@ func (s *Service) ApproveMCPDraft(ctx context.Context, id string, edits *models.
 	// runs outside the writer. Pending draft contents are immutable.
 	prepared, err := prepareTransactionInsertContext(ctx, request)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	db, err := s.database()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	tx, err := beginLedgerWrite(ctx, db)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer tx.Rollback()
 	// Claim the still-pending draft in the same transaction as its ledger
 	// promotion. A lost race can't insert; a ledger failure restores the draft.
 	if err := deleteMCPDraft(ctx, tx, id); err != nil {
-		return err
+		return nil, err
 	}
-	if _, err := addPreparedTransactionIn(tx, prepared); err != nil {
-		return err
+	saved, err := addPreparedTransactionIn(tx, prepared)
+	if err != nil {
+		return nil, err
 	}
 	if err := tx.Commit(); err != nil {
-		return err
+		return nil, err
 	}
 	s.autoSnapshot()
-	return nil
+	return saved, nil
 }
 
 func (s *Service) DiscardMCPDraft(ctx context.Context, id string) error {

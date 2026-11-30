@@ -1,7 +1,9 @@
 <template>
-  <div class="modal-overlay" @click="!busy && $emit('close')">
-    <div class="modal-content transaction-modal" role="dialog" aria-modal="true" aria-labelledby="transaction-edit-title" @click.stop>
-      <div class="panel-header">
+  <div :class="inlineReview ? 'inline-transaction' : 'modal-overlay'" @click="!inlineReview && !busy && $emit('close')">
+    <div :class="inlineReview ? 'transaction-editor-card' : 'modal-content transaction-modal'"
+      :role="inlineReview ? undefined : 'dialog'" :aria-modal="inlineReview ? undefined : 'true'"
+      :aria-labelledby="inlineReview ? undefined : 'transaction-edit-title'" @click.stop>
+      <div v-if="!inlineReview" class="panel-header">
         <h3 id="transaction-edit-title">{{ draftReview ? '仮データを確認' : isEditMode ? '取引を編集' : '新しい取引を追加' }}</h3>
         <PanelCloseButton :disabled="busy" @click="$emit('close')" />
       </div>
@@ -9,18 +11,18 @@
         <fieldset :disabled="busy" :inert="busy" class="transaction-fields">
         <div class="form-container">
           <div class="transaction-primary-fields">
-          <div class="form-row">
-            <label>日付:</label>
-            <input type="date" v-model="form.date" required>
+          <div class="form-row review-date">
+            <label :for="`${editorID}-date`">日付:</label>
+            <input :id="`${editorID}-date`" type="date" v-model="form.date" required>
+          </div>
+          <div class="form-row review-time">
+            <label :for="`${editorID}-time`">時刻 (任意):</label>
+            <input :id="`${editorID}-time`" type="time" v-model="form.time" :step="inlineReview && !draftReview ? 1 : undefined">
           </div>
           <div class="form-row">
-            <label>時刻 (任意):</label>
-            <input type="time" v-model="form.time">
-          </div>
-          <div class="form-row">
-            <label>資金項目:</label>
+            <label :for="`${editorID}-account`">資金項目:</label>
             <div class="funditem-input-group" @click.stop>
-              <input type="text"
+              <input :id="`${editorID}-account`" type="text"
                 v-model="form.fundItem"
                 placeholder="資金項目名を入力または選択"
                 required
@@ -46,26 +48,26 @@
             </div>
           </div>
           <div class="form-row">
-            <label>項目:</label>
+            <label :for="`${editorID}-item`">項目:</label>
             <div class="item-input-group">
-              <input type="text" v-model="form.item" placeholder="例: 給与、食費、交通費" required list="item-list">
-              <datalist id="item-list">
+              <input :id="`${editorID}-item`" type="text" v-model="form.item" placeholder="例: 給与、食費、交通費" required :list="itemListID">
+              <datalist :id="itemListID">
                 <option v-for="item in itemNames" :key="item" :value="item"></option>
               </datalist>
             </div>
             <small v-if="isNewItem" class="new-account-notice">新しい項目「{{ form.item }}」が作成されます</small>
           </div>
           <div class="form-row">
-            <label>金額:</label>
-            <input type="text" v-model="form.amount" placeholder="円" required
+            <label :for="`${editorID}-amount`">金額:</label>
+            <input :id="`${editorID}-amount`" type="text" v-model="form.amount" placeholder="円" required
               :class="form.type === 'income' ? 'amount-input-income' : 'amount-input-expense'"
               @input="onAmountInput"
               inputmode="numeric"
               autocomplete="off">
           </div>
           <div class="form-row">
-            <label>メモ (任意):</label>
-            <input type="text" v-model="form.memo" placeholder="メモを入力">
+            <label :for="`${editorID}-memo`">メモ (任意):</label>
+            <input :id="`${editorID}-memo`" type="text" v-model="form.memo" placeholder="メモを入力">
           </div>
 
           <!-- タグ選択 (Agent.md §6.6) -->
@@ -146,9 +148,9 @@
           </div>
 
           <!-- 画像は広い画面ではフォームの横、狭い画面ではフォームの後に置く。 -->
-          <section class="transaction-image-panel" aria-labelledby="transaction-images-title">
+          <section class="transaction-image-panel" :aria-labelledby="imagesTitleID">
             <div class="image-panel-heading">
-              <h4 id="transaction-images-title">画像</h4>
+              <h4 :id="imagesTitleID">画像</h4>
               <span>{{ activeImageCount }}{{ draftReview ? '' : ' / ' + MAX_IMAGE_COUNT }} 枚</span>
             </div>
             <p v-if="isEditMode && imagesLoading" class="image-panel-message" role="status">保存済み画像を読み込んでいます…</p>
@@ -180,7 +182,7 @@
               </figure>
               </div>
             </div>
-            <p v-if="removedImageIds.length" class="image-removal-note">{{ removedImageIds.length }} 枚の削除は「更新」を押した時に確定します。</p>
+            <p v-if="removedImageIds.length" class="image-removal-note">{{ removedImageIds.length }} 枚の削除は「{{ inlineReview ? '保存' : '更新' }}」を押した時に確定します。</p>
             <p v-if="invalidDraftImages" class="image-panel-message" role="alert">安全に表示できない画像があるため、この下書きは承認できません。</p>
             <p v-else-if="draftImagesLoading" class="image-panel-message" role="status">添付画像を読み込んでいます…</p>
             <div v-if="!draftReview" class="image-upload-area" :class="{ 'drag-over': isDragOver }"
@@ -194,25 +196,26 @@
         </div>
         <div v-if="formError" class="form-error" role="alert">{{ formError }}</div>
         <div v-if="saveError" class="form-error" role="alert">{{ saveError }}</div>
+        <p v-if="inlineReview && confirmingDelete" class="review-delete-confirm" role="status">この取引を削除しますか？</p>
         <div class="modal-buttons transaction-footer-actions">
-          <div>
+          <div class="transaction-delete-actions">
             <template v-if="isEditMode && !confirmingDelete">
-              <button type="button" class="delete-btn" @click="confirmingDelete = true">{{ draftReview ? '破棄' : '削除' }}</button>
+              <button type="button" class="delete-btn" @click="confirmingDelete = true">{{ draftReview && !inlineReview ? '破棄' : '削除' }}</button>
             </template>
             <template v-if="confirmingDelete">
-              <span class="delete-confirm-label">{{ draftReview ? 'この仮データを破棄しますか？' : '本当に削除しますか？' }}</span>
+              <span v-if="!inlineReview" class="delete-confirm-label">{{ draftReview ? 'この仮データを破棄しますか？' : '本当に削除しますか？' }}</span>
               <button type="button" class="delete-confirm-yes" @click="$emit('delete'); confirmingDelete = false">はい</button>
               <button type="button" class="delete-confirm-no" @click="confirmingDelete = false">いいえ</button>
             </template>
           </div>
           <div class="transaction-save-actions">
-            <button type="button" class="cancel-btn" @click="!busy && $emit('close')">{{ draftReview ? '戻る' : 'キャンセル' }}</button>
-            <button :type="draftReview ? 'button' : 'submit'" class="ok-btn" :disabled="invalidDraftImages || draftImagesLoading"
-              @click="draftReview && submitDraftReview()">{{ draftReview ? '承認' : isEditMode ? '更新' : 'OK' }}</button>
+            <button v-if="!inlineReview" type="button" class="cancel-btn" @click="!busy && $emit('close')">{{ draftReview ? '戻る' : 'キャンセル' }}</button>
+            <button :type="draftReview ? 'button' : 'submit'" class="ok-btn" :disabled="invalidDraftImages || draftImagesLoading || (inlineReview && !editorReady)"
+              @click="draftReview && submitDraftReview()">{{ inlineReview ? '保存' : draftReview ? '承認' : isEditMode ? '更新' : 'OK' }}</button>
           </div>
         </div>
         </fieldset>
-        <p v-if="busy" role="status">処理しています…</p>
+        <p v-if="busy" :class="{ 'sr-only': inlineReview }" role="status">処理しています…</p>
       </form>
     </div>
   </div>
@@ -220,7 +223,7 @@
 
 <script setup>
 import PanelCloseButton from './PanelCloseButton.vue'
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, useId } from 'vue'
 import { getTags, getTransactionLinks, getCardReconciliation, getTransactions, getTransactionImages, isWailsMode } from '../utils/api'
 import { formatExactInteger } from '../utils/exactAmount'
 import { ledgerAccountRole, transactionAccount } from '../utils/cardReconciliation.js'
@@ -232,6 +235,7 @@ const MAX_TRANSACTION_AMOUNT = 1_000_000_000
 const props = defineProps({
   isEditMode: Boolean,
   draftReview: Boolean,
+  inlineReview: Boolean,
   saveError: String,
   busy: { type: Boolean, default: false },
   transaction: Object,
@@ -243,6 +247,11 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['save', 'delete', 'close'])
+const editorID = useId()
+const itemListID = props.inlineReview ? `${editorID}-item-list` : 'item-list'
+const imagesTitleID = props.inlineReview ? `${editorID}-images-title` : 'transaction-images-title'
+const editorReady = ref(false)
+let initialReviewFields
 
 const showFundItemDropdown = ref(false)
 const transactionForm = ref(null)
@@ -288,10 +297,12 @@ const form = ref({
 })
 
 const isNewFundItem = computed(() => {
+  if (props.inlineReview && !props.draftReview && form.value.fundItem === (props.transaction?.account || props.transaction?.fundItem)) return false
   return form.value.fundItem && !props.fundItems.includes(form.value.fundItem)
 })
 
 const isNewItem = computed(() => {
+  if (props.inlineReview && !props.draftReview && form.value.item === props.transaction?.item) return false
   return form.value.item && !props.itemNames.includes(form.value.item)
 })
 
@@ -729,13 +740,19 @@ function submitDraftReview() {
 }
 
 function handleSubmit() {
-  if (props.busy) return
-  if (checkingLink.value) {
-    formError.value = '紐付け先の確認が完了してから更新してください'
-    return
-  }
+  if (props.busy || (props.inlineReview && !editorReady.value)) return
   if (props.isEditMode && (imagesLoading.value || imagesError.value)) {
     formError.value = '保存済み画像の読み込みが完了してから更新してください'
+    return
+  }
+  if (props.inlineReview && !props.draftReview && initialReviewFields === reviewFields() &&
+      !pendingImageCount && !attachedImages.value.length && !removedImageIds.value.length &&
+      !pendingLinkAddIDs.value.length && !pendingLinkRemoveIDs.value.length) {
+    emit('save', null)
+    return
+  }
+  if (checkingLink.value) {
+    formError.value = '紐付け先の確認が完了してから更新してください'
     return
   }
   if (pendingImageCount > 0) {
@@ -787,6 +804,10 @@ function handleSubmit() {
   emit('save', data)
 }
 
+function reviewFields() {
+  return JSON.stringify([form.value, selectedTags.value.map(tag => tag.id)])
+}
+
 onMounted(async () => {
   if (props.isEditMode && props.transaction?.id) loadExistingImages()
   if (!props.draftReview) await loadTags()
@@ -796,7 +817,7 @@ onMounted(async () => {
     const tx = props.transaction
     const dateParts = (tx.date || '').split(' ')
     form.value.date = dateParts[0] || ''
-    form.value.time = props.draftReview ? tx.time || '' : dateParts[1] ? dateParts[1].slice(0, 5) : ''
+    form.value.time = props.draftReview ? tx.time || '' : dateParts[1]?.slice(0, props.inlineReview ? 8 : 5) || ''
     form.value.fundItem = tx.account || tx.fundItem || ''
     form.value.type = tx.type || 'expense'
     form.value.item = tx.item || ''
@@ -809,6 +830,7 @@ onMounted(async () => {
         filename: typeof image?.filename === 'string' ? image.filename : '',
         data_url: normalizedDraftImage(image)
       }))
+      editorReady.value = true
       return
     }
 
@@ -821,6 +843,8 @@ onMounted(async () => {
     }
 
     // 紐付け取引をロード
+    if (props.inlineReview) initialReviewFields = reviewFields()
+    editorReady.value = true
     await loadLinkedTransactions()
   }
 })
@@ -860,6 +884,60 @@ onBeforeUnmount(() => {
   align-content: start;
   gap: 1.5rem;
 }
+.inline-transaction, .transaction-editor-card, .transaction-editor-card form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.transaction-editor-card .transaction-fields { overflow: visible; }
+.transaction-editor-card .form-container { flex: 1; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.transaction-editor-card .transaction-primary-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: .55rem;
+}
+.transaction-editor-card .form-row { grid-column: 1 / -1; min-width: 0; margin-bottom: .55rem; }
+.transaction-editor-card :is(.review-date, .review-time) { grid-column: auto; }
+.transaction-editor-card .form-row label { margin-bottom: .28rem; font-size: .875rem; }
+.transaction-editor-card .form-row :is(select, input:not([type='radio'])) { min-height: 40px; padding: .45rem .55rem; }
+.transaction-editor-card :is(.review-date, .review-time) input { min-width: 0; font-size: .9rem; }
+.transaction-editor-card .transaction-image-panel { align-self: start; }
+.transaction-editor-card .modal-buttons {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  margin-top: 1rem;
+  padding-top: .8rem;
+  border-top: 1px solid var(--omni-border);
+}
+.transaction-editor-card .transaction-delete-actions { display: flex; gap: .35rem; }
+.transaction-editor-card .transaction-save-actions { width: auto; }
+.transaction-editor-card .modal-buttons button {
+  min-height: 44px;
+  padding: .45rem .75rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: .9rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.transaction-editor-card :is(.ok-btn, .delete-btn) { min-width: 5.25rem; }
+.transaction-editor-card .ok-btn { background: var(--omni-primary); color: #fff; }
+.transaction-editor-card .ok-btn:hover { background: var(--omni-primary-dark); }
+.transaction-editor-card .delete-btn { background: var(--omni-expense-surface); border-color: var(--omni-expense); color: var(--omni-expense); }
+.transaction-editor-card .delete-btn:hover { background: #fff; }
+.transaction-editor-card .delete-confirm-yes { background: var(--omni-expense); color: #fff; }
+.transaction-editor-card .delete-confirm-no { background: var(--omni-surface-muted); border-color: var(--omni-border); color: var(--omni-text); }
+.transaction-editor-card :is(.delete-confirm-yes, .delete-confirm-no) { min-width: 44px; padding-inline: .45rem; }
+.transaction-editor-card .modal-buttons button:disabled { opacity: .55; cursor: default; }
+.review-delete-confirm { color: var(--omni-expense); font-size: .9rem; margin: .6rem 0 0; }
+.transaction-editor-card .image-preview { min-width: 0; }
+.transaction-editor-card figcaption { overflow-wrap: anywhere; }
+@media (min-width: 1150px) {
+  .transaction-editor-card .form-container { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+}
 .transaction-primary-fields,
 .transaction-image-panel {
   min-width: 0;
@@ -892,6 +970,8 @@ onBeforeUnmount(() => {
   .form-container { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .transaction-image-panel { padding: .8rem; }
   .transaction-footer-actions { gap: .6rem; }
+  .transaction-editor-card .transaction-primary-fields { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+  .transaction-editor-card :is(.review-date, .review-time) input { padding-inline: .45rem; font-size: .82rem; }
 }
 @media (max-width: 480px) {
   .transaction-save-actions { width: 100%; justify-content: flex-end; }

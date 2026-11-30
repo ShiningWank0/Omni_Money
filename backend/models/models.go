@@ -190,6 +190,17 @@ type MCPDraft struct {
 	ImageCount  int                `json:"image_count"`
 }
 
+type DuplicateReviewCandidate struct {
+	Key         string               `json:"key"`
+	Transaction *TransactionResponse `json:"transaction,omitempty"`
+	Draft       *MCPDraft            `json:"draft,omitempty"`
+}
+
+type DuplicateReviewGroup struct {
+	Key        string                     `json:"key"`
+	Candidates []DuplicateReviewCandidate `json:"candidates"`
+}
+
 // TransactionResponse はフロントエンドに返す取引データ
 type TransactionResponse struct {
 	ID           int64                      `json:"id"`

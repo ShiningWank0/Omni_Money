@@ -81,7 +81,7 @@ func TestMCPOriginHasNoAccountDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"/api/admin/users", "/api/auth/status", "/api/accounts", "/api/mcp/connections", "/api/mcp/drafts", "/api/auth/passkeys/login/begin", "/", "/.git/HEAD"} {
+	for _, path := range []string{"/api/admin/users", "/api/auth/status", "/api/accounts", "/api/mcp/connections", "/api/mcp/drafts", "/api/duplicate_review", "/api/duplicate_review/keep", "/api/auth/passkeys/login/begin", "/", "/.git/HEAD"} {
 		req := httptest.NewRequest("GET", "https://mcp.example.test"+path, nil)
 		req.Header.Set("Authorization", "Bearer "+token)
 		req.AddCookie(&http.Cookie{Name: middleware.SecureSessionCookieName, Value: strings.Repeat("0", 64)})
@@ -149,8 +149,9 @@ func TestMCPEncryptedOwnerReview(t *testing.T) {
 	if json.Unmarshal([]byte(response), &connection) != nil || connection.Token == "" {
 		t.Fatal("grant missing")
 	}
-	if w := machineCall(h, connection.Token, draftArguments); w.Code != 200 {
-		t.Fatalf("submit: %d", w.Code)
+	firstReceipt := machineCall(h, connection.Token, draftArguments)
+	if firstReceipt.Code != 200 {
+		t.Fatalf("submit: %d", firstReceipt.Code)
 	}
 	var pending struct {
 		Drafts []models.MCPDraft `json:"drafts"`
@@ -167,6 +168,18 @@ func TestMCPEncryptedOwnerReview(t *testing.T) {
 	ownerCall(owner, "POST", path+"/approve", "{}", 404)
 	if strings.Count(ownerCall(owner, "GET", "/api/transactions", "", 200), `"item":"tea"`) != 1 {
 		t.Fatal("expected a single confirmed transaction")
+	}
+	duplicate := strings.Replace(draftArguments, "7616712d-b63e-4dfa-9fa2-707b6b3c0d9a", "7616712d-b63e-4dfa-9fa2-707b6b3c0d9b", 1)
+	if w := machineCall(h, connection.Token, duplicate); w.Code != firstReceipt.Code || w.Body.String() != firstReceipt.Body.String() {
+		t.Fatalf("receipt changed with matching ledger data: %d %s", w.Code, w.Body.String())
+	}
+	var groups []models.DuplicateReviewGroup
+	if err := json.Unmarshal([]byte(ownerCall(owner, "GET", "/api/duplicate_review", "", 200)), &groups); err != nil ||
+		len(groups) != 1 || len(groups[0].Candidates) != 2 || groups[0].Candidates[1].Draft == nil {
+		t.Fatalf("owner did not see the matching draft: %+v %v", groups, err)
+	}
+	if got := ownerCall(other, "GET", "/api/duplicate_review", "", 200); strings.TrimSpace(got) != "[]" {
+		t.Fatalf("duplicate candidates escaped the owner's vault: %s", got)
 	}
 	ownerCall(owner, "POST", "/api/auth/logout", "", 200)
 	if w := machineCall(h, connection.Token, draftArguments); w.Code != 401 {

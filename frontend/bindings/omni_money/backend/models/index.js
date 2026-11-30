@@ -5,7 +5,10 @@
 export {
     BalanceHistoryResponse,
     CardReconciliationResponse,
+    DuplicateReviewCandidate,
+    DuplicateReviewGroup,
     LinkedTransactionResponse,
+    MCPDraft,
     Tag,
     TagDeleteImpact,
     TagSummary,

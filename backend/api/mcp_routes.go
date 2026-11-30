@@ -195,11 +195,12 @@ func registerMCPReview(mux *http.ServeMux, d ServerDependencies) {
 			jsonError(w, "保存内容を確認してください", 400)
 			return
 		}
-		if err := s.ApproveMCPDraft(r.Context(), r.PathValue("id"), input.Transaction); err != nil {
+		saved, err := s.PromoteMCPDraft(r.Context(), r.PathValue("id"), input.Transaction)
+		if err != nil {
 			draftReviewError(w, err)
 			return
 		}
-		jsonResponse(w, map[string]bool{"success": true}, 200)
+		jsonResponse(w, map[string]any{"success": true, "transaction": saved}, 200)
 	})
 }
 

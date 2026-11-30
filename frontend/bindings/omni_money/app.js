@@ -227,6 +227,15 @@ export function GetDesktopVaultStatus() {
 }
 
 /**
+ * @returns {$CancellablePromise<models$0.DuplicateReviewGroup[]>}
+ */
+export function GetDuplicateReviewGroups() {
+    return $Call.ByName("main.App.GetDuplicateReviewGroups").then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType13($result);
+    }));
+}
+
+/**
  * @returns {$CancellablePromise<string[]>}
  */
 export function GetFundItemFilterOrder() {
@@ -251,7 +260,7 @@ export function GetItems(account) {
  */
 export function GetTagDeleteImpact(id) {
     return $Call.ByName("main.App.GetTagDeleteImpact", id).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType13($result);
+        return $$createType15($result);
     }));
 }
 
@@ -263,7 +272,7 @@ export function GetTagDeleteImpact(id) {
  */
 export function GetTagSummary(txType, startDate, endDate) {
     return $Call.ByName("main.App.GetTagSummary", txType, startDate, endDate).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType15($result);
+        return $$createType17($result);
     }));
 }
 
@@ -272,7 +281,7 @@ export function GetTagSummary(txType, startDate, endDate) {
  */
 export function GetTags() {
     return $Call.ByName("main.App.GetTags").then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType16($result);
+        return $$createType18($result);
     }));
 }
 
@@ -282,7 +291,7 @@ export function GetTags() {
  */
 export function GetTransactionImages(transactionID) {
     return $Call.ByName("main.App.GetTransactionImages", transactionID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType17($result);
+        return $$createType19($result);
     }));
 }
 
@@ -294,7 +303,7 @@ export function GetTransactionImages(transactionID) {
  */
 export function GetTransactionImagesPage(transactionID, cursor, limit) {
     return $Call.ByName("main.App.GetTransactionImagesPage", transactionID, cursor, limit).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType19($result);
+        return $$createType21($result);
     }));
 }
 
@@ -304,7 +313,7 @@ export function GetTransactionImagesPage(transactionID, cursor, limit) {
  */
 export function GetTransactionLinks(transactionID) {
     return $Call.ByName("main.App.GetTransactionLinks", transactionID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType21($result);
+        return $$createType23($result);
     }));
 }
 
@@ -314,7 +323,7 @@ export function GetTransactionLinks(transactionID) {
  */
 export function GetTransactionTags(transactionID) {
     return $Call.ByName("main.App.GetTransactionTags", transactionID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType16($result);
+        return $$createType18($result);
     }));
 }
 
@@ -325,7 +334,7 @@ export function GetTransactionTags(transactionID) {
  */
 export function GetTransactions(account, search) {
     return $Call.ByName("main.App.GetTransactions", account, search).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType22($result);
+        return $$createType24($result);
     }));
 }
 
@@ -377,7 +386,7 @@ export function LockDesktopVault() {
  */
 export function MigrateLegacyDesktopVault(password) {
     return $Call.ByName("main.App.MigrateLegacyDesktopVault", password).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType23($result);
+        return $$createType25($result);
     }));
 }
 
@@ -388,7 +397,7 @@ export function MigrateLegacyDesktopVault(password) {
  */
 export function RecoverDesktopVault(recoveryCode, newPassword) {
     return $Call.ByName("main.App.RecoverDesktopVault", recoveryCode, newPassword).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType23($result);
+        return $$createType25($result);
     }));
 }
 
@@ -446,6 +455,14 @@ export function SaveCreditCardSettings(items) {
 }
 
 /**
+ * @param {string[]} pairs
+ * @returns {$CancellablePromise<void>}
+ */
+export function SaveDuplicateReviewExemptions(pairs) {
+    return $Call.ByName("main.App.SaveDuplicateReviewExemptions", pairs);
+}
+
+/**
  * @param {string[]} order
  * @returns {$CancellablePromise<void>}
  */
@@ -459,7 +476,7 @@ export function SaveFundItemFilterOrder(order) {
  */
 export function SetupDesktopVault(password) {
     return $Call.ByName("main.App.SetupDesktopVault", password).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType23($result);
+        return $$createType25($result);
     }));
 }
 
@@ -506,15 +523,17 @@ const $$createType8 = models$0.BalanceHistoryResponse.createFrom;
 const $$createType9 = $Create.Nullable($$createType8);
 const $$createType10 = models$0.CardReconciliationResponse.createFrom;
 const $$createType11 = $Create.Nullable($$createType10);
-const $$createType12 = models$0.TagDeleteImpact.createFrom;
-const $$createType13 = $Create.Nullable($$createType12);
-const $$createType14 = models$0.TagSummary.createFrom;
-const $$createType15 = $Create.Array($$createType14);
-const $$createType16 = $Create.Array($$createType5);
-const $$createType17 = $Create.Array($$createType3);
-const $$createType18 = models$0.TransactionImagePage.createFrom;
-const $$createType19 = $Create.Nullable($$createType18);
-const $$createType20 = models$0.LinkedTransactionResponse.createFrom;
-const $$createType21 = $Create.Array($$createType20);
-const $$createType22 = $Create.Array($$createType1);
-const $$createType23 = $models.DesktopVaultRecoveryResponse.createFrom;
+const $$createType12 = models$0.DuplicateReviewGroup.createFrom;
+const $$createType13 = $Create.Array($$createType12);
+const $$createType14 = models$0.TagDeleteImpact.createFrom;
+const $$createType15 = $Create.Nullable($$createType14);
+const $$createType16 = models$0.TagSummary.createFrom;
+const $$createType17 = $Create.Array($$createType16);
+const $$createType18 = $Create.Array($$createType5);
+const $$createType19 = $Create.Array($$createType3);
+const $$createType20 = models$0.TransactionImagePage.createFrom;
+const $$createType21 = $Create.Nullable($$createType20);
+const $$createType22 = models$0.LinkedTransactionResponse.createFrom;
+const $$createType23 = $Create.Array($$createType22);
+const $$createType24 = $Create.Array($$createType1);
+const $$createType25 = $models.DesktopVaultRecoveryResponse.createFrom;

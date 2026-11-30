@@ -22,7 +22,7 @@
       </div>
     </div>
     <!-- ヘッダーエリア -->
-    <div class="card header">
+    <div v-if="!showDuplicateReview" class="card header">
       <div class="header-top">
         <div class="header-left">
           <button
@@ -92,6 +92,7 @@
         <div class="side-menu-items">
           <button class="menu-btn" @click="backupToCSV">CSVバックアップ</button>
           <button class="menu-btn" @click="showImportCSVModalMethod">CSVインポート</button>
+          <button class="menu-btn" @click="openDuplicateReview">重複を確認</button>
           <button class="menu-btn menu-group-start" @click="openFundItemOrderSettings">資金項目の表示順</button>
           <button class="menu-btn" @click="openCreditCardSettings">クレジットカード設定</button>
           <button v-if="serverFeatures.ai" class="menu-btn" @click="openAIAPIConsole">AI API操作</button>
@@ -113,7 +114,7 @@
     </div>
 
     <!-- 残高表示と取引履歴を統合したカード -->
-    <div class="card content-card">
+    <div v-if="!showDuplicateReview" class="card content-card">
       <div class="balance-section">
         <div class="balance-label">現在の残高</div>
         <div class="balance-amount" aria-live="polite">{{ formatCurrency(store.currentBalance) }}</div>
@@ -189,6 +190,18 @@
         </table>
       </div>
     </div>
+
+    <DuplicateReview
+      v-if="showDuplicateReview"
+      :menu-open="showMenu"
+      :fund-items="store.accounts"
+      :item-names="store.itemNames"
+      :credit-card-items="store.creditCardItems"
+      :bank-account-items="store.bankAccountItems"
+      @menu="toggleMenu"
+      @close="closeDuplicateReview"
+      @changed="refreshAfterDuplicateReview"
+    />
 
     <TransactionDetailsModal
       v-if="viewingTransaction && !showAddTransactionModal"
@@ -452,6 +465,7 @@ import { listMcpDrafts } from './utils/mcpApi'
 // 初期表示に不要な管理・分析モーダルは、開いた時だけ読み込む。
 const CSVImportModal = defineAsyncComponent(() => import('./components/CSVImportModal.vue'))
 const TransactionDetailsModal = defineAsyncComponent(() => import('./components/TransactionDetailsModal.vue'))
+const DuplicateReview = defineAsyncComponent(() => import('./components/DuplicateReview.vue'))
 const CreditCardSettingsModal = defineAsyncComponent(() => import('./components/CreditCardSettingsModal.vue'))
 const BalanceChart = defineAsyncComponent(() => import('./components/BalanceChart.vue'))
 const SnapshotManager = defineAsyncComponent(() => import('./components/SnapshotManager.vue'))
@@ -492,6 +506,7 @@ const store = useAppStore()
 
 // UI状態
 const showMenu = ref(false)
+const showDuplicateReview = ref(false)
 const showAccountDropdown = ref(false)
 const showAddTransactionModal = ref(false)
 const transactionSaving = ref(false)
@@ -695,6 +710,26 @@ function isCreditCardItem(account) {
 // メニュー操作
 function toggleMenu() {
   showMenu.value = !showMenu.value
+}
+
+function openDuplicateReview() {
+  showMenu.value = false
+  showAccountDropdown.value = false
+  if (showDuplicateReview.value) return
+  showDuplicateReview.value = true
+  void store.fetchItems()
+}
+
+function closeDuplicateReview() {
+  showMenu.value = false
+  showDuplicateReview.value = false
+  nextTick(() => document.querySelector('.header .hamburger-menu')?.focus())
+}
+
+function refreshAfterDuplicateReview() {
+  void refreshLedger()
+  void refreshMcpDraftRows()
+  if (!isWailsMode) void refreshSaveNotices()
 }
 
 function toggleAccountDropdown() {
@@ -1272,6 +1307,7 @@ function clearSensitiveStateForIdle(preserveCredentialSettings = false) {
   store.resetState()
   clearFundItemOrder()
   showMenu.value = false
+  showDuplicateReview.value = false
   showAccountDropdown.value = false
   showAddTransactionModal.value = false
   showImportCSVModal.value = false

@@ -833,6 +833,31 @@ export async function getTransactions(account = '', search = '') {
   return await expectList(res, schema.transactions)
 }
 
+const duplicateKey = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
+const duplicateCandidate = value => schema.object(value) && duplicateKey(value.key) &&
+  (value.draft == null ? schema.transaction(value.transaction) : value.transaction == null &&
+    schema.object(value.draft) && typeof value.draft.id === 'string' &&
+    schema.object(value.draft.transaction) && typeof value.draft.transaction.item === 'string')
+
+export async function getDuplicateReviewGroups(signal) {
+  if (isWails) {
+    return await desktopFinancialCall(() => window.go.main.App.GetDuplicateReviewGroups())
+  }
+  return await expectList(await apiFetch('/api/duplicate_review', { signal }), value =>
+    Array.isArray(value) && value.every(group => schema.object(group) && duplicateKey(group.key) &&
+      Array.isArray(group.candidates) && group.candidates.length > 1 && group.candidates.every(duplicateCandidate)))
+}
+
+export async function saveDuplicateReviewExemptions(pairs, signal) {
+  if (isWails) {
+    return await desktopFinancialCall(() => window.go.main.App.SaveDuplicateReviewExemptions(pairs))
+  }
+  const res = await apiFetch('/api/duplicate_review/keep', {
+    method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pairs })
+  })
+  await expectVoid(res, schema.success)
+}
+
 /**
  * 取引を追加
  * @param {object} data

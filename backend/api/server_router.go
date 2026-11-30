@@ -164,6 +164,7 @@ func NewServerRouter(dependencies ServerDependencies) (http.Handler, error) {
 	mux.HandleFunc("/api/admin/password-resets/", handleServerPasswordResetAction(dependencies))
 
 	registerFinancialRoutes(mux)
+	mux.HandleFunc("GET /api/duplicate_review", handleDuplicateReview(dependencies.Drafts != nil))
 	if dependencies.Drafts != nil {
 		registerMCPReview(mux, dependencies)
 	}
