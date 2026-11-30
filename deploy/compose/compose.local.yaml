@@ -1,5 +1,5 @@
 # Local-only override. The base compose.yaml intentionally publishes no host ports.
-# Use: docker compose -f compose.yaml -f compose.local.yaml up -d
+# Use from the repository root: docker compose -f compose.yaml -f deploy/compose/compose.local.yaml up -d
 services:
   omni-money:
     # Local development intentionally opts into cleartext HTTP, but remains
