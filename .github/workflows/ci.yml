@@ -393,17 +393,12 @@ jobs:
         continue-on-error: ${{ env.CI_MONITORING == 'true' }}
         run: |
           set -euo pipefail
-          test -f Agent.md
-          for file in README.md Agent.md docs/ai-integration-roadmap.md; do
-            grep -Eq 'AI.*(非提供|未提供)|production.*AI.*非提供' "$file"
-          done
-          for file in README.md Agent.md; do
-            while IFS= read -r row; do
-              if ! grep -Fqx -- "$row" "$file"; then
-                echo "missing exact capability matrix row in $file: $row" >&2
-                exit 1
-              fi
-            done <<'EOF'
+          node scripts/check-doc-links.mjs
+          # Keep the precise technical matrix in the specification; the product
+          # README describes the same capabilities in the vocabulary of the UI.
+          while IFS= read -r row; do
+            grep -Fqx -- "$row" Agent.md || { echo "missing capability: $row" >&2; exit 1; }
+          done <<'EOF'
           | Ledger / credential lifecycle | Wails、roleなしの単一 local vault、password/recovery、idle lock | Docker/headless、control DBとuser vault分離、Argon2id envelope、invite/reset、role、passkey、session/vault lease |
           | CSV v3 | transactions/images/tags/links/ledger settingsを含む平文full ledger | 同左。auth/control/key、snapshot、volume recoveryは含まない |
           | Snapshot | local vaultの手動create/list/restore API。SQLCipher暗号文 | 本人のrequest leaseに束縛された手動create/list/restore API。同じvault DEKの暗号文 |
@@ -412,15 +407,17 @@ jobs:
           | Schema / legacy migration | schema migrationと明示的な旧root DB移行 | schema migrationのみ。旧single-DB serverからmulti-userへの自動移行は非提供、CSV v3による手動移行が必要 |
           | safe-update | server用safe-update対象外。固定artifactをrelease workflowで検証 | project `omni-money` のcompose/env/digestを固定検証し、固定imageをatomic更新 |
           EOF
-          done
-          for file in README.md Agent.md docs/how-to-use.md docs/server-multi-vault.md; do
+          grep -Fq 'docs/README.md' README.md
+          grep -Fq 'AIは家計簿を読めず' README.md
+          grep -Fq 'サーバー全体のバックアップではありません' README.md
+          for file in Agent.md docs/operations/server-setup.md docs/development/server-multi-vault.md; do
             grep -Eq 'snapshot.*(DR|DR set)|DR.*snapshot' "$file"
           done
           if grep -En '^\|.*(DB_PATH|AUTH_PASSWORD_HASH|AUTH_TOTP|AI_)' Agent.md README.md; then
             echo 'legacy environment names must not reappear as current documentation table rows' >&2
             exit 1
           fi
-          if grep -Enr 'wails@latest|go install .*wails.*@latest|(^|[[:space:]])wails (dev|build)([[:space:]]|$)' README.md Agent.md docs AGENT_WORKFLOW.md; then
+          if grep -Enr 'wails@latest|go install .*wails.*@latest|(^|[[:space:]])wails (dev|build)([[:space:]]|$)' README.md Agent.md docs; then
             echo 'documentation must not prescribe an unpinned or bare Wails command' >&2
             exit 1
           fi
@@ -452,7 +449,7 @@ jobs:
           CGO_CFLAGS: -I/tmp/omni-sqlcipher/include
           CGO_LDFLAGS: -L/tmp/omni-sqlcipher/lib
           LD_LIBRARY_PATH: /tmp/omni-sqlcipher/lib
-        run: go build -tags "server libsqlite3 sqlite_omit_load_extension" -o /tmp/omni_money_server ./server.go
+        run: go build -tags "server libsqlite3 sqlite_omit_load_extension" -o /tmp/omni_money_server ./cmd/omni-money-server
 
       - name: Set up fixed Docker client
         id: set-up-fixed-docker-client
@@ -474,8 +471,8 @@ jobs:
         run: |
           docker compose config --quiet
           docker compose config --format json | jq -e '.name == "omni-money"'
-          docker compose -f compose.yaml -f compose.bootstrap.yaml config --quiet
-          docker compose -f compose.yaml -f compose.bootstrap.yaml -f compose.local.yaml config --quiet
+          docker compose -f compose.yaml -f deploy/compose/compose.bootstrap.yaml config --quiet
+          docker compose -f compose.yaml -f deploy/compose/compose.bootstrap.yaml -f deploy/compose/compose.local.yaml config --quiet
           test -x scripts/safe-update.sh
           bash -n scripts/safe-update.sh
           test -x scripts/safe-update_test.sh
@@ -512,8 +509,8 @@ jobs:
           trap 'rm -f "$base_config" "$local_config" "$bootstrap_config"' EXIT
 
           docker compose config --format json > "$base_config"
-          docker compose -f compose.yaml -f compose.local.yaml config --format json > "$local_config"
-          docker compose -f compose.yaml -f compose.bootstrap.yaml config --format json > "$bootstrap_config"
+          docker compose -f compose.yaml -f deploy/compose/compose.local.yaml config --format json > "$local_config"
+          docker compose -f compose.yaml -f deploy/compose/compose.bootstrap.yaml config --format json > "$bootstrap_config"
 
           # The default deployment must be reachable only through the shared
           # Pangolin/Newt network and must not publish any host port.
@@ -691,7 +688,7 @@ jobs:
                 else
                   while IFS= read -r path; do
                     case "$path" in
-                      scripts/safe-update*|compose*.yaml|.env.example|Dockerfile|server.go|backend/api/router.go|backend/api/server_router.go|backend/config/server.go|.github/workflows/*.yml|.github/workflows/*.yaml)
+                      scripts/safe-update*|compose*.yaml|deploy/compose/*.yaml|.env.example|Dockerfile|cmd/omni-money-server/*|backend/api/router.go|backend/api/server_router.go|backend/config/server.go|.github/workflows/*.yml|.github/workflows/*.yaml)
                         run_full=true
                         reason="PR changes safe-update inputs or CI/release workflows"
                         break
@@ -902,7 +899,7 @@ jobs:
         continue-on-error: ${{ env.CI_MONITORING == 'true' }}
         env:
           CGO_ENABLED: "0"
-        run: go test -count=1 -run '^TestPrepareDesktopSQLCipherSelfTestStorageIsPrivateBeforeOpen$' ./desktop_sqlcipher_storage.go ./desktop_sqlcipher_selftest_test.go
+        run: go test -count=1 -run '^TestPrepareDesktopSQLCipherSelfTestStorageIsPrivateBeforeOpen$' ./internal/desktop/desktop_sqlcipher_storage.go ./internal/desktop/desktop_sqlcipher_selftest_test.go
       - name: Setup Node for monitoring evidence
         if: ${{ always() && env.CI_MONITORING == 'true' }}
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

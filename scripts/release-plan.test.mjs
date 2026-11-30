@@ -53,11 +53,14 @@ test('fixing a product release workflow resumes that product at the current VERS
 test('VERSION changes validate both product builds in pull requests', () => {
   assert.deepEqual(releasePlan('pull_request', ['VERSION', 'docs/releases/2.6.2.md']), { desktop: true, docker: true })
 })
+test('PR changes to the server command validate the Docker release build', () => {
+  assert.equal(releasePlan('pull_request', ['cmd/omni-money-server/main.go']).docker, true)
+})
 test('PR license and orchestration changes validate both product builds', () => {
   for (const path of ['licenses/approved.json', 'frontend/src/generated/thirdPartyNotices.json', 'scripts/oss-notices.mjs', 'scripts/release-plan.mjs', '.github/workflows/ci.yml', 'build/locks/docker.json', '.github/actions/setup-fixed-docker/action.yml']) {
     assert.deepEqual(releasePlan('pull_request', [path]), { desktop: true, docker: true })
   }
-  assert.deepEqual(releasePlan('pull_request', ['docs/how-to-use.md']), { desktop: false, docker: false })
+  assert.deepEqual(releasePlan('pull_request', ['docs/guide/how-to-use.md']), { desktop: false, docker: false })
   for (const path of ['scripts/setup-fixed-docker.sh', 'scripts/setup-fixed-macos.sh', 'scripts/setup-fixed-trivy.sh']) {
     assert.deepEqual(releasePlan('pull_request', [path]), { desktop: true, docker: true })
   }

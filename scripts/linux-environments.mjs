@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('..', import.meta.url))
 export const workflowPaths = ['ci.yml', 'release-desktop.yml', 'release-docker.yml', 'wails-dev-integration.yml']
   .map(name => `.github/workflows/${name}`)
-export const capturePaths = ['.github/workflows/capture-build-environments.yml', 'docs/environment-snapshots.md',
+export const capturePaths = ['.github/workflows/capture-build-environments.yml', 'docs/development/environment-snapshots.md',
   ...['ubuntu', 'alpine-builder', 'alpine-runtime'].map(name => `build/environments/${name}.Dockerfile`)]
 
 function withoutVerifiedOfflineApkInstall(dockerfile, image) {

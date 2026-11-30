@@ -32,7 +32,7 @@ services:
         max-size: "${OMNI_LOG_MAX_SIZE:-10m}"
         max-file: "${OMNI_LOG_MAX_FILES:-3}"
     # Pangolin/Newt から同じ Docker network 上のサービス名で接続する。
-    # ホストへの ports 公開は行わない。ローカル開発時だけ compose.local.yaml
+    # ホストへの ports 公開は行わない。ローカル開発時だけ deploy/compose/compose.local.yaml
     # を重ねて、Webポートを127.0.0.1へ公開する。
     expose:
       - "4000"
@@ -62,7 +62,7 @@ services:
       PASSKEY_RP_ID: "${PASSKEY_RP_ID:-}"
       PASSKEY_ORIGINS: "${PASSKEY_ORIGINS:-}"
       # Set this to the exact public Pangolin hostname(s), comma-separated.
-      # Empty is allowed through Compose interpolation so compose.local.yaml
+      # Empty is allowed through Compose interpolation so deploy/compose/compose.local.yaml
       # can supply its loopback allowlist. In the Pangolin base deployment the
       # application itself rejects an empty value before opening a listener.
       ALLOWED_HOSTS: "${ALLOWED_HOSTS:-}"

@@ -296,7 +296,9 @@ jobs:
           export CGO_ENABLED=1
           if [ "$RUNNER_OS" = "Linux" ]; then
             export CGO_CFLAGS="-I${SQLCIPHER_PREFIX}/include"
-            export CGO_LDFLAGS="-L${SQLCIPHER_PREFIX}/lib -lcrypto"
+            # Ubuntu's --as-needed linker needs the SQLCipher archive's
+            # OpenSSL references before it decides whether to keep libcrypto.
+            export CGO_LDFLAGS="-L${SQLCIPHER_PREFIX}/lib ${SQLCIPHER_PREFIX}/lib/libsqlite3.a -lcrypto"
             BUILD_TAGS="gtk3,libsqlite3,sqlite_omit_load_extension"
           else
             OPENSSL_PREFIX="${{ runner.temp }}/omni-openssl-3.5.9"
@@ -324,8 +326,7 @@ jobs:
           export CGO_CFLAGS="-I${SQLCIPHER_WINDOWS}/include -I${OPENSSL_WINDOWS}/include"
           export CGO_LDFLAGS="-L${SQLCIPHER_WINDOWS}/lib ${SQLCIPHER_WINDOWS}/lib/libsqlite3.a ${OPENSSL_WINDOWS}/lib/libcrypto.a -lbcrypt -lws2_32 -lcrypt32 -lgdi32"
           "$WAILS_EXE" build --tags "libsqlite3,sqlite_omit_load_extension"
-          # The real frontend build must populate main.go's embedded assets first.
-          go test -mod=readonly -count=1 -tags "libsqlite3,sqlite_omit_load_extension" -run '^TestFixedCIWebview' .
+          go test -mod=readonly -count=1 -tags "libsqlite3,sqlite_omit_load_extension" -run '^TestFixedCIWebview' ./internal/desktop
           mkdir -p build/bin
           go build -mod=readonly -tags "dev,desktop,libsqlite3,sqlite_omit_load_extension" -o build/bin/omni-wails-dev.exe .
           WAILS_EVIDENCE_DIR="$(cygpath -u "$RUNNER_TEMP")"

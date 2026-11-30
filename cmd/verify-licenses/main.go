@@ -83,7 +83,7 @@ func verifyBuildInfo(info *debug.BuildInfo, expected manifest) error {
 			return fmt.Errorf("invalid or replaced release dependency")
 		}
 		seen[module.Path] = true
-		// A ./server.go build records our own module as a (devel) dependency
+		// A legacy file-based build records our own module as a (devel) dependency
 		// of command-line-arguments. Exclude only that exact application identity.
 		if module.Path == expected.ApplicationModule && module.Version == "(devel)" {
 			continue

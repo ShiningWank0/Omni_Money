@@ -6,7 +6,3 @@ import * as App from "./app.js";
 export {
     App
 };
-
-export {
-    DesktopVaultRecoveryResponse
-} from "./models.js";
