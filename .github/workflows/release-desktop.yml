@@ -296,7 +296,9 @@ jobs:
           export CGO_ENABLED=1
           if [ "$RUNNER_OS" = "Linux" ]; then
             export CGO_CFLAGS="-I${SQLCIPHER_PREFIX}/include"
-            export CGO_LDFLAGS="-L${SQLCIPHER_PREFIX}/lib -lcrypto"
+            # Ubuntu's --as-needed linker needs the SQLCipher archive's
+            # OpenSSL references before it decides whether to keep libcrypto.
+            export CGO_LDFLAGS="-L${SQLCIPHER_PREFIX}/lib ${SQLCIPHER_PREFIX}/lib/libsqlite3.a -lcrypto"
             BUILD_TAGS="gtk3,libsqlite3,sqlite_omit_load_extension"
           else
             OPENSSL_PREFIX="${{ runner.temp }}/omni-openssl-3.5.9"
