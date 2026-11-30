@@ -17,7 +17,7 @@
 #
 # The control DB key file, the data-at-rest attestation, and every user's
 # recovery code live OUTSIDE the data root by contract and are never captured
-# here; docs/disaster-recovery.md explains how they must be stored separately.
+# here; docs/operations/disaster-recovery.md explains how they must be stored separately.
 #
 # Usage:
 #   bash scripts/backup-data-root.sh [--dest DIR] [--keep N] [--no-start]

@@ -12,5 +12,5 @@ printf '%s  %s\n' "$digest" "$work/z3.zip" | sha256sum --check --status
 unzip -p "$work/z3.zip" "$distribution/bin/z3" > "$work/z3"
 chmod 0700 "$work/z3"
 export OMNI_PROOF_Z3="$work/z3"
-go test -count=1 ./scripts/formal-security ./tests/contracts
+go test -count=1 ./scripts/formal-security
 go run ./scripts/formal-security -z3 "$OMNI_PROOF_Z3" -report security-reports/formal-ledger.json

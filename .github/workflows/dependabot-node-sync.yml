@@ -53,8 +53,8 @@ jobs:
           if [ -n "$NODE_SYNC_CLIENT_ID" ] && [ -n "$NODE_SYNC_PRIVATE_KEY" ]; then
             echo 'configured=true' >> "$GITHUB_OUTPUT"
           else
-            echo '::warning::Node sync GitHub App is not configured; follow docs/dependency-updates.md'
-            echo '自動同期にはGitHub Appの初回設定が必要です。docs/dependency-updates.mdを参照してください。既存CIの整合性検査は引き続き有効です。' >> "$GITHUB_STEP_SUMMARY"
+            echo '::warning::Node sync GitHub App is not configured; follow docs/development/dependency-updates.md'
+            echo '自動同期にはGitHub Appの初回設定が必要です。docs/development/dependency-updates.mdを参照してください。既存CIの整合性検査は引き続き有効です。' >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Create repository-scoped short-lived write token
