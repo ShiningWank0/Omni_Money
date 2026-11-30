@@ -9,7 +9,7 @@
       <PanelCloseButton label="閉じてホームに戻る" :disabled="mutating.size > 0 || savingChoices" @click="$emit('close')" />
     </header>
 
-    <div class="duplicate-review-body">
+    <div class="duplicate-review-status">
       <p v-if="loading" role="status">重複を確認しています…</p>
       <div v-else-if="loadError" role="alert">
         <p>重複を確認できませんでした。</p>
@@ -17,36 +17,33 @@
       </div>
       <p v-else-if="!groups.length" role="status">重複候補はありません。</p>
       <template v-else>
-        <p class="review-instructions">画像を除く取引内容が一致しています。残す取引はそれぞれ「保存」を選んでください。</p>
+        <p class="review-instructions">画像とタグを除く取引内容が一致しています。残す取引はそれぞれ「保存」を選んでください。</p>
         <div v-if="keepError" class="keep-error" role="alert">
           <p>次回の検査から除外する設定を保存できませんでした。</p>
           <button type="button" :disabled="savingChoices" @click="syncChoices">再試行</button>
         </div>
-        <section v-for="group in groups" :key="group.key" :aria-labelledby="`duplicate-${group.key}`">
-          <div class="duplicate-group-header">
-            <h2 :id="`duplicate-${group.key}`">{{ itemName(group.candidates[0]) }} <span>{{ group.candidates.length }} 件</span></h2>
-            <div class="scroll-controls" :class="{ 'narrow-only': group.candidates.length === 2 }">
-              <button type="button" aria-label="前の候補" :disabled="!scrollPosition[group.key]?.previous"
-                :aria-controls="`cards-${group.key}`" @click="moveCards(group.key, -1)">‹</button>
-              <button type="button" aria-label="次の候補" :disabled="scrollPosition[group.key]?.last"
-                :aria-controls="`cards-${group.key}`" @click="moveCards(group.key, 1)">›</button>
-            </div>
-          </div>
-          <div :id="`cards-${group.key}`" class="duplicate-cards" tabindex="0" role="group"
-            :aria-label="`${itemName(group.candidates[0])}の候補を横に表示`" @scroll.passive="updateScroll(group.key, $event.target)">
-            <DuplicateReviewCard v-for="(candidate, index) in group.candidates" :key="candidate.key" :candidate="candidate"
-              :label="`${candidate.draft ? '仮データの' : ''}候補 ${index + 1}`" :fund-items="fundItems" :item-names="itemNames"
-              :credit-card-items="creditCardItems" :bank-account-items="bankAccountItems" @resolved="recordSave(group.key, $event)"
-              @busy="setBusy(candidate.key, $event)" @changed="$emit('changed')" />
-          </div>
-        </section>
+        <p class="duplicate-group-title" aria-hidden="true">
+          <strong>{{ itemName(activeGroup.candidates[0]) }}</strong>
+          <span>{{ activeGroup.candidates.length }} 件</span>
+        </p>
       </template>
+    </div>
+
+    <div v-if="!loading && !loadError && groups.length" class="duplicate-review-body" role="region" aria-label="重複候補"
+      tabindex="0" @scroll.passive.self="updateActiveGroup">
+      <section v-for="group in groups" :key="group.key" class="duplicate-cards" tabindex="0"
+        :aria-label="`${itemName(group.candidates[0])}の候補 ${group.candidates.length} 件を横に表示`">
+        <DuplicateReviewCard v-for="(candidate, index) in group.candidates" :key="candidate.key" :candidate="candidate"
+          :label="`${candidate.draft ? '仮データの' : ''}候補 ${index + 1}`" :fund-items="fundItems" :item-names="itemNames"
+          :credit-card-items="creditCardItems" :bank-account-items="bankAccountItems" @resolved="recordSave(group.key, $event)"
+          @busy="setBusy(candidate.key, $event)" @changed="$emit('changed')" />
+      </section>
     </div>
   </main>
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { getDuplicateReviewGroups, saveDuplicateReviewExemptions } from '../utils/api.js'
 import DuplicateReviewCard from './DuplicateReviewCard.vue'
 import PanelCloseButton from './PanelCloseButton.vue'
@@ -60,7 +57,8 @@ const loadError = ref(false)
 const keepError = ref(false)
 const savingChoices = ref(false)
 const mutating = ref(new Set())
-const scrollPosition = ref({})
+const activeGroupIndex = ref(0)
+const activeGroup = computed(() => groups.value[activeGroupIndex.value])
 const explicitSaves = new Map()
 const session = new AbortController()
 let choicesChanged = false
@@ -72,14 +70,13 @@ function itemName(candidate) {
   return (candidate.transaction || candidate.draft.transaction).item
 }
 
-function updateScroll(key, track) {
-  scrollPosition.value[key] = { previous: track.scrollLeft > 1, last: track.scrollWidth - track.clientWidth - track.scrollLeft < 2 }
-}
-
-function moveCards(key, direction) {
-  const track = document.getElementById(`cards-${key}`)
-  const distance = track.children[1].offsetLeft - track.children[0].offsetLeft
-  track.scrollBy({ left: direction * distance, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+function updateActiveGroup(event) {
+  const { children, scrollTop } = event.currentTarget
+  const top = scrollTop + 1
+  let index = activeGroupIndex.value
+  while (index > 0 && children[index].offsetTop > top) index--
+  while (index + 1 < children.length && children[index + 1].offsetTop <= top) index++
+  activeGroupIndex.value = index
 }
 
 function setBusy(key, busy) {
@@ -92,6 +89,7 @@ async function load() {
   loadError.value = false
   try {
     groups.value = await getDuplicateReviewGroups(session.signal)
+    activeGroupIndex.value = 0
   } catch {
     if (!session.signal.aborted) loadError.value = true
   } finally {
@@ -149,11 +147,13 @@ async function syncChoices() {
 
 <style scoped>
 .duplicate-review {
+  --review-gutter: clamp(.85rem, 3vw, 2.5rem);
   position: fixed;
   inset: 0;
   z-index: 25;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+  overflow: hidden;
   background: var(--omni-surface-muted, #f3f8f5);
   color: var(--omni-text, #233c32);
 }
@@ -167,30 +167,25 @@ async function syncChoices() {
   border-bottom: 1px solid var(--omni-border, #d7e2dd);
 }
 .duplicate-review-header h1 { font-size: 1.25rem; margin: 0; }
+.duplicate-review-status { padding: 0 var(--review-gutter); }
 .duplicate-review-body {
+  position: relative;
   box-sizing: border-box;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
-  padding: 0 clamp(.85rem, 3vw, 2.5rem) max(1.5rem, env(safe-area-inset-bottom));
+  padding: .25rem var(--review-gutter) max(1.5rem, env(safe-area-inset-bottom));
   scrollbar-gutter: stable;
 }
-.duplicate-group-header { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin: 1.25rem 0 .55rem; }
-.duplicate-review-body h2 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
-.duplicate-review-body h2 span { margin-left: .35rem; font-size: .875rem; font-weight: 500; }
-.scroll-controls { display: flex; gap: .35rem; flex-shrink: 0; }
-.scroll-controls button {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--omni-border, #d7e2dd);
-  border-radius: 10px;
-  background: #fff;
-  color: inherit;
-  font-size: 1.45rem;
-  line-height: 1;
-  cursor: pointer;
+.duplicate-group-title {
+  display: flex;
+  align-items: baseline;
+  gap: .5rem;
+  margin: 0 0 .45rem;
+  font-size: 1.05rem;
 }
-.scroll-controls button:disabled { opacity: .45; cursor: default; }
+.duplicate-group-title strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duplicate-group-title span { flex-shrink: 0; font-size: .875rem; }
 .review-instructions { margin: 1rem 0; font-size: .9rem; }
 .keep-error { color: #8a2525; }
 .duplicate-cards {
@@ -200,16 +195,15 @@ async function syncChoices() {
   gap: .75rem;
   align-items: stretch;
   overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   padding-bottom: .6rem;
 }
-.duplicate-cards:focus-visible { outline: 2px solid #12866a; outline-offset: 3px; }
+.duplicate-cards + .duplicate-cards { margin-top: 1.5rem; }
+:is(.duplicate-cards, .duplicate-review-body):focus-visible { outline: 2px solid var(--omni-focus); outline-offset: -2px; }
 @media (max-width: 700px) {
   .duplicate-cards { grid-auto-columns: calc((100% - .75rem) / 1.2); }
   .duplicate-review-body { scrollbar-gutter: auto; }
-}
-@media (min-width: 701px) {
-  .scroll-controls.narrow-only { display: none; }
 }
 </style>
