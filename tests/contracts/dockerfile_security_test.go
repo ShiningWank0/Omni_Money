@@ -1,9 +1,13 @@
-package main
+package contracts
 
 import (
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -11,12 +15,13 @@ import (
 var pinnedImagePattern = regexp.MustCompile(`^[A-Za-z0-9./:_-]+@sha256:[0-9a-f]{64}$`)
 
 func TestDockerVerifiesFinalPublicOutputs(t *testing.T) {
-	contents, err := os.ReadFile("Dockerfile")
-	if err != nil {
-		t.Fatal(err)
-	}
+	contents := readRepositoryFile(t, "Dockerfile")
 	dockerfile := string(contents)
-	runtime := dockerfile[strings.LastIndex(dockerfile, "\nFROM "):]
+	runtimeStart := strings.LastIndex(dockerfile, "\nFROM ")
+	if runtimeStart < 0 {
+		t.Fatal("Dockerfile has no runtime stage")
+	}
+	runtime := dockerfile[runtimeStart:]
 	lastRun := strings.LastIndex(runtime, "\nRUN ")
 	if lastRun < 0 {
 		t.Fatal("runtime stage has no verification step")
@@ -35,10 +40,7 @@ func TestDockerVerifiesFinalPublicOutputs(t *testing.T) {
 }
 
 func TestDockerBaseImagesUsePinnedSupportedVersions(t *testing.T) {
-	contents, err := os.ReadFile("Dockerfile")
-	if err != nil {
-		t.Fatal(err)
-	}
+	contents := readRepositoryFile(t, "Dockerfile")
 
 	var images []string
 	for lineNumber, line := range strings.Split(string(contents), "\n") {
@@ -55,10 +57,7 @@ func TestDockerBaseImagesUsePinnedSupportedVersions(t *testing.T) {
 	if len(images) != 4 {
 		t.Fatalf("Dockerfile has %d pinned stages, want 4", len(images))
 	}
-	goMod, err := os.ReadFile("go.mod")
-	if err != nil {
-		t.Fatal(err)
-	}
+	goMod := readRepositoryFile(t, "go.mod")
 	toolchain := regexp.MustCompile(`(?m)^toolchain go([0-9]+\.[0-9]+\.[0-9]+)$`).FindSubmatch(goMod)
 	if len(toolchain) != 2 {
 		t.Fatal("go.mod must pin a Go toolchain with a patch version")
@@ -66,17 +65,11 @@ func TestDockerBaseImagesUsePinnedSupportedVersions(t *testing.T) {
 	if !strings.HasPrefix(images[1], "golang:"+string(toolchain[1])+"-alpine@sha256:") {
 		t.Errorf("backend builder must match go.mod toolchain %s: %s", toolchain[1], images[1])
 	}
-	nodeVersion, err := os.ReadFile(".node-version")
-	if err != nil {
-		t.Fatal(err)
-	}
+	nodeVersion := readRepositoryFile(t, ".node-version")
 	if !strings.HasPrefix(images[0], "node:"+strings.TrimSpace(string(nodeVersion))+"-alpine@sha256:") {
 		t.Errorf("frontend builder must match .node-version: %s", images[0])
 	}
-	contents, err = os.ReadFile("build/locks/linux-environments.json")
-	if err != nil {
-		t.Fatal(err)
-	}
+	contents = readRepositoryFile(t, "build/locks/linux-environments.json")
 	var lock struct {
 		Environments map[string]struct {
 			Image string `json:"image"`
@@ -91,10 +84,7 @@ func TestDockerBaseImagesUsePinnedSupportedVersions(t *testing.T) {
 }
 
 func TestDockerBuildPropagatesVersionToFrontendAndRuntime(t *testing.T) {
-	contents, err := os.ReadFile("Dockerfile")
-	if err != nil {
-		t.Fatal(err)
-	}
+	contents := readRepositoryFile(t, "Dockerfile")
 	dockerfile := string(contents)
 	firstFrom := strings.Index(dockerfile, "\nFROM ")
 	if firstFrom < 0 {
@@ -143,11 +133,28 @@ func TestDockerBuildPropagatesVersionToFrontendAndRuntime(t *testing.T) {
 	}
 }
 
-func TestComposeAppliesRuntimeSandboxAndMultiVaultBoundaries(t *testing.T) {
-	contents, err := os.ReadFile("compose.yaml")
-	if err != nil {
-		t.Fatal(err)
+func TestDockerBuildUsesSQLCipherServerAndChecksUnconfiguredStartup(t *testing.T) {
+	dockerfile := string(readRepositoryFile(t, "Dockerfile"))
+	instructions := strings.Split(strings.ReplaceAll(dockerfile, "\\\n", " "), "\n")
+	for i, line := range instructions {
+		instructions[i] = strings.Join(strings.Fields(line), " ")
 	}
+	for _, required := range []string{
+		"COPY cmd/omni-money-server/ ./cmd/omni-money-server/",
+		`RUN CGO_ENABLED=1 CGO_CFLAGS="-I/usr/local/include" CGO_LDFLAGS="-L/usr/local/lib" ` +
+			`go build -tags "server libsqlite3 sqlite_omit_load_extension" -ldflags "-X main.version=${VERSION} -s -w" ` +
+			`-o /omni_money_server ./cmd/omni-money-server && ` +
+			`LD_LIBRARY_PATH=/usr/local/lib /omni_money_server 2>&1 | grep -q "CONTROL_DB_PATH is required"`,
+		`ENTRYPOINT ["./omni_money_server"]`,
+	} {
+		if !slices.Contains(instructions, required) {
+			t.Errorf("Dockerfile must retain %q", required)
+		}
+	}
+}
+
+func TestComposeAppliesRuntimeSandboxAndMultiVaultBoundaries(t *testing.T) {
+	contents := readRepositoryFile(t, "compose.yaml")
 	compose := string(contents)
 	for _, required := range []string{
 		"read_only: true",
@@ -173,10 +180,7 @@ func TestComposeAppliesRuntimeSandboxAndMultiVaultBoundaries(t *testing.T) {
 	if strings.Contains(compose, "INITIAL_ADMIN_SETUP_TOKEN_FILE") || strings.Contains(compose, "omni_initial_admin_setup_token") {
 		t.Error("base compose must not retain the one-time initial administrator setup token")
 	}
-	bootstrapContents, err := os.ReadFile("compose.bootstrap.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
+	bootstrapContents := readRepositoryFile(t, "deploy/compose/compose.bootstrap.yaml")
 	bootstrap := string(bootstrapContents)
 	for _, required := range []string{
 		"INITIAL_ADMIN_SETUP_TOKEN_FILE: /run/secrets/omni_initial_admin_setup_token",
@@ -188,16 +192,35 @@ func TestComposeAppliesRuntimeSandboxAndMultiVaultBoundaries(t *testing.T) {
 		}
 	}
 
-	dockerfile, err := os.ReadFile("Dockerfile")
-	if err != nil {
-		t.Fatal(err)
-	}
+	dockerfile := readRepositoryFile(t, "Dockerfile")
 	if strings.Contains(string(dockerfile), "/app/snapshots") {
 		t.Error("Dockerfile must not create the unused root-filesystem snapshot directory")
 	}
 	for _, forbidden := range []string{"AUTH_PASSWORD_HASH", "DB_PATH=/app/data/omni_money.db", "AI_HOST_IP", "/omni-totp"} {
 		if strings.Contains(string(dockerfile), forbidden) || strings.Contains(compose, forbidden) {
 			t.Errorf("multi-user runtime contains legacy/unscoped setting %q", forbidden)
+		}
+	}
+}
+
+func TestComposeLocalOverlayBindsOnlyLoopback(t *testing.T) {
+	local := string(readRepositoryFile(t, "deploy/compose/compose.local.yaml"))
+	publishedPorts := regexp.MustCompile(`(?m)^    ports:\r?\n((?:      - .*\r?\n?)*)`).FindAllStringSubmatch(local, -1)
+	if len(publishedPorts) != 1 || strings.TrimSpace(publishedPorts[0][1]) != `- "127.0.0.1:${OMNI_WEB_PORT:-4000}:4000"` {
+		t.Error("local compose overlay must publish only the IPv4 loopback listener")
+	}
+}
+
+func TestLegacyComposeOverlaysAreAbsent(t *testing.T) {
+	root := repositoryRoot(t)
+	for _, path := range []string{
+		"compose.ai.yaml",
+		"compose.bootstrap.yaml",
+		"compose.local.yaml",
+		"deploy/compose/compose.ai.yaml",
+	} {
+		if _, err := os.Lstat(filepath.Join(root, path)); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("obsolete compose overlay %s must be absent (stat error: %v)", path, err)
 		}
 	}
 }

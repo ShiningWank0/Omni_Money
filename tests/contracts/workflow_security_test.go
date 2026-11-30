@@ -1,4 +1,4 @@
-package main
+package contracts
 
 import (
 	"fmt"
@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -13,7 +14,8 @@ import (
 var actionCommitPattern = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
 func TestGitHubActionsArePinnedAndCheckoutDropsCredentials(t *testing.T) {
-	workflowPaths, err := filepath.Glob(filepath.Join(".github", "workflows", "*.yml"))
+	root := repositoryRoot(t)
+	workflowPaths, err := filepath.Glob(filepath.Join(root, ".github", "workflows", "*.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +25,7 @@ func TestGitHubActionsArePinnedAndCheckoutDropsCredentials(t *testing.T) {
 
 	// Composite actions execute at the checked-out commit too. Their nested
 	// external actions must satisfy the same immutable-SHA rule.
-	err = filepath.WalkDir(filepath.Join(".github", "actions"), func(path string, entry fs.DirEntry, walkErr error) error {
+	err = filepath.WalkDir(filepath.Join(root, ".github", "actions"), func(path string, entry fs.DirEntry, walkErr error) error {
 		if os.IsNotExist(walkErr) {
 			return nil
 		}
@@ -57,7 +59,7 @@ func TestGitHubActionsArePinnedAndCheckoutDropsCredentials(t *testing.T) {
 			// Repository-local workflows/actions inherit the checkout's commit.
 			// Permit only existing definitions within .github; never path traversal.
 			if strings.HasPrefix(action, "./") {
-				if err := validateLocalAction(action); err != nil {
+				if err := validateLocalAction(root, action); err != nil {
 					t.Errorf("%s:%d: %v", workflowPath, index+1, err)
 				}
 				continue
@@ -77,19 +79,19 @@ func TestGitHubActionsArePinnedAndCheckoutDropsCredentials(t *testing.T) {
 	}
 }
 
-func validateLocalAction(action string) error {
+func validateLocalAction(root, action string) error {
 	if strings.Contains(action, "..") || strings.ContainsAny(action, "@\\") {
 		return fmt.Errorf("invalid local action: %s", action)
 	}
 	path := strings.TrimPrefix(action, "./")
 	if strings.HasPrefix(path, ".github/actions/") {
 		for _, name := range []string{"action.yml", "action.yaml"} {
-			if info, err := os.Stat(filepath.Join(path, name)); err == nil && info.Mode().IsRegular() {
+			if info, err := os.Stat(filepath.Join(root, path, name)); err == nil && info.Mode().IsRegular() {
 				return nil
 			}
 		}
 	} else if strings.HasPrefix(path, ".github/workflows/") && strings.HasSuffix(path, ".yml") {
-		if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() {
+		if info, err := os.Stat(filepath.Join(root, path)); err == nil && info.Mode().IsRegular() {
 			return nil
 		}
 	}
@@ -97,22 +99,19 @@ func validateLocalAction(action string) error {
 }
 
 func TestLocalActionDefinitionsStayInsideRepository(t *testing.T) {
+	root := repositoryRoot(t)
 	for _, path := range []string{"./.github/actions/../outside", "./.github/actions/missing", "./scripts", "./.github/workflows/ci.yml@main"} {
-		if validateLocalAction(path) == nil {
+		if validateLocalAction(root, path) == nil {
 			t.Errorf("accepted invalid local definition %s", path)
 		}
 	}
-	if err := validateLocalAction("./.github/workflows/ci.yml"); err != nil {
+	if err := validateLocalAction(root, "./.github/workflows/ci.yml"); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestDesktopReleaseUsesLeastPrivilegeAndReproducibleTools(t *testing.T) {
-	contents, err := os.ReadFile(filepath.Join(".github", "workflows", "release-desktop.yml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	workflow := string(contents)
+	workflow := string(readRepositoryFile(t, ".github/workflows/release-desktop.yml"))
 	for _, required := range []string{
 		"permissions: {}",
 		"prepare:",
@@ -150,11 +149,7 @@ func TestDesktopReleaseUsesLeastPrivilegeAndReproducibleTools(t *testing.T) {
 }
 
 func TestDockerPullRequestsCannotPublishImages(t *testing.T) {
-	contents, err := os.ReadFile(filepath.Join(".github", "workflows", "release-docker.yml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	workflow := string(contents)
+	workflow := string(readRepositoryFile(t, ".github/workflows/release-docker.yml"))
 	start := strings.Index(workflow, "\n  build-check:\n")
 	end := strings.Index(workflow, "\n  prepare:\n")
 	if start < 0 || end <= start {
@@ -181,7 +176,11 @@ func TestDockerPullRequestsCannotPublishImages(t *testing.T) {
 	if !strings.Contains(check, "packages: read") {
 		t.Error("Docker PR image access must remain read-only")
 	}
-	prepare := workflow[end:strings.Index(workflow, "\n  build:\n")]
+	build := strings.Index(workflow, "\n  build:\n")
+	if build <= end {
+		t.Fatal("Docker release prepare/build jobs are missing or out of order")
+	}
+	prepare := workflow[end:build]
 	if !strings.Contains(prepare, "if: github.event_name != 'pull_request'") {
 		t.Error("release prepare must run for release pushes and rehearsals, never for PRs")
 	}
@@ -223,11 +222,7 @@ func TestDockerPRSecretExceptionRequiresExactTokenExpression(t *testing.T) {
 }
 
 func TestDockerReleasePassesVersionBuildArg(t *testing.T) {
-	contents, err := os.ReadFile(filepath.Join(".github", "workflows", "release-docker.yml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	workflow := string(contents)
+	workflow := string(readRepositoryFile(t, ".github/workflows/release-docker.yml"))
 	for _, required := range []string{
 		"build-args: VERSION=${{ env.APP_VERSION }}",
 		"push-by-digest=true",
@@ -276,21 +271,14 @@ func TestDockerReleasePassesVersionBuildArg(t *testing.T) {
 }
 
 func TestDesktopReleaseSharesPreparedVersionWithWails(t *testing.T) {
-	contents, err := os.ReadFile(filepath.Join(".github", "workflows", "release-desktop.yml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	workflow := string(contents)
+	workflow := string(readRepositoryFile(t, ".github/workflows/release-desktop.yml"))
 	buildStart := strings.Index(workflow, "\n  build:\n")
 	attestStart := strings.Index(workflow, "\n  attest:\n")
 	if buildStart < 0 || attestStart <= buildStart {
 		t.Fatal("release workflow build job is missing or out of order")
 	}
 	buildJob := workflow[buildStart:attestStart]
-	recipe, err := os.ReadFile("scripts/build-wails-v3.mjs")
-	if err != nil {
-		t.Fatal(err)
-	}
+	recipe := readRepositoryFile(t, "scripts/build-wails-v3.mjs")
 	if !strings.Contains(string(recipe), "'-X main.version=' + version") || !strings.Contains(string(recipe), "process.env.APP_VERSION") {
 		t.Fatal("Wails build must embed the prepared application version")
 	}
@@ -305,45 +293,50 @@ func TestDesktopReleaseSharesPreparedVersionWithWails(t *testing.T) {
 }
 
 func TestCIUsesPinnedGoVulnerabilityScanner(t *testing.T) {
-	contents, err := os.ReadFile(filepath.Join(".github", "workflows", "ci.yml"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	contents := readRepositoryFile(t, ".github/workflows/ci.yml")
 	const command = "node scripts/security-reports.mjs govulncheck"
 	if count := strings.Count(string(contents), command); count != 1 {
 		t.Fatalf("CI must invoke the Go vulnerability report collector exactly once, got %d", count)
 	}
-	reporter, err := os.ReadFile(filepath.Join("scripts", "security-reports.mjs"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	reporter := readRepositoryFile(t, "scripts/security-reports.mjs")
 	if !strings.Contains(string(reporter), "govulncheckCommand('-json'") {
 		t.Fatal("report collector must use the shared scanner command")
 	}
-	helper, err := os.ReadFile("scripts/run-govulncheck.mjs")
-	if err != nil {
-		t.Fatal(err)
-	}
+	helper := readRepositoryFile(t, "scripts/run-govulncheck.mjs")
 	for _, required := range []string{"-mod=readonly", "./securitytools/govulncheck/go.mod", "golang.org/x/vuln/cmd/govulncheck"} {
 		if !strings.Contains(string(helper), required) {
 			t.Errorf("shared scanner command is missing %s", required)
 		}
 	}
-	manifest, err := os.ReadFile("scripts/securitytools/govulncheck/go.mod")
-	if err != nil {
-		t.Fatal(err)
-	}
+	manifest := readRepositoryFile(t, "scripts/securitytools/govulncheck/go.mod")
 	if !regexp.MustCompile(`(?m)^[ \t]*(?:require[ \t]+)?golang\.org/x/vuln[ \t]+v[0-9]+\.[0-9]+\.[0-9]+(?:[ \t]+// indirect)?[ \t]*$`).Match(manifest) {
 		t.Fatal("scanner module must pin an exact stable version")
 	}
 	if strings.Contains(string(manifest), "replace ") {
 		t.Fatal("scanner replacements require review")
 	}
-	release, err := os.ReadFile(".github/workflows/release-desktop.yml")
-	if err != nil {
-		t.Fatal(err)
-	}
+	release := readRepositoryFile(t, ".github/workflows/release-desktop.yml")
 	if !strings.Contains(string(release), "node scripts/run-govulncheck.mjs ./...") {
 		t.Fatal("release must use the same scanner module")
+	}
+}
+
+func TestCIBuildsSQLCipherServerAndValidatesComposeOverlays(t *testing.T) {
+	workflow := string(readRepositoryFile(t, ".github/workflows/ci.yml"))
+	lines := strings.Split(workflow, "\n")
+	for i, line := range lines {
+		lines[i] = strings.TrimPrefix(strings.TrimSpace(line), "run: ")
+	}
+	for _, required := range []string{
+		`go build -tags "server libsqlite3 sqlite_omit_load_extension" -o /tmp/omni_money_server ./cmd/omni-money-server`,
+		"docker compose -f compose.yaml -f deploy/compose/compose.bootstrap.yaml config --quiet",
+		"docker compose -f compose.yaml -f deploy/compose/compose.bootstrap.yaml -f deploy/compose/compose.local.yaml config --quiet",
+	} {
+		if !slices.Contains(lines, required) {
+			t.Errorf("CI is missing %q", required)
+		}
+	}
+	if strings.Contains(workflow, "compose.ai.yaml") {
+		t.Error("CI must not reference the removed AI compose overlay")
 	}
 }
