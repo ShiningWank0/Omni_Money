@@ -466,8 +466,8 @@
     {
       "id": "go:golang.org/x/time",
       "name": "golang.org/x/time",
-      "version": "v0.15.0",
-      "url": "https://pkg.go.dev/golang.org/x/time@v0.15.0",
+      "version": "v0.16.0",
+      "url": "https://pkg.go.dev/golang.org/x/time@v0.16.0",
       "targets": [
         "server-linux-amd64",
         "server-linux-arm64"
