@@ -140,20 +140,24 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 430 }
     await accountClose.click()
     await expect(page.locator('#account-dropdown')).toHaveCount(0)
 
-    for (const [label, selector] of [
-      ['CSVインポート', '.csv-import-modal'],
-      ['クレジットカード設定', '.cc-settings-modal'],
-      ['銀行口座設定', '.cc-settings-modal'],
+    for (const [label, selector, fromUserSettings = false] of [
+      ['ユーザー設定', '.user-settings-card'],
+      ['CSVインポート', '.csv-import-modal', true],
+      ['クレジットカード設定', '.cc-settings-modal', true],
+      ['銀行口座設定', '.cc-settings-modal', true],
       ['残高推移グラフ表示', '.graph-modal'],
       ['タグ別分析', '.tag-chart-modal'],
-      ['タグ管理', '.tag-manager'],
-      ['スナップショット管理', '.snapshot-modal'],
-      ['認証情報の管理', '.credential-card'],
-      ['パスキー設定', '.passkey-card'],
+      ['タグ管理', '.tag-manager', true],
+      ['スナップショット管理', '.snapshot-modal', true],
+      ['認証情報の管理', '.credential-card', true],
+      ['パスキー設定', '.passkey-card', true],
       ['サーバーユーザー管理', '.admin-card'],
     ]) {
       await page.getByRole('button', { name: 'メニューを開く', exact: true }).click()
-      await menu.getByRole('button', { name: label, exact: true }).click()
+      const settings = page.getByRole('dialog', { name: 'ユーザー設定', exact: true })
+      if (fromUserSettings) await menu.getByRole('button', { name: 'ユーザー設定', exact: true }).click()
+      await (fromUserSettings ? settings : menu).getByRole('button', { name: label, exact: true }).click()
+      if (fromUserSettings) await expect(settings).toHaveCount(0)
       const panel = page.locator(selector)
       const close = panel.getByRole('button', { name: '閉じる', exact: true }).filter({ has: page.locator('[aria-hidden="true"]') })
       await expectUsableClose(close)
@@ -165,6 +169,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 430 }
       await expectCloseWhileScrolling(panel, close)
       await close.click()
       await expect(panel).toHaveCount(0)
+      await expect(settings).toHaveCount(0)
     }
 
     await page.getByRole('button', { name: '新しい取引を追加', exact: true }).filter({ visible: true }).click()
@@ -183,7 +188,8 @@ test('floating close follows the panel corner when the viewport is resized', asy
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await page.getByRole('button', { name: 'メニューを開く', exact: true }).click()
-  await page.locator('#side-menu').getByRole('button', { name: 'クレジットカード設定', exact: true }).click()
+  await page.locator('#side-menu').getByRole('button', { name: 'ユーザー設定', exact: true }).click()
+  await page.getByRole('dialog', { name: 'ユーザー設定' }).getByRole('button', { name: 'クレジットカード設定', exact: true }).click()
   const panel = page.locator('.cc-settings-modal')
   const close = panel.locator(':scope > .panel-floating-close')
   for (const viewport of [{ width: 320, height: 568 }, { width: 1280, height: 900 }, { width: 390, height: 430 }]) {

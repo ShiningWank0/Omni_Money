@@ -65,10 +65,18 @@ it('routes the restored emit through the generation gate and locks before comple
   expect(store.accounts).toEqual(['cash'])
 
   await wrapper.get('.hamburger-menu').trigger('click')
-  expect(wrapper.text()).not.toContain('MCP')
-  await clickButton(wrapper, 'スナップショット管理')
+  await clickButton(wrapper, 'ユーザー設定')
   await vi.dynamicImportSettled()
   await flushPromises()
+  const settings = wrapper.get('.user-settings-card')
+  expect(settings.text()).toContain('自動ロック設定')
+  for (const unavailable of ['外部連携', 'MCP', 'パスキー設定']) {
+    expect(settings.text()).not.toContain(unavailable)
+  }
+  await clickButton(settings, 'スナップショット管理')
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  expect(wrapper.find('.user-settings-card').exists()).toBe(false)
   await wrapper.get('.restore-btn').trigger('click')
   await wrapper.get('.confirm-yes-btn').trigger('click')
   await flushPromises()

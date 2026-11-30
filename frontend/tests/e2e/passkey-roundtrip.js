@@ -16,7 +16,8 @@ export async function verifyPasskeyRoundTrip(page) {
   try {
     await test.step('Register a resident passkey without PRF through the application', async () => {
       await page.locator('.hamburger-menu').click()
-      await page.locator('#side-menu').getByRole('button', { name: 'パスキー設定', exact: true }).click()
+      await page.locator('#side-menu').getByRole('button', { name: 'ユーザー設定', exact: true }).click()
+      await page.getByRole('dialog', { name: 'ユーザー設定', exact: true }).getByRole('button', { name: 'パスキー設定', exact: true }).click()
       const modal = page.getByRole('dialog', { name: 'パスキー設定', exact: true })
       await expect(modal).toBeVisible()
       await modal.getByRole('textbox', { name: 'パスキー名', exact: true }).fill('CI Chromium passkey')
