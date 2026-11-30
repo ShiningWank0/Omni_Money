@@ -13,10 +13,11 @@ const group = (item, key, firstID) => ({
   }))
 })
 
-async function mockReview(page) {
+async function mockReview(page, groups = [group('食料品', 'a', 11), group('交通費', 'b', 21)]) {
+  let reviewGroups = groups
+  const requests = { scans: 0, deletions: [] }
   const replies = {
-    '/api/auth/status': { authenticated: true, user: { id: 'duplicate-scroll-fixture' }, features: {} },
-    '/api/duplicate_review': [group('食料品', 'a', 11), group('交通費', 'b', 21)],
+    '/api/auth/status': { authenticated: true, user: { id: 'duplicate-scroll-fixture' }, csrf_token: 'fixture-csrf', features: {} },
     '/api/accounts': ['現金'],
     '/api/items': ['食料品', '交通費'],
     '/api/transactions': [],
@@ -27,13 +28,28 @@ async function mockReview(page) {
   }
   await page.route('**/api/**', route => {
     const path = new URL(route.request().url()).pathname
+    const method = route.request().method()
+    if (path === '/api/duplicate_review' && method === 'GET') {
+      requests.scans++
+      return route.fulfill({ json: reviewGroups.filter(group => group.candidates.length > 1) })
+    }
+    const ledgerID = path.match(/^\/api\/transactions\/(\d+)$/)
+    if (ledgerID && method === 'DELETE') {
+      const id = Number(ledgerID[1])
+      requests.deletions.push(id)
+      reviewGroups = reviewGroups.map(group => ({
+        ...group, candidates: group.candidates.filter(candidate => candidate.transaction.id !== id)
+      }))
+      return route.fulfill({ json: { message: '取引を削除しました' } })
+    }
     if (path.startsWith('/api/transaction_images/')) return route.fulfill({ json: { images: [] } })
     if (path.startsWith('/api/transaction_links/')) return route.fulfill({ json: [] })
-    if (route.request().method() !== 'GET' || !Object.hasOwn(replies, path)) {
+    if (method !== 'GET' || !Object.hasOwn(replies, path)) {
       return route.fulfill({ status: 404, json: { error: 'Unexpected scroll fixture request' } })
     }
     return route.fulfill({ json: replies[path] })
   })
+  return requests
 }
 
 const rect = locator => locator.evaluate(element => element.getBoundingClientRect().toJSON())
@@ -117,5 +133,58 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1024, height: 768 
     expect(await Promise.all([rect(menu), rect(close)])).toEqual(fixedRects)
     await close.click()
     await expect(page.locator('.transaction-table')).toBeVisible()
+  })
+}
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  test(`slides a surviving card left and rescans only on reopening at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const pair = group('食料品', 'a', 11)
+    pair.candidates = pair.candidates.slice(0, 2)
+    const requests = await mockReview(page, [pair])
+    await page.goto('/')
+    const openReview = async () => {
+      await page.getByRole('button', { name: 'メニューを開く' }).click()
+      await page.getByRole('button', { name: '重複を確認', exact: true }).click()
+    }
+    await openReview()
+
+    const review = page.getByRole('main', { name: '重複を確認' })
+    const track = review.locator('.duplicate-cards')
+    const cards = track.locator('article')
+    await expect(cards).toHaveCount(2)
+    const first = cards.first()
+    await first.getByRole('button', { name: '削除', exact: true }).click()
+    const start = (await rect(cards.nth(1))).left
+    const end = (await rect(first)).left
+    // Pause the actual move midway so the assertion is independent of runner speed.
+    await track.evaluate(element => {
+      element.addEventListener('transitionrun', event => {
+        if (event.propertyName !== 'transform' || event.target.parentElement !== element) return
+        const move = event.target.getAnimations().find(animation => animation.transitionProperty === 'transform')
+        if (!move) return
+        move.pause()
+        move.currentTime = move.effect.getTiming().duration / 2
+      })
+    })
+    await first.getByRole('button', { name: 'はい', exact: true }).click()
+    await expect(cards).toHaveCount(1)
+    expect(requests).toEqual({ scans: 1, deletions: [11] })
+    await expect.poll(async () => {
+      const { left } = await rect(first)
+      return left > end + 1 && left < start - 1
+    }).toBe(true)
+    await first.evaluate(card => {
+      card.getAnimations().find(animation => animation.transitionProperty === 'transform').finish()
+    })
+    await expect.poll(async () => (await rect(first)).left).toBeCloseTo(end)
+    await expect(first.getByRole('button', { name: '保存', exact: true })).toBeEnabled()
+    await expect(first.getByRole('button', { name: '削除', exact: true })).toBeEnabled()
+
+    await review.getByRole('button', { name: '閉じてホームに戻る' }).click()
+    await openReview()
+    await expect(review.getByText('重複候補はありません。')).toBeVisible()
+    expect(requests).toEqual({ scans: 2, deletions: [11] })
   })
 }

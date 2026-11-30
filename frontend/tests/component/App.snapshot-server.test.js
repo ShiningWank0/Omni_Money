@@ -990,12 +990,57 @@ it('reviews each duplicate independently and excludes only the two explicitly sa
   await flushPromises()
   expect(mcp.discardMcpDraft).toHaveBeenCalledExactlyOnceWith(draft.id, expect.any(AbortSignal))
   expect(api.deleteTransaction).not.toHaveBeenCalled()
-  expect(cards[2].text()).toBe('削除しました')
+  expect(wrapper.findAll('.duplicate-review-card')).toHaveLength(2)
 
   await wrapper.get('main .hamburger-menu').trigger('click')
   expect(wrapper.get('#side-menu').exists()).toBe(true)
   await clickButton(wrapper, '重複を確認')
   await wrapper.get('button[aria-label="閉じてホームに戻る"]').trigger('click')
   expect(wrapper.get('.transaction-table').exists()).toBe(true)
+  wrapper.unmount()
+})
+
+it('keeps the surviving card actionable until review closes and rescans when reopened', async () => {
+  const survivor = { ...existingTransaction, id: 8 }
+  let ledger = [existingTransaction, survivor]
+  const deleting = deferred()
+  api.getDuplicateReviewGroups.mockImplementation(async () => ledger.length < 2 ? [] : [{
+    key: 'd'.repeat(64), candidates: ledger.map((transaction, index) => ({ key: String(index).repeat(64), transaction }))
+  }])
+  api.deleteTransaction.mockImplementationOnce(async id => {
+    await deleting.promise
+    ledger = ledger.filter(row => row.id !== id)
+  })
+  const wrapper = await mountTransactionApp(ledger)
+  api.getTransactions.mockImplementation(async () => ledger)
+  const openReview = async () => {
+    await wrapper.get('.hamburger-menu').trigger('click')
+    await clickButton(wrapper, '重複を確認')
+    await vi.dynamicImportSettled()
+    await flushPromises()
+  }
+  await openReview()
+
+  const cards = wrapper.findAll('.duplicate-review-card')
+  const survivingForm = cards[1].get('form').element
+  await clickButton(cards[0], '削除')
+  await clickButton(cards[0], 'はい')
+  expect(api.deleteTransaction).toHaveBeenCalledExactlyOnceWith(existingTransaction.id)
+  expect(wrapper.findAll('.duplicate-review-card')).toHaveLength(2)
+
+  deleting.resolve()
+  await flushPromises()
+  expect(wrapper.findAll('.duplicate-review-card')).toHaveLength(1)
+  expect(wrapper.get('.duplicate-review-card form').element).toBe(survivingForm)
+  expect(api.getDuplicateReviewGroups).toHaveBeenCalledTimes(1)
+  expect(api.updateTransaction).not.toHaveBeenCalled()
+  expect(api.saveDuplicateReviewExemptions).not.toHaveBeenCalled()
+
+  await wrapper.get('button[aria-label="閉じてホームに戻る"]').trigger('click')
+  expect(wrapper.findAll('.transaction-table tbody tr[tabindex="0"]')).toHaveLength(1)
+  await openReview()
+  expect(wrapper.findAll('.duplicate-review-card')).toHaveLength(0)
+  expect(wrapper.text()).toContain('重複候補はありません。')
+  expect(api.getDuplicateReviewGroups).toHaveBeenCalledTimes(2)
   wrapper.unmount()
 })

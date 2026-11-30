@@ -87,3 +87,32 @@ func TestDuplicateReviewKeepsOnlySelectedPairs(t *testing.T) {
 		t.Fatal("expected distinct ledger rows with images loaded separately")
 	}
 }
+
+func TestDuplicateReviewAfterLedgerDeletionLeavesTheOtherTransaction(t *testing.T) {
+	_, service := openCoreTestService(t, "duplicate-delete")
+	request := saveTestRequest()
+	deleted, err := service.AddTransaction(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kept, err := service.AddTransaction(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	groups, err := service.DuplicateReviewGroups(t.Context(), false)
+	if err != nil || len(groups) != 1 || len(groups[0].Candidates) != 2 {
+		t.Fatalf("expected one duplicate pair: %+v %v", groups, err)
+	}
+
+	if err := service.DeleteTransaction(deleted.ID); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := service.GetTransactions("", "")
+	if err != nil || len(rows) != 1 || rows[0].ID != kept.ID || rows[0].Item != kept.Item || rows[0].Amount != kept.Amount {
+		t.Fatalf("expected only the untouched transaction: %+v %v", rows, err)
+	}
+	groups, err = service.DuplicateReviewGroups(t.Context(), false)
+	if err != nil || len(groups) != 0 {
+		t.Fatalf("a fresh scan must omit the now-single transaction: %+v %v", groups, err)
+	}
+}

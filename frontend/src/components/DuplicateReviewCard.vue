@@ -1,6 +1,6 @@
 <template>
   <article ref="card" class="duplicate-review-card" :class="{ 'draft-candidate': candidate.draft }" :aria-label="label">
-    <p v-if="decision" class="review-decision" role="status">{{ decision === 'saved' ? '保存しました' : '削除しました' }}</p>
+    <p v-if="saved" class="review-decision" role="status">保存しました</p>
     <div v-else-if="loadError" role="alert">
       <p>取引を読み込めませんでした。</p>
       <button type="button" @click="loadDraft">再読み込み</button>
@@ -26,13 +26,13 @@ const props = defineProps({
   creditCardItems: Array,
   bankAccountItems: Array
 })
-const emit = defineEmits(['busy', 'resolved', 'changed'])
+const emit = defineEmits(['busy', 'resolved', 'deleted', 'changed'])
 const card = ref(null)
 const transaction = shallowRef(null)
 const loadError = ref(false)
 const actionError = ref('')
 const busy = ref(false)
-const decision = ref('')
+const saved = ref(false)
 const controller = new AbortController()
 let observer
 let saveIntent
@@ -70,16 +70,15 @@ onBeforeUnmount(() => {
   observer?.disconnect()
 })
 
-async function applyDecision(next, operation, changed) {
-  if (busy.value || decision.value) return
+async function applyDecision(operation, onSuccess, changed) {
+  if (busy.value || saved.value) return
   busy.value = true
   actionError.value = ''
   emit('busy', true)
   try {
-    const saved = await operation()
+    const result = await operation()
     if (controller.signal.aborted) return
-    decision.value = next
-    emit('resolved', saved)
+    onSuccess(result)
     if (changed) emit('changed')
   } catch (error) {
     if (!controller.signal.aborted) actionError.value = error.message || '操作を確認できませんでした。'
@@ -92,7 +91,7 @@ async function applyDecision(next, operation, changed) {
 }
 
 function save(data) {
-  return applyDecision('saved', async () => {
+  return applyDecision(async () => {
     if (props.candidate.draft) {
       return await approveMcpDraft(props.candidate.draft.id, data, controller.signal)
     }
@@ -101,13 +100,16 @@ function save(data) {
     if (saveIntent?.body !== body) saveIntent = { body, id: isWailsMode ? undefined : globalThis.crypto.randomUUID() }
     const result = await updateTransaction(transaction.value.id, data, { requestID: saveIntent.id })
     return isWailsMode ? result : result.transaction
+  }, result => {
+    saved.value = true
+    emit('resolved', result)
   }, data !== null)
 }
 
 function remove() {
-  return applyDecision('deleted', () => props.candidate.draft
+  return applyDecision(() => props.candidate.draft
     ? discardMcpDraft(props.candidate.draft.id, controller.signal)
-    : deleteTransaction(transaction.value.id), true)
+    : deleteTransaction(transaction.value.id), () => emit('deleted'), true)
 }
 </script>
 

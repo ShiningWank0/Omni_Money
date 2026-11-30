@@ -19,12 +19,14 @@
       <template v-else>
         <section v-for="group in groups" :key="group.key" class="duplicate-review-group" :aria-labelledby="`duplicate-${group.key}`">
           <h2 :id="`duplicate-${group.key}`" class="duplicate-group-title">{{ itemName(group.candidates[0]) }}</h2>
-          <div class="duplicate-cards" role="group" :aria-label="`候補 ${group.candidates.length} 件`" tabindex="0">
+          <TransitionGroup tag="div" class="duplicate-cards" role="group" :aria-label="`候補 ${group.candidates.length} 件`"
+            tabindex="0" :css="false" move-class="duplicate-card-move">
             <DuplicateReviewCard v-for="(candidate, index) in group.candidates" :key="candidate.key" :candidate="candidate"
               :label="`${candidate.draft ? '仮データの' : ''}候補 ${index + 1}`" :fund-items="fundItems" :item-names="itemNames"
               :credit-card-items="creditCardItems" :bank-account-items="bankAccountItems" @resolved="recordSave(group.key, $event)"
+              @deleted="removeCandidate(group.key, candidate.key)"
               @busy="setBusy(candidate.key, $event)" @changed="$emit('changed')" />
-          </div>
+          </TransitionGroup>
           <div v-if="keepErrorGroup === group.key" class="keep-error" role="alert">
             <p>次回の検査から除外する設定を保存できませんでした。</p>
             <button type="button" :disabled="savingChoices" @click="syncChoices(group.key)">再試行</button>
@@ -64,6 +66,14 @@ function itemName(candidate) {
 function setBusy(key, busy) {
   if (busy) mutating.value.add(key)
   else mutating.value.delete(key)
+}
+
+function removeCandidate(groupKey, candidateKey) {
+  // Keep the current visit's candidates available for individual review.
+  // Reopening the screen loads a fresh scan from the ledger.
+  groups.value = groups.value.map(group => group.key === groupKey
+    ? { ...group, candidates: group.candidates.filter(candidate => candidate.key !== candidateKey) }
+    : group).filter(group => group.candidates.length)
 }
 
 async function load() {
@@ -189,7 +199,11 @@ async function syncChoices(groupKey) {
   padding-bottom: .6rem;
 }
 .duplicate-review-group + .duplicate-review-group { margin-top: 1.5rem; }
+.duplicate-card-move { transition: transform .22s ease-out; }
 :is(.duplicate-cards, .duplicate-review-body):focus-visible { outline: 2px solid var(--omni-focus); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) {
+  .duplicate-card-move { transition: none; }
+}
 @media (max-width: 700px) {
   .duplicate-cards { grid-auto-columns: calc((100% - .75rem) / 1.2); }
 }
