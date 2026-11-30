@@ -1,6 +1,6 @@
 # Omni Money Desktopビルド資材
 
-Wails Desktopアプリのアイコン・OS設定・installerテンプレートを保持します。build設定の正は [../wails.json](../wails.json) と [Desktop release workflow](../.github/workflows/release-desktop.yml) です。
+Wails Desktopアプリのアイコン・OS設定・installerテンプレートを保持します。build設定の正は [build/config.yml](config.yml) と [Desktop release workflow](../.github/workflows/release-desktop.yml) です。
 
 | Path | 用途 |
 | --- | --- |
@@ -21,4 +21,4 @@ workflowはbuildした成果物を起動して暗号化DB、wrong-key拒否、�
 
 ルートの [VERSION](../VERSION) からGoの `main.version` とFrontendの `VITE_APP_VERSION` へ同じ版を埋め込みます。これらの資材を削除して既定テンプレートへ戻す手順は使用せず、製品名・権限・manifestとrelease設定の整合性を維持してください。
 
-ローカルのSQLCipher source buildやOS別の重いbuildは明示的に依頼された場合だけ行い、正式な配布検証はCI/CDで行います。インストール・Vault作成・復旧は [利用ガイド](../docs/how-to-use.md)、鍵の境界は [SQLCipher鍵の運用](../docs/sqlcipher-key-operations.md) を参照してください。
+ローカルのSQLCipher source buildやOS別の重いbuildは明示的に依頼された場合だけ行い、正式な配布検証はCI/CDで行います。インストール・Vault作成・復旧は [利用ガイド](../docs/guide/how-to-use.md)、鍵の境界は [SQLCipher鍵の運用](../docs/operations/sqlcipher-key-operations.md) を参照してください。

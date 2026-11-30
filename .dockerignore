@@ -10,7 +10,6 @@
 !licenses/
 !licenses/approved.json
 !licenses/targets.json
-!server.go
 
 !backend/
 !backend/**
@@ -18,6 +17,8 @@
 !cmd/
 !cmd/draft-image-worker/
 !cmd/draft-image-worker/*.go
+!cmd/omni-money-server/
+!cmd/omni-money-server/*.go
 !cmd/omni-totp/
 !cmd/omni-totp/**
 !cmd/verify-public-assets/
