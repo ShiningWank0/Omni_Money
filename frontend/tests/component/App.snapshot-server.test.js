@@ -25,6 +25,8 @@ const api = vi.hoisted(() => ({
   getAccounts: vi.fn(),
   getTransactions: vi.fn(),
   getTransactionImages: vi.fn(),
+  getDuplicateReviewGroups: vi.fn(),
+  saveDuplicateReviewExemptions: vi.fn(),
   getCreditCardSettings: vi.fn(),
   getBankAccountSettings: vi.fn(),
   getFundItemFilterOrder: vi.fn(),
@@ -49,7 +51,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock('../../src/utils/api', () => ({ ...api, isWailsMode: false }))
 const mcp = vi.hoisted(() => ({
-  listMcpDrafts: vi.fn(), getMcpDraft: vi.fn(), approveMcpDraft: vi.fn(),
+  listMcpDrafts: vi.fn(), getMcpDraft: vi.fn(), approveMcpDraft: vi.fn(), discardMcpDraft: vi.fn(),
   listMcpConnections: vi.fn(), getMcpConsent: vi.fn(), grantMcpConsent: vi.fn(),
   denyMcpConsent: vi.fn(), issueMcpConnection: vi.fn()
 }))
@@ -932,10 +934,113 @@ it('keeps all server menu actions in the scroll area and logout in a separate fo
   const wrapper = await mountTransactionApp([])
   await wrapper.get('.hamburger-menu').trigger('click')
   expect(wrapper.get('.side-menu-items').findAll('button').map(button => button.text())).toEqual([
-    'CSVバックアップ', 'CSVインポート', '資金項目の表示順', 'クレジットカード設定', '銀行口座設定',
+    'CSVバックアップ', 'CSVインポート', '重複を確認', '資金項目の表示順', 'クレジットカード設定', '銀行口座設定',
     '残高推移グラフ表示', 'タグ別分析', 'タグ管理', 'スナップショット管理',
     '認証情報の管理', 'パスキー設定', 'サーバーユーザー管理', 'オープンソースライセンス'
   ])
   expect(wrapper.get('.side-menu > .logout-btn').text()).toBe('ログアウト')
   expect(wrapper.find('.side-menu-items .logout-btn').exists()).toBe(false)
+})
+
+it('reviews each duplicate independently and excludes only the two explicitly saved cards', async () => {
+  const a = 'a'.repeat(64)
+  const b = 'b'.repeat(64)
+  const draft = { id: 'demo-draft', transaction: { ...existingTransaction, id: undefined }, image_count: 0 }
+  const groups = [{ key: 'd'.repeat(64), candidates: [
+    { key: a, transaction: existingTransaction },
+    { key: b, transaction: { ...existingTransaction, id: 8 } },
+    { key: 'c'.repeat(64), draft }
+  ] }]
+  const afterTagEdit = [{ ...groups[0], candidates: [
+    { key: a, transaction: { ...existingTransaction, tags: [{ id: 5, name: 'food' }] } },
+    ...groups[0].candidates.slice(1)
+  ] }]
+  api.getDuplicateReviewGroups.mockResolvedValueOnce(groups).mockResolvedValue(afterTagEdit)
+  api.saveDuplicateReviewExemptions.mockResolvedValue()
+  api.getTransactionImages.mockResolvedValueOnce([{ id: 9, filename: 'receipt.png', data_url: 'data:image/png;base64,iVBORw0KGgo=' }])
+  mcp.getMcpDraft.mockResolvedValue(draft)
+  mcp.discardMcpDraft.mockResolvedValue()
+  const wrapper = await mountTransactionApp([existingTransaction])
+  await wrapper.get('.hamburger-menu').trigger('click')
+  await clickButton(wrapper, '重複を確認')
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  expect(wrapper.find('.transaction-table').exists()).toBe(false)
+  expect(wrapper.get('.duplicate-group-title').text()).toBe(existingTransaction.item)
+  const cards = wrapper.findAll('.duplicate-review-card')
+  expect(cards).toHaveLength(3)
+  expect(cards[0].get('img').attributes('alt')).toBe('receipt.png')
+  const save = card => card.get('form').trigger('submit')
+
+  await save(cards[0])
+  await flushPromises()
+  expect(cards[0].text()).toBe('保存しました')
+  expect(cards[1].get('form').exists()).toBe(true)
+  expect(api.saveDuplicateReviewExemptions).not.toHaveBeenCalled()
+  expect(mcp.approveMcpDraft).not.toHaveBeenCalled()
+
+  await save(cards[1])
+  await flushPromises()
+  expect(api.saveDuplicateReviewExemptions).toHaveBeenCalledExactlyOnceWith([`${a}:${b}`], expect.any(AbortSignal))
+  expect(cards[2].get('form').exists()).toBe(true)
+  expect(api.updateTransaction).not.toHaveBeenCalled()
+
+  await clickButton(cards[2], '削除')
+  await clickButton(cards[2], 'はい')
+  await flushPromises()
+  expect(mcp.discardMcpDraft).toHaveBeenCalledExactlyOnceWith(draft.id, expect.any(AbortSignal))
+  expect(api.deleteTransaction).not.toHaveBeenCalled()
+  expect(wrapper.findAll('.duplicate-review-card')).toHaveLength(2)
+
+  await wrapper.get('main .hamburger-menu').trigger('click')
+  expect(wrapper.get('#side-menu').exists()).toBe(true)
+  await clickButton(wrapper, '重複を確認')
+  await wrapper.get('button[aria-label="閉じてホームに戻る"]').trigger('click')
+  expect(wrapper.get('.transaction-table').exists()).toBe(true)
+  wrapper.unmount()
+})
+
+it('keeps the surviving card actionable until review closes and rescans when reopened', async () => {
+  const survivor = { ...existingTransaction, id: 8 }
+  let ledger = [existingTransaction, survivor]
+  const deleting = deferred()
+  api.getDuplicateReviewGroups.mockImplementation(async () => ledger.length < 2 ? [] : [{
+    key: 'd'.repeat(64), candidates: ledger.map((transaction, index) => ({ key: String(index).repeat(64), transaction }))
+  }])
+  api.deleteTransaction.mockImplementationOnce(async id => {
+    await deleting.promise
+    ledger = ledger.filter(row => row.id !== id)
+  })
+  const wrapper = await mountTransactionApp(ledger)
+  api.getTransactions.mockImplementation(async () => ledger)
+  const openReview = async () => {
+    await wrapper.get('.hamburger-menu').trigger('click')
+    await clickButton(wrapper, '重複を確認')
+    await vi.dynamicImportSettled()
+    await flushPromises()
+  }
+  await openReview()
+
+  const cards = wrapper.findAll('.duplicate-review-card')
+  const survivingForm = cards[1].get('form').element
+  await clickButton(cards[0], '削除')
+  await clickButton(cards[0], 'はい')
+  expect(api.deleteTransaction).toHaveBeenCalledExactlyOnceWith(existingTransaction.id)
+  expect(wrapper.findAll('.duplicate-review-card')).toHaveLength(2)
+
+  deleting.resolve()
+  await flushPromises()
+  expect(wrapper.findAll('.duplicate-review-card')).toHaveLength(1)
+  expect(wrapper.get('.duplicate-review-card form').element).toBe(survivingForm)
+  expect(api.getDuplicateReviewGroups).toHaveBeenCalledTimes(1)
+  expect(api.updateTransaction).not.toHaveBeenCalled()
+  expect(api.saveDuplicateReviewExemptions).not.toHaveBeenCalled()
+
+  await wrapper.get('button[aria-label="閉じてホームに戻る"]').trigger('click')
+  expect(wrapper.findAll('.transaction-table tbody tr[tabindex="0"]')).toHaveLength(1)
+  await openReview()
+  expect(wrapper.findAll('.duplicate-review-card')).toHaveLength(0)
+  expect(wrapper.text()).toContain('重複候補はありません。')
+  expect(api.getDuplicateReviewGroups).toHaveBeenCalledTimes(2)
+  wrapper.unmount()
 })

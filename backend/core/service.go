@@ -1676,7 +1676,11 @@ func parseDateStrict(dateStr string) (time.Time, error) {
 func parseTransactionDate(dateStr, timeStr string) (time.Time, error) {
 	if timeStr != "" {
 		combined := fmt.Sprintf("%s %s", dateStr, timeStr)
-		t, err := time.Parse("2006-01-02 15:04", combined)
+		format := "2006-01-02 15:04"
+		if len(timeStr) == len("15:04:05") {
+			format = "2006-01-02 15:04:05"
+		}
+		t, err := time.Parse(format, combined)
 		if err != nil {
 			return time.Time{}, fmt.Errorf("日時形式が正しくありません: %w", err)
 		}

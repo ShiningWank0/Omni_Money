@@ -159,6 +159,95 @@ export class CardReconciliationResponse {
     }
 }
 
+export class DuplicateReviewCandidate {
+    /**
+     * Creates a new DuplicateReviewCandidate instance.
+     * @param {Partial<DuplicateReviewCandidate>} [$$source = {}] - The source object to create the DuplicateReviewCandidate.
+     */
+    constructor($$source = {}) {
+        if (!("key" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["key"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {TransactionResponse | null | undefined}
+             */
+            this["transaction"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {MCPDraft | null | undefined}
+             */
+            this["draft"] = undefined;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DuplicateReviewCandidate instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {DuplicateReviewCandidate}
+     */
+    static createFrom($$source = {}) {
+        const $$createField1_0 = $$createType7;
+        const $$createField2_0 = $$createType9;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("transaction" in $$parsedSource) {
+            $$parsedSource["transaction"] = $$createField1_0($$parsedSource["transaction"]);
+        }
+        if ("draft" in $$parsedSource) {
+            $$parsedSource["draft"] = $$createField2_0($$parsedSource["draft"]);
+        }
+        return new DuplicateReviewCandidate(/** @type {Partial<DuplicateReviewCandidate>} */($$parsedSource));
+    }
+}
+
+export class DuplicateReviewGroup {
+    /**
+     * Creates a new DuplicateReviewGroup instance.
+     * @param {Partial<DuplicateReviewGroup>} [$$source = {}] - The source object to create the DuplicateReviewGroup.
+     */
+    constructor($$source = {}) {
+        if (!("key" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["key"] = "";
+        }
+        if (!("candidates" in $$source)) {
+            /**
+             * @member
+             * @type {DuplicateReviewCandidate[]}
+             */
+            this["candidates"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DuplicateReviewGroup instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {DuplicateReviewGroup}
+     */
+    static createFrom($$source = {}) {
+        const $$createField1_0 = $$createType11;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("candidates" in $$parsedSource) {
+            $$parsedSource["candidates"] = $$createField1_0($$parsedSource["candidates"]);
+        }
+        return new DuplicateReviewGroup(/** @type {Partial<DuplicateReviewGroup>} */($$parsedSource));
+    }
+}
+
 /**
  * LinkedTransactionResponse は紐付け取引のレスポンス（簡易情報）
  */
@@ -251,6 +340,56 @@ export class LinkedTransactionResponse {
 }
 
 /**
+ * MCPDraft is the owner's view of a pending submission. Only the detail view
+ * includes the sanitized images; a review ID is never returned to the AI.
+ */
+export class MCPDraft {
+    /**
+     * Creates a new MCPDraft instance.
+     * @param {Partial<MCPDraft>} [$$source = {}] - The source object to create the MCPDraft.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("transaction" in $$source)) {
+            /**
+             * @member
+             * @type {TransactionRequest}
+             */
+            this["transaction"] = (new TransactionRequest());
+        }
+        if (!("image_count" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["image_count"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MCPDraft instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {MCPDraft}
+     */
+    static createFrom($$source = {}) {
+        const $$createField1_0 = $$createType12;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("transaction" in $$parsedSource) {
+            $$parsedSource["transaction"] = $$createField1_0($$parsedSource["transaction"]);
+        }
+        return new MCPDraft(/** @type {Partial<MCPDraft>} */($$parsedSource));
+    }
+}
+
+/**
  * Tag はタグの構造体（Agent.md §6.6: 3階層タグシステム）
  */
 export class Tag {
@@ -306,7 +445,7 @@ export class Tag {
      * @returns {Tag}
      */
     static createFrom($$source = {}) {
-        const $$createField4_0 = $$createType7;
+        const $$createField4_0 = $$createType14;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("children" in $$parsedSource) {
             $$parsedSource["children"] = $$createField4_0($$parsedSource["children"]);
@@ -438,7 +577,7 @@ export class TagSummary {
      * @returns {TagSummary}
      */
     static createFrom($$source = {}) {
-        const $$createField6_0 = $$createType9;
+        const $$createField6_0 = $$createType16;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("children" in $$parsedSource) {
             $$parsedSource["children"] = $$createField6_0($$parsedSource["children"]);
@@ -482,7 +621,7 @@ export class TransactionImagePage {
      * @returns {TransactionImagePage}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType11;
+        const $$createField0_0 = $$createType18;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("images" in $$parsedSource) {
             $$parsedSource["images"] = $$createField0_0($$parsedSource["images"]);
@@ -722,7 +861,7 @@ export class TransactionRequest {
      * @returns {TransactionRequest}
      */
     static createFrom($$source = {}) {
-        const $$createField7_0 = $$createType13;
+        const $$createField7_0 = $$createType20;
         const $$createField8_0 = $$createType1;
         const $$createField9_0 = $$createType0;
         const $$createField10_0 = $$createType1;
@@ -861,8 +1000,8 @@ export class TransactionResponse {
      * @returns {TransactionResponse}
      */
     static createFrom($$source = {}) {
-        const $$createField11_0 = $$createType11;
-        const $$createField12_0 = $$createType7;
+        const $$createField11_0 = $$createType18;
+        const $$createField12_0 = $$createType14;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("images" in $$parsedSource) {
             $$parsedSource["images"] = $$createField11_0($$parsedSource["images"]);
@@ -881,11 +1020,18 @@ const $$createType2 = $Create.Map($Create.Any, $$createType1);
 const $$createType3 = $Create.Map($Create.Any, $$createType0);
 const $$createType4 = LinkedTransactionResponse.createFrom;
 const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = Tag.createFrom;
-const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = TagSummary.createFrom;
-const $$createType9 = $Create.Array($$createType8);
-const $$createType10 = TransactionImageResponse.createFrom;
+const $$createType6 = TransactionResponse.createFrom;
+const $$createType7 = $Create.Nullable($$createType6);
+const $$createType8 = MCPDraft.createFrom;
+const $$createType9 = $Create.Nullable($$createType8);
+const $$createType10 = DuplicateReviewCandidate.createFrom;
 const $$createType11 = $Create.Array($$createType10);
-const $$createType12 = TransactionImageRequest.createFrom;
-const $$createType13 = $Create.Array($$createType12);
+const $$createType12 = TransactionRequest.createFrom;
+const $$createType13 = Tag.createFrom;
+const $$createType14 = $Create.Array($$createType13);
+const $$createType15 = TagSummary.createFrom;
+const $$createType16 = $Create.Array($$createType15);
+const $$createType17 = TransactionImageResponse.createFrom;
+const $$createType18 = $Create.Array($$createType17);
+const $$createType19 = TransactionImageRequest.createFrom;
+const $$createType20 = $Create.Array($$createType19);

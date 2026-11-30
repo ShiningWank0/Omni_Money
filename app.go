@@ -401,6 +401,24 @@ func (a *App) SaveFundItemFilterOrder(order []string) error {
 	return service.SaveFundItemFilterOrder(order)
 }
 
+func (a *App) GetDuplicateReviewGroups() ([]models.DuplicateReviewGroup, error) {
+	service, release, err := a.borrowService()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	return service.DuplicateReviewGroups(context.Background(), false)
+}
+
+func (a *App) SaveDuplicateReviewExemptions(pairs []string) error {
+	service, release, err := a.borrowService()
+	if err != nil {
+		return err
+	}
+	defer release()
+	return service.SaveDuplicateReviewExemptions(context.Background(), pairs)
+}
+
 // --- CSV ---
 
 // BackupToCSVFile does not retain a service lease while the native directory

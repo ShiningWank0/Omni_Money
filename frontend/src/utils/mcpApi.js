@@ -74,8 +74,10 @@ export async function getMcpDraft(id, signal) {
 }
 
 export async function approveMcpDraft(id, transaction, signal) {
-  await expectVoid(await request(`drafts/${segment(id)}/approve`, signal, 'POST',
-    { transaction: draftScalars(transaction) }), schema.success)
+  const saved = await expectJSON(await request(`drafts/${segment(id)}/approve`, signal, 'POST',
+    { transaction: draftScalars(transaction) }), value => schema.success(value) &&
+      (value.transaction === undefined || schema.transaction(value.transaction)))
+  return saved.transaction
 }
 
 export async function discardMcpDraft(id, signal) {

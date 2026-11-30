@@ -105,6 +105,7 @@ func NewRouterWithError() (http.Handler, error) {
 	mux.HandleFunc("/api/ai-console/analysis", methodGuard(http.MethodPost, handleAIConsoleProxy("/api/v1/ai/analysis")))
 
 	registerFinancialRoutes(mux)
+	mux.HandleFunc("GET /api/duplicate_review", handleDuplicateReview(false))
 
 	// Snapshot lifecycle remains on the legacy router until the dedicated
 	// per-vault restore coordinator is introduced.
@@ -148,6 +149,7 @@ func registerFinancialRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/bank_account_settings", handleBankAccountSettings)
 	mux.HandleFunc("GET /api/fund_item_filter_order", handleGetFundItemFilterOrder)
 	mux.HandleFunc("POST /api/fund_item_filter_order", handleSaveFundItemFilterOrder)
+	mux.HandleFunc("POST /api/duplicate_review/keep", handleSaveDuplicateReview)
 	mux.HandleFunc("/api/backup_csv", methodGuard(http.MethodGet, handleBackupCSV))
 	mux.HandleFunc("/api/import_csv", methodGuard(http.MethodPost, handleImportCSV))
 	mux.HandleFunc("/api/transaction_images/", handleTransactionImages)
@@ -487,6 +489,44 @@ func handleSaveFundItemFilterOrder(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, err.Error(), http.StatusBadRequest)
 		return
 	} else if err != nil {
+		writeFinancialError(w, err, http.StatusInternalServerError)
+		return
+	}
+	jsonResponse(w, map[string]bool{"success": true}, http.StatusOK)
+}
+
+func handleDuplicateReview(includeDrafts bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		service, ok := financialService(w, r)
+		if !ok {
+			return
+		}
+		groups, err := service.DuplicateReviewGroups(r.Context(), includeDrafts)
+		if err != nil {
+			writeFinancialError(w, err, http.StatusInternalServerError)
+			return
+		}
+		jsonResponse(w, groups, http.StatusOK)
+	}
+}
+
+func handleSaveDuplicateReview(w http.ResponseWriter, r *http.Request) {
+	service, ok := financialService(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Pairs []string `json:"pairs"`
+	}
+	if !decodeStrictServerJSONLimit(w, r, &body, 128*1024) {
+		return
+	}
+	err := service.SaveDuplicateReviewExemptions(r.Context(), body.Pairs)
+	if errors.Is(err, core.ErrInvalidDuplicateReview) {
+		jsonError(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if err != nil {
 		writeFinancialError(w, err, http.StatusInternalServerError)
 		return
 	}
