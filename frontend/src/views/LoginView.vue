@@ -134,7 +134,7 @@ import {
 } from '../utils/api'
 import { passkeysSupported } from '../utils/passkeys'
 import { validateNewPassword, validatePasswordBytes } from '../utils/passwordPolicy'
-import { mcpChallenge, withMcpChallenge } from '../utils/mcp'
+import { takeMcpChallenge, withMcpChallenge } from '../utils/mcp'
 import { replaceLocation } from '../utils/navigation'
 import {
   destroySecretBytes,
@@ -146,7 +146,9 @@ import {
 const requestedMode = new URLSearchParams(window.location.search).get('mode')
 let forceLoginRequired = new URLSearchParams(window.location.search).get('force') === '1'
 const mode = ref(['invite', 'reset'].includes(requestedMode) ? requestedMode : 'login')
-const awaitingMcpLogin = ref(!isWailsMode && mode.value === 'login' && !!mcpChallenge(window.location.search))
+const pendingMcpChallenge = ref(isWailsMode ? '' : takeMcpChallenge())
+if (mode.value !== 'login') pendingMcpChallenge.value = ''
+const awaitingMcpLogin = computed(() => !!pendingMcpChallenge.value)
 const email = ref('')
 const password = ref('')
 const passwordConfirmation = ref('')
@@ -210,7 +212,7 @@ function clearFormSecrets({ clearGenerated = true } = {}) {
 }
 
 function applyMode(nextMode, message = '') {
-  awaitingMcpLogin.value = false
+  clearPendingMcpChallenge()
   clearFormSecrets()
   accountStep.value = 'credentials'
   mode.value = nextMode
@@ -225,8 +227,14 @@ function setMode(nextMode) {
   if (!loading.value && nextMode !== mode.value) applyMode(nextMode)
 }
 
+function clearPendingMcpChallenge() {
+  pendingMcpChallenge.value = ''
+}
+
 function enterAuthenticatedApp() {
-  if (awaitingMcpLogin.value) replaceLocation(withMcpChallenge('/', window.location.search))
+  const challenge = pendingMcpChallenge.value
+  clearPendingMcpChallenge()
+  if (challenge) replaceLocation(withMcpChallenge('/', challenge))
   else window.location.href = '/'
 }
 
@@ -239,6 +247,7 @@ onMounted(async () => {
     window.location.href = '/'
     return
   }
+  window.addEventListener('pagehide', clearPendingMcpChallenge)
   layoutQuery = window.matchMedia?.('(max-width: 56rem)') || null
   if (layoutQuery) {
     updateCompactLayout(layoutQuery)
@@ -249,7 +258,7 @@ onMounted(async () => {
     const status = await getAuthStatus()
     setupRequired.value = Boolean(status?.setup_required)
     if (setupRequired.value) {
-      awaitingMcpLogin.value = false
+      clearPendingMcpChallenge()
       mode.value = 'login'
       accountStep.value = 'credentials'
       window.history.replaceState({}, '', '/login')
@@ -266,6 +275,8 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', clearPendingMcpChallenge)
+  clearPendingMcpChallenge()
   if (layoutQuery?.removeEventListener) layoutQuery.removeEventListener('change', updateCompactLayout)
   else layoutQuery?.removeListener?.(updateCompactLayout)
   clearFormSecrets()

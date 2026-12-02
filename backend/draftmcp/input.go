@@ -129,7 +129,7 @@ func decodeDraft(raw json.RawMessage) (string, models.TransactionRequest, error)
 			return "", tx, errInput
 		}
 	}
-	if strings.TrimSpace(tx.Account) == "" || strings.TrimSpace(tx.Item) == "" ||
+	if !validation.ValidDraftLabels(tx.Account, tx.Item) ||
 		validation.ValidateLedgerText("account", tx.Account, validation.MaxAccountBytes, true) != nil ||
 		validation.ValidateLedgerText("item", tx.Item, validation.MaxItemBytes, true) != nil ||
 		validation.ValidateLedgerText("memo", tx.Memo, validation.MaxMemoBytes, false) != nil ||

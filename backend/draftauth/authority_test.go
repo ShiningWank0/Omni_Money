@@ -84,6 +84,94 @@ func testConfig(t *testing.T) *Config {
 	return cfg
 }
 
+func testConsentHandle(t *testing.T, u *url.URL) string {
+	t.Helper()
+	fragment, err := url.ParseQuery(u.Fragment)
+	id := fragment.Get("mcp_authorize")
+	if err != nil || len(id) != 43 || u.RequestURI() != "/" || len(fragment) != 1 {
+		t.Fatal("expected a fragment-only consent handle")
+	}
+	return id
+}
+
+func TestFlowCapacityIsSharedFairlyAndReclaimed(t *testing.T) {
+	a := New(testConfig(t))
+	now := time.Now()
+	a.now = func() time.Time { return now }
+	client := a.Config.clients["desktop"]
+	query := url.Values{"response_type": {"code"}, "client_id": {client.ID}, "redirect_uri": {client.Redirect}, "resource": {a.Config.Origin + "/mcp"}, "code_challenge_method": {"S256"}, "code_challenge": {strings.Repeat("A", 43)}}
+	const source = "192.0.2.1"
+	// Construct bounded state directly; no network traffic or load test.
+	for i := range maxFlowsPerSource {
+		a.flows[sha256.Sum256([]byte{byte(i)})] = &flow{source: source, expires: now.Add(time.Minute)}
+	}
+	if _, err := a.authorize(query, source); err != errFlowLimit {
+		t.Fatal("expected per-source backpressure")
+	}
+	link, err := a.authorize(query, "192.0.2.2")
+	if err != nil {
+		t.Fatal("independent source denied", err)
+	}
+	u, _ := url.Parse(link)
+	id := testConsentHandle(t, u)
+	if _, err = a.Deny(id); err != nil {
+		t.Fatal(err)
+	}
+	if len(a.flows) != maxFlowsPerSource {
+		t.Fatal("denial retained capacity")
+	}
+	now = now.Add(time.Minute)
+	if _, err = a.authorize(query, source); err != nil || len(a.flows) != 1 {
+		t.Fatal("expiry did not restore capacity")
+	}
+	for i := range maxFlowsPerSource {
+		a.flows[sha256.Sum256([]byte{byte(i)})] = &flow{source: "2001:db8::/64", expires: now.Add(time.Minute)}
+	}
+	if _, err = a.authorize(query, "2001:db8::123"); err != errFlowLimit {
+		t.Fatal("IPv6 subnet capacity not enforced")
+	}
+}
+
+func TestOnlyOneRequestPerGrant(t *testing.T) {
+	a := New(testConfig(t))
+	issue := func(owner string) string {
+		t.Helper()
+		_, token, err := a.Issue(owner, "device", time.Now().Add(time.Hour), &testVault{active: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return token
+	}
+	alice, bob := issue("alice"), issue("bob")
+	entered, release := make(chan struct{}), make(chan struct{})
+	handler := a.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Context().Value(key{}).(*grant).owner == "alice" {
+			select {
+			case <-entered:
+			default:
+				close(entered)
+				<-release
+			}
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}), func(*http.Request) (string, bool) { return "192.0.2.1", true })
+	call := func(token string) int {
+		r := httptest.NewRequest("POST", "/mcp", nil)
+		r.Header.Set("Authorization", "Bearer "+token)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		return w.Code
+	}
+	done := make(chan int, 1)
+	go func() { done <- call(alice) }()
+	<-entered
+	concurrent, independent := call(alice), call(bob)
+	close(release)
+	if <-done != 204 || concurrent != 429 || independent != 204 || call(alice) != 204 {
+		t.Fatal("grant admission was not isolated or released")
+	}
+}
+
 func TestNoDirectoryAndGrantRevocation(t *testing.T) {
 	a := New(testConfig(t))
 	vault := &testVault{active: true}
@@ -99,7 +187,7 @@ func TestNoDirectoryAndGrantRevocation(t *testing.T) {
 			t.Fatal(err)
 		}
 		w.WriteHeader(202)
-	}), func(*http.Request) bool { return true })
+	}), func(*http.Request) (string, bool) { return "192.0.2.1", true })
 	for _, path := range []string{"/api/admin/users", "/api/auth/status", "/api/auth/passkeys/login/begin", "/api/mcp/drafts", "/users/alice", "/users/unknown", "/mcp/alice", "/mcp/unknown"} {
 		req := httptest.NewRequest("GET", path, nil)
 		req.Header.Set("Authorization", "Bearer "+token)
@@ -140,15 +228,15 @@ func TestOAuthPKCEAndConsent(t *testing.T) {
 	d := sha256.Sum256([]byte(v))
 	client := a.Config.clients["desktop"]
 	query := url.Values{"client_id": {client.ID}, "redirect_uri": {client.Redirect}, "response_type": {"code"}, "resource": {a.Config.Origin + "/mcp"}, "code_challenge_method": {"S256"}, "code_challenge": {base64.RawURLEncoding.EncodeToString(d[:])}, "state": {"opaque"}}
-	h := a.Handler(http.NotFoundHandler(), func(*http.Request) bool { return true })
+	h := a.Handler(http.NotFoundHandler(), func(*http.Request) (string, bool) { return "192.0.2.1", true })
 	for _, k := range []string{"username", "vault_id", "login_hint"} {
 		query.Set(k, "alice")
-		link, err := a.authorize(query)
+		link, err := a.authorize(query, "192.0.2.1")
 		if err != nil || strings.Contains(link, "alice") {
 			t.Fatalf("OAuth hint changed authorization target: %s", k)
 		}
 		u, _ := url.Parse(link)
-		id := u.Query().Get("mcp_authorize")
+		id := testConsentHandle(t, u)
 		denied, err := a.Deny(id)
 		redirect, _ := url.Parse(denied)
 		if err != nil || redirect.Host != "127.0.0.1:10999" || redirect.Query().Get("error") != "access_denied" || redirect.Query().Get("state") != "opaque" || redirect.Query().Has("code") {
@@ -166,7 +254,7 @@ func TestOAuthPKCEAndConsent(t *testing.T) {
 	if err != nil || w.Code != 303 || location.Host != "ledger.example" {
 		t.Fatal("authorize failed")
 	}
-	handle := location.Query().Get("mcp_authorize")
+	handle := testConsentHandle(t, location)
 	if c, ok := a.Preview(handle); !ok || c != client {
 		t.Fatal("no consent preview")
 	}

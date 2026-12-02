@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"omni_money/backend/models"
@@ -53,6 +54,37 @@ func TestSanitizationBoundary(t *testing.T) {
 	}
 }
 
+func TestBoundedWorkerWait(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		// Create the channels inside the virtual clock's scope so the waiter
+		// is known to be blocked before exercising the two hand-off paths.
+		slots := workerSlots{active: make(chan struct{}, 1), waiting: make(chan struct{}, 1)}
+		slots.active <- struct{}{}
+		result := make(chan error, 1)
+		go func() { result <- slots.acquire(t.Context()) }()
+		synctest.Wait()
+		if err := slots.acquire(t.Context()); err != errBusy {
+			t.Fatal("expected a bounded wait queue")
+		}
+		<-slots.active
+		if err := <-result; err != nil {
+			t.Fatal(err)
+		}
+		if len(slots.waiting) != 0 {
+			t.Fatal("waiter was not released")
+		}
+		ctx, cancel := context.WithCancel(t.Context())
+		go func() { result <- slots.acquire(ctx) }()
+		synctest.Wait()
+		cancel()
+		if err := <-result; err != context.Canceled {
+			t.Fatal(err)
+		}
+		if len(slots.waiting) != 0 {
+			t.Fatal("canceled waiter was not released")
+		}
+	})
+}
 func TestTransportValidationAndAtomicBatch(t *testing.T) {
 	ok := models.TransactionImageRequest{Filename: "in.png", MimeType: "image/png", Data: "AQ=="}
 	full := ok
@@ -92,8 +124,8 @@ func TestTransportValidationAndAtomicBatch(t *testing.T) {
 	if err == nil || out != nil {
 		t.Fatal("returned a partial batch")
 	}
-	slot <- struct{}{}
-	defer func() { <-slot }()
+	workers.active <- struct{}{}
+	defer func() { <-workers.active }()
 	if _, err := sanitize(t.Context(), []models.TransactionImageRequest{ok}, noDecode); err == nil {
 		t.Fatal("allowed a concurrent decode")
 	}

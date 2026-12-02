@@ -57,9 +57,11 @@ async function open(mode = 'invite', compact = true) {
 }
 
 it.each(['password', 'passkey', 'existing session'])('preserves only the opaque MCP challenge after %s login', async kind => {
-  window.history.replaceState({}, '', '/login?mcp_authorize=challenge&redirect_uri=//elsewhere.example')
+  window.history.replaceState({}, '', '/login?mcp_authorize=legacy&redirect_uri=//elsewhere.example#mcp_authorize=challenge')
   if (kind === 'existing session') api.getAuthStatus.mockResolvedValueOnce({ authenticated: true })
   const wrapper = mount(LoginView)
+  expect(window.location.hash).toBe('')
+  expect(new URLSearchParams(window.location.search).has('mcp_authorize')).toBe(false)
   await flushPromises()
   if (kind === 'password') {
     api.login.mockResolvedValueOnce({ authenticated: true })
@@ -71,7 +73,23 @@ it.each(['password', 'passkey', 'existing session'])('preserves only the opaque 
     await wrapper.get('.passkey-button').trigger('click')
   }
   await flushPromises()
-  expect(navigation.replaceLocation).toHaveBeenCalledWith('/?mcp_authorize=challenge')
+  expect(navigation.replaceLocation).toHaveBeenCalledWith('/#mcp_authorize=challenge')
+  wrapper.unmount()
+})
+
+it.each([
+  '/login?mcp_authorize=legacy',
+  '/login#mcp_authorize=a&mcp_authorize=b',
+  '/login?mode=reset#mcp_authorize=challenge'
+])('discards an MCP challenge unrelated to login at %s', async url => {
+  window.history.replaceState({}, '', url)
+  const wrapper = mount(LoginView)
+  await flushPromises()
+  expect(window.location.hash).toBe('')
+  expect(new URLSearchParams(window.location.search).has('mcp_authorize')).toBe(false)
+  expect(wrapper.text()).not.toContain('ログイン後に MCP 接続')
+  expect(navigation.replaceLocation).not.toHaveBeenCalled()
+  wrapper.unmount()
 })
 
 async function fillCredentials(wrapper, mode = 'invite') {

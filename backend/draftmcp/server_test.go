@@ -116,6 +116,8 @@ func TestRejectUnsafeInputsBeforeSubmit(t *testing.T) {
 		`{}`, `[]`, `null`, strings.Replace(testArgs, `"test"`, `null`, 1), strings.Replace(testArgs, testUUID, "123", 1),
 		strings.Replace(testArgs, `890`, `-2`, 1), strings.Replace(testArgs, `"expense"`, `"transfer"`, 1),
 		strings.Replace(testArgs, `2026-11-26`, `2026-11-40`, 1), strings.Replace(testArgs, `15:23`, `5:40`, 1),
+		strings.Replace(testArgs, `"cash"`, `"cash\u00a0"`, 1), strings.Replace(testArgs, `"cash"`, `" 現金"`, 1),
+		strings.Replace(testArgs, `"groceries"`, `"\u3000食費"`, 1), strings.Replace(testArgs, `"groceries"`, `"食費\t"`, 1),
 	} {
 		if _, _, err := decodeDraft(json.RawMessage(args)); err == nil {
 			t.Fatalf("accepted invalid draft: %s", args)

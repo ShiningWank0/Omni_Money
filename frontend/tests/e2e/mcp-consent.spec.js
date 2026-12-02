@@ -2,6 +2,35 @@ import { expect, test } from '@playwright/test'
 
 test.skip(!process.env.E2E_BASE_URL, 'Requires a local frontend to serve the page')
 
+function collectRequests(page) {
+  const observed = []
+  page.on('request', request => {
+    observed.push(request.allHeaders().then(headers => ({
+      url: request.url(), referer: headers.referer, body: request.postData()
+    })))
+  })
+  return observed
+}
+
+async function expectChallengeOnlyInConsentBodies(observed, challenge, paths) {
+  const requests = await Promise.all(observed)
+  for (const request of requests) {
+    expect(request.url).not.toContain(challenge)
+    expect(request.referer || '').not.toContain(challenge)
+  }
+  expect(requests.filter(request => request.body?.includes(challenge))
+    .map(request => new URL(request.url).pathname)).toEqual(paths)
+}
+
+async function expectNoStoredChallenge(page, challenge) {
+  const state = await page.evaluate(() => JSON.stringify({
+    local: { ...localStorage },
+    session: { ...sessionStorage },
+    history: history.state,
+  }))
+  expect(state).not.toContain(challenge)
+}
+
 for (const width of [390, 1280]) {
   test(`MCP changes the fund filter by exactly one usable row at ${width}px`, async ({ page }) => {
     let mcpEnabled = false
@@ -72,8 +101,11 @@ for (const width of [390, 1280]) {
 
 test('owner login and explicit, reauthenticated consent precede the OAuth callback', async ({ page }) => {
   const target = new URL(process.env.E2E_BASE_URL)
+  const challenge = 'test_handle_login_A9'
   const callback = 'https://scanner.example.invalid/callback?tenant=demo'
   const result = `${callback}&code=test-code&iss=https%3A%2F%2Fmcp.example.invalid&state=test-state`
+  const observed = collectRequests(page)
+  const previews = []
   const grants = []
   const unexpected = []
   let authenticated = false, recent = false
@@ -98,12 +130,15 @@ test('owner login and explicit, reauthenticated consent precede the OAuth callba
         recent = true
         return reply(status())
       }
-      if (path === '/api/mcp/consent/challenge') {
+      if (authenticated && path === '/api/mcp/consent/preview') {
+        previews.push({ csrf: req.headers()['x-csrf-token'], body: req.postDataJSON() })
+        return reply({ client_name: 'Scanner', redirect_uri: callback })
+      }
+      if (authenticated && path === '/api/mcp/consent/approve') {
         grants.push({ csrf: req.headers()['x-csrf-token'], body: req.postDataJSON() })
         return recent ? reply({ redirect_uri: result }) : reply({ recent_auth_required: true }, 428)
       }
     } else if (req.method() === 'GET' && authenticated) {
-      if (path === '/api/mcp/consent/challenge') return reply({ client_name: 'Scanner', redirect_uri: callback })
       if (path === '/api/mcp/drafts') return reply({ drafts: [] })
       if (path === '/api/transaction-saves') return reply({ saves: [] })
       if (['/api/accounts', '/api/transactions', '/api/items', '/api/bank_account_settings', '/api/credit_card_settings'].includes(path)) return reply([])
@@ -112,8 +147,11 @@ test('owner login and explicit, reauthenticated consent precede the OAuth callba
     return reply({ error: 'unexpected request' }, 404)
   })
   await page.setViewportSize({ width: 390, height: 640 })
-  await page.goto('/?mcp_authorize=challenge')
-  await expect(page).toHaveURL(new URL('/login?mcp_authorize=challenge', target).href)
+  await page.goto(`/#mcp_authorize=${challenge}`)
+  await expect(page.getByText('ログイン後に MCP 接続の内容を確認します。', { exact: false })).toBeVisible()
+  await expect(page).toHaveURL(new URL('/login', target).href)
+  await expectNoStoredChallenge(page, challenge)
+  expect(previews).toEqual([])
   await page.locator('#email').fill('owner@example.test')
   await page.locator('#password').fill('disposable-owner-password')
   await page.locator('button[type=submit]').click()
@@ -123,6 +161,8 @@ test('owner login and explicit, reauthenticated consent precede the OAuth callba
   await expect(consent).toContainText('このログインの有効期限を超えません')
   await expect(consent).toContainText(callback)
   await expect(page).toHaveURL(new URL('/', target).href)
+  await expectNoStoredChallenge(page, challenge)
+  expect(previews).toEqual([{ csrf: 'initial', body: { challenge } }])
   expect(grants).toEqual([])
   await consent.getByLabel('接続名').fill('My scanner')
   await consent.getByRole('button', { name: '下書きの送信を許可' }).click()
@@ -131,10 +171,58 @@ test('owner login and explicit, reauthenticated consent precede the OAuth callba
   await reauth.getByRole('button', { name: '確認して実行' }).click()
   await expect(page).toHaveURL(result)
   expect(grants).toEqual([
-    { csrf: 'initial', body: { label: 'My scanner', expected_user_id: 'owner' } },
-    { csrf: 'fresh', body: { label: 'My scanner', expected_user_id: 'owner' } }
+    { csrf: 'initial', body: { challenge, label: 'My scanner', expected_user_id: 'owner' } },
+    { csrf: 'fresh', body: { challenge, label: 'My scanner', expected_user_id: 'owner' } }
+  ])
+  await expectChallengeOnlyInConsentBodies(observed, challenge, [
+    '/api/mcp/consent/preview', '/api/mcp/consent/approve', '/api/mcp/consent/approve'
   ])
   expect(unexpected).toEqual([])
+})
+
+test('explicit denial sends the handle in JSON and returns to the reviewed client', async ({ page }) => {
+  const challenge = 'test_handle_deny_B8'
+  const callback = 'https://scanner.example.invalid/callback?tenant=demo'
+  const result = `${callback}&error=access_denied&iss=https%3A%2F%2Fmcp.example.invalid&state=test-state`
+  const observed = collectRequests(page)
+  const consentRequests = []
+  await page.route('https://scanner.example.invalid/**', route => route.fulfill({ body: 'test client' }))
+  await page.route('**/api/**', async route => {
+    const req = route.request()
+    const path = new URL(req.url()).pathname
+    if (path.startsWith('/api/mcp/consent/')) {
+      consentRequests.push({ path, method: req.method(), csrf: req.headers()['x-csrf-token'], body: req.postDataJSON() })
+    }
+    switch (path) {
+      case '/api/auth/status':
+        return route.fulfill({ json: { authenticated: true, features: { mcp_drafts: true }, user: { id: 'owner' }, csrf_token: 'csrf' } })
+      case '/api/mcp/consent/preview':
+        return route.fulfill({ json: { client_name: 'Scanner', redirect_uri: callback } })
+      case '/api/mcp/consent/deny':
+        return route.fulfill({ json: { redirect_uri: result } })
+      case '/api/mcp/drafts':
+        return route.fulfill({ json: { drafts: [] } })
+      case '/api/transaction-saves':
+        return route.fulfill({ json: { saves: [] } })
+      default:
+        return route.fulfill({ json: [] })
+    }
+  })
+
+  await page.goto(`/#mcp_authorize=${challenge}`)
+  const consent = page.getByRole('dialog', { name: 'MCP 接続の許可' })
+  await expect(consent).toContainText(callback)
+  await expect(page).toHaveURL(new URL('/', process.env.E2E_BASE_URL).href)
+  await expectNoStoredChallenge(page, challenge)
+  const preview = { path: '/api/mcp/consent/preview', method: 'POST', csrf: 'csrf', body: { challenge } }
+  expect(consentRequests).toEqual([preview])
+  await consent.getByRole('button', { name: 'キャンセル' }).click()
+  await expect(page).toHaveURL(result)
+  expect(consentRequests).toEqual([
+    preview,
+    { path: '/api/mcp/consent/deny', method: 'POST', csrf: 'csrf', body: { challenge } },
+  ])
+  await expectChallengeOnlyInConsentBodies(observed, challenge, ['/api/mcp/consent/preview', '/api/mcp/consent/deny'])
 })
 
 test('review displays a raster preview and posts only the edited draft once', async ({ page }) => {

@@ -27,6 +27,11 @@ func TestMCPDraftIsolationAndOwnerReview(t *testing.T) {
 	req := saveTestRequest()
 	req.Account = "suggested-only"
 	req.Memo = "<img onerror=alert(1)>"
+	padded := req
+	padded.Account += "\u00a0"
+	if err := a.SubmitMCPDraft(ctx, "connection-a", saveTestID, padded); !errors.Is(err, ErrMCPDraftInvalid) {
+		t.Fatalf("untrimmed MCP submission: %v", err)
+	}
 	req.Images = []models.TransactionImageRequest{imageRequest("receipt-1.png", "image/png", encodePNG(t))}
 	csvBefore, err := a.BackupToCSV()
 	if err != nil {
@@ -77,6 +82,11 @@ func TestMCPDraftIsolationAndOwnerReview(t *testing.T) {
 	edits.Account = "reviewed account"
 	edits.Time = "09:13"
 	edits.Amount = 765
+	padded = edits
+	padded.Item = "\u3000" + edits.Item
+	if err := a.ApproveMCPDraft(ctx, summary.ID, &padded); !errors.Is(err, ErrMCPDraftInvalid) {
+		t.Fatalf("untrimmed approval: %v", err)
+	}
 	injected := edits
 	injected.Images = []models.TransactionImageRequest{imageRequest("new.png", "image/png", encodePNG(t))}
 	if err := a.ApproveMCPDraft(ctx, summary.ID, &injected); !errors.Is(err, ErrMCPDraftInvalid) {

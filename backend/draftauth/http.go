@@ -17,14 +17,15 @@ func reply(w http.ResponseWriter, status int, body any) {
 
 // Handler is the entire machine origin. It does not fall back to the owner
 // router, even for unknown routes, static files, or authenticated cookies.
-func (a *Authority) Handler(mcp http.Handler, allow func(*http.Request) bool) http.Handler {
+func (a *Authority) Handler(mcp http.Handler, admitSource func(*http.Request) (string, bool)) http.Handler {
 	origin := a.Config.Origin
 	resource := origin + "/mcp"
 	metadata := origin + "/.well-known/oauth-protected-resource/mcp"
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		if !allow(r) {
+		source, allowed := admitSource(r)
+		if !allowed {
 			w.WriteHeader(http.StatusTooManyRequests)
 			return
 		}
@@ -63,7 +64,12 @@ func (a *Authority) Handler(mcp http.Handler, allow func(*http.Request) bool) ht
 				w.WriteHeader(400)
 				return
 			}
-			redirect, err := a.authorize(q)
+			redirect, err := a.authorize(q, source)
+			if err == errFlowLimit {
+				w.Header().Set("Retry-After", "60")
+				reply(w, http.StatusTooManyRequests, map[string]string{"error": "temporarily_unavailable"})
+				return
+			}
 			if err != nil {
 				reply(w, 400, map[string]string{"error": "invalid_request"})
 				return
@@ -105,11 +111,15 @@ func (a *Authority) Handler(mcp http.Handler, allow func(*http.Request) bool) ht
 				scheme, token, ok := strings.Cut(values[0], " ")
 				if ok && strings.EqualFold(scheme, "Bearer") {
 					if ctx, valid := a.authenticated(r.Context(), token); valid {
-						if !ctx.Value(key{}).(*grant).quota.Allow() {
+						g := ctx.Value(key{}).(*grant)
+						if !g.quota.Allow() || !g.serving.CompareAndSwap(false, true) {
 							w.Header().Set("Retry-After", "2")
 							w.WriteHeader(http.StatusTooManyRequests)
 							return
 						}
+						// Reserve before the transport reads the body or claims a
+						// global slot. Different connections remain independent.
+						defer g.serving.Store(false)
 						r = r.Clone(ctx)
 						r.Header.Del("Authorization")
 						mcp.ServeHTTP(w, r)

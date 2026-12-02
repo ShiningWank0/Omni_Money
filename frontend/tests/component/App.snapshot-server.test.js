@@ -182,11 +182,15 @@ it('keeps a real account named 仮データ selectable under its own label when 
 })
 
 it('takes a signed-out owner through login without carrying caller-supplied destinations', async () => {
-  window.history.replaceState({}, '', '/?next=https://attacker.example&mcp_authorize=testChallenge')
+  window.history.replaceState({}, '', '/?next=https://attacker.example&mcp_authorize=legacy#mcp_authorize=testChallenge')
   api.getAuthStatus.mockResolvedValueOnce({ authenticated: false, features: { mcp_drafts: true } })
   const wrapper = mount(App, { global: { plugins: [createPinia()] } })
   await flushPromises()
-  expect(navigation.replaceLocation).toHaveBeenCalledWith('/login?mcp_authorize=testChallenge')
+  expect(navigation.replaceLocation).toHaveBeenCalledWith('/login#mcp_authorize=testChallenge')
+  const query = new URLSearchParams(window.location.search)
+  expect(query.get('next')).toBe('https://attacker.example')
+  expect(query.has('mcp_authorize')).toBe(false)
+  expect(window.location.hash).toBe('')
   expect(mcp.getMcpConsent).not.toHaveBeenCalled()
   expect(api.getAccounts).not.toHaveBeenCalled()
   wrapper.unmount()
@@ -194,14 +198,14 @@ it('takes a signed-out owner through login without carrying caller-supplied dest
 })
 
 it('opens consent for the authenticated vault only, scrubs the URL, and can close locally', async () => {
-  window.history.replaceState({}, '', '/?mcp_authorize=challenge')
+  window.history.replaceState({}, '', '/#mcp_authorize=challenge')
   api.getAuthStatus.mockResolvedValueOnce(mcpStatus)
   api.getTransactions.mockResolvedValue([])
   mcp.getMcpConsent.mockResolvedValue({ client_name: 'Scanner', redirect_uri: 'https://scanner.example/callback' })
   const wrapper = mount(App, { global: { plugins: [createPinia()] } })
   await vi.dynamicImportSettled()
   await flushPromises()
-  expect(window.location.search).toBe('')
+  expect(window.location.hash).toBe('')
   expect(wrapper.get('.mcp-dialog').text()).toContain('owner@example.test')
   expect(mcp.getMcpConsent).toHaveBeenCalledWith('challenge', expect.anything())
   await wrapper.get('.mcp-dialog [aria-label="閉じる"]').trigger('click')
@@ -209,6 +213,42 @@ it('opens consent for the authenticated vault only, scrubs the URL, and can clos
   expect(mcp.grantMcpConsent).not.toHaveBeenCalled()
   expect(mcp.denyMcpConsent).not.toHaveBeenCalled()
   expect(navigation.replaceLocation).not.toHaveBeenCalled()
+  wrapper.unmount()
+})
+
+it('scrubs legacy query challenges without opening consent', async () => {
+  window.history.replaceState({}, '', '/?mcp_authorize=legacy#section')
+  api.getAuthStatus.mockResolvedValueOnce(mcpStatus)
+  const wrapper = mount(App, { global: { plugins: [createPinia()] } })
+  await flushPromises()
+  expect(window.location.search).toBe('')
+  expect(window.location.hash).toBe('#section')
+  expect(mcp.getMcpConsent).not.toHaveBeenCalled()
+  expect(wrapper.find('.mcp-dialog').exists()).toBe(false)
+  wrapper.unmount()
+})
+
+it('discards an in-flight consent when the session expires', async () => {
+  const grant = deferred()
+  const callback = 'https://scanner.example/callback'
+  window.history.replaceState({}, '', '/#mcp_authorize=challenge')
+  api.getAuthStatus.mockResolvedValueOnce(mcpStatus)
+  mcp.getMcpConsent.mockResolvedValueOnce({ client_name: 'Scanner', redirect_uri: callback })
+  mcp.grantMcpConsent.mockReturnValueOnce(grant.promise)
+  const wrapper = mount(App, { global: { plugins: [createPinia()] } })
+  await vi.dynamicImportSettled()
+  await flushPromises()
+  await clickButton(wrapper.get('.mcp-dialog'), '下書きの送信を許可')
+  const [, , signal] = mcp.grantMcpConsent.mock.calls[0]
+  window.dispatchEvent(new CustomEvent('omni-money:session-expired', { cancelable: true }))
+  await flushPromises()
+  expect(signal.aborted).toBe(true)
+  expect(wrapper.find('.mcp-dialog').exists()).toBe(false)
+  expect(window.location.hash).toBe('')
+  grant.resolve({ redirect_uri: `${callback}?code=late` })
+  await flushPromises()
+  expect(navigation.replaceLocation.mock.calls).toEqual([['/login?reason=session-expired']])
+  wrapper.unmount()
 })
 
 it('exposes connection management and destroys the connection token immediately on session expiry', async () => {

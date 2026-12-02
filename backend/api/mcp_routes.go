@@ -30,9 +30,10 @@ func splitDraftOrigins(d ServerDependencies, browser http.Handler) http.Handler 
 		}
 		req.Images = images
 		return a.Submit(ctx, requestID, req)
-	}), func(r *http.Request) bool {
-		ok, _, _ := limiter.Allow(middleware.ClientIPFromRequest(r)+"|mcp", 120, time.Now())
-		return ok
+	}), func(r *http.Request) (string, bool) {
+		source := middleware.ClientIPFromRequest(r)
+		ok, _, _ := limiter.Allow(source+"|mcp", 120, time.Now())
+		return source, ok
 	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := middleware.RequestProto(r) + "://" + strings.ToLower(r.Host)
@@ -65,67 +66,81 @@ func registerMCPReview(mux *http.ServeMux, d ServerDependencies) {
 		}
 		jsonResponse(w, map[string]any{"connections": a.List(s.UserID)}, 200)
 	})
-	grantHandler := func(w http.ResponseWriter, r *http.Request) {
-		var input struct {
-			Label          string `json:"label"`
-			ExpectedUserID string `json:"expected_user_id"`
-		}
-		if !decodeStrictServerJSON(w, r, &input) {
-			return
-		}
-		s, ok := middleware.SessionFromContext(r.Context())
-		if !ok {
-			writeAuthRequired(w)
-			return
-		}
-		// This assertion is sent only by the human confirmation screen. It
-		// detects an account switch; it never selects an owner or vault.
-		if s.UserID == "" || input.ExpectedUserID != s.UserID {
-			jsonError(w, "表示中の保管庫が変わりました。接続を確認し直してください", http.StatusForbidden)
-			return
-		}
-		target, err := d.Sessions.BindDraftSubmission(r.Context(), d.Control)
-		if err != nil {
-			jsonError(w, "接続を許可できません", 403)
-			return
-		}
-		if id := r.PathValue("challenge"); id != "" {
-			callback, err := a.Consent(id, s.UserID, input.Label, s.ExpiresAt, target)
-			if err != nil {
-				jsonError(w, "接続を許可できません", 400)
+	grantHandler := func(oauth bool) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			var input struct {
+				Label          string `json:"label"`
+				ExpectedUserID string `json:"expected_user_id"`
+				Challenge      string `json:"challenge,omitempty"`
+			}
+			if !decodeStrictServerJSON(w, r, &input) {
 				return
 			}
-			auditCredentialMutation("mcp_connection_authorized", middleware.ClientIPFromRequest(r), s.UserID, s.UserID)
-			jsonResponse(w, map[string]string{"redirect_uri": callback}, 200)
-		} else {
-			connection, token, err := a.Issue(s.UserID, input.Label, s.ExpiresAt, target)
-			if err != nil {
-				jsonError(w, "接続を発行できません", 400)
+			s, ok := middleware.SessionFromContext(r.Context())
+			if !ok {
+				writeAuthRequired(w)
 				return
 			}
-			auditCredentialMutation("mcp_connection_created", middleware.ClientIPFromRequest(r), s.UserID, s.UserID)
-			jsonResponse(w, struct {
-				draftauth.Connection
-				Token string `json:"token"`
-			}{connection, token}, 201)
+			// This assertion is sent only by the human confirmation screen. It
+			// detects an account switch; it never selects an owner or vault.
+			if s.UserID == "" || input.ExpectedUserID != s.UserID {
+				jsonError(w, "表示中の保管庫が変わりました。接続を確認し直してください", http.StatusForbidden)
+				return
+			}
+			target, err := d.Sessions.BindDraftSubmission(r.Context(), d.Control)
+			if err != nil {
+				jsonError(w, "接続を許可できません", 403)
+				return
+			}
+			if oauth {
+				callback, err := a.Consent(input.Challenge, s.UserID, input.Label, s.ExpiresAt, target)
+				if err != nil {
+					jsonError(w, "接続を許可できません", 400)
+					return
+				}
+				auditCredentialMutation("mcp_connection_authorized", middleware.ClientIPFromRequest(r), s.UserID, s.UserID)
+				jsonResponse(w, map[string]string{"redirect_uri": callback}, 200)
+			} else {
+				if input.Challenge != "" {
+					jsonError(w, "接続を発行できません", 400)
+					return
+				}
+				connection, token, err := a.Issue(s.UserID, input.Label, s.ExpiresAt, target)
+				if err != nil {
+					jsonError(w, "接続を発行できません", 400)
+					return
+				}
+				auditCredentialMutation("mcp_connection_created", middleware.ClientIPFromRequest(r), s.UserID, s.UserID)
+				jsonResponse(w, struct {
+					draftauth.Connection
+					Token string `json:"token"`
+				}{connection, token}, 201)
+			}
 		}
 	}
-	mux.HandleFunc("POST /api/mcp/connections", grantHandler)
-	mux.HandleFunc("POST /api/mcp/consent/{challenge}", grantHandler)
-	mux.HandleFunc("POST /api/mcp/consent/{challenge}/deny", func(w http.ResponseWriter, r *http.Request) {
-		var input struct{}
+	mux.HandleFunc("POST /api/mcp/connections", grantHandler(false))
+	mux.HandleFunc("POST /api/mcp/consent/approve", grantHandler(true))
+	type challengeRequest struct {
+		Challenge string `json:"challenge"`
+	}
+	mux.HandleFunc("POST /api/mcp/consent/deny", func(w http.ResponseWriter, r *http.Request) {
+		var input challengeRequest
 		if !decodeStrictServerJSON(w, r, &input) {
 			return
 		}
-		callback, err := a.Deny(r.PathValue("challenge"))
+		callback, err := a.Deny(input.Challenge)
 		if err != nil {
 			jsonError(w, "承認要求が見つかりません", 404)
 			return
 		}
 		jsonResponse(w, map[string]string{"redirect_uri": callback}, 200)
 	})
-	mux.HandleFunc("GET /api/mcp/consent/{challenge}", func(w http.ResponseWriter, r *http.Request) {
-		client, ok := a.Preview(r.PathValue("challenge"))
+	mux.HandleFunc("POST /api/mcp/consent/preview", func(w http.ResponseWriter, r *http.Request) {
+		var input challengeRequest
+		if !decodeStrictServerJSON(w, r, &input) {
+			return
+		}
+		client, ok := a.Preview(input.Challenge)
 		if !ok {
 			jsonError(w, "承認要求が見つかりません", 404)
 			return

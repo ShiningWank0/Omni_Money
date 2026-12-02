@@ -13,6 +13,7 @@ import (
 	"image/png"
 	"path"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -28,8 +29,37 @@ const (
 var (
 	errInvalid = errors.New("invalid draft image")
 	// Do not queue unbounded requests retaining entire base64 submissions.
-	slot = make(chan struct{}, 1)
+	workers = workerSlots{active: make(chan struct{}, 1), waiting: make(chan struct{}, 1)}
+	errBusy = errors.New("draft image worker busy")
 )
+
+// At most one extra batch may retain a request while waiting. Text-only
+// submissions never enter the worker queue.
+type workerSlots struct{ active, waiting chan struct{} }
+
+func (s workerSlots) acquire(ctx context.Context) error {
+	select {
+	case s.active <- struct{}{}:
+		return nil
+	default:
+	}
+	select {
+	case s.waiting <- struct{}{}:
+		defer func() { <-s.waiting }()
+	default:
+		return errBusy
+	}
+	timer := time.NewTimer(500 * time.Millisecond)
+	defer timer.Stop()
+	select {
+	case s.active <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return errBusy
+	}
+}
 
 func Sanitize(ctx context.Context, images []models.TransactionImageRequest) ([]models.TransactionImageRequest, error) {
 	return sanitize(ctx, images, decodeIsolated)
@@ -47,12 +77,10 @@ func sanitize(ctx context.Context, images []models.TransactionImageRequest, deco
 	if len(images) > MaxImages {
 		return nil, errInvalid
 	}
-	select {
-	case slot <- struct{}{}:
-		defer func() { <-slot }()
-	default:
-		return nil, errors.New("draft image worker busy")
+	if err := workers.acquire(ctx); err != nil {
+		return nil, err
 	}
+	defer func() { <-workers.active }()
 	// Validate the complete transport envelope before starting any child.
 	total := 0
 	for _, input := range images {

@@ -4,13 +4,23 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
+	"errors"
+	"net/netip"
 	"net/url"
 	"strings"
 	"time"
 )
 
+const (
+	maxOAuthFlows     = 512
+	maxFlowsPerSource = 16
+)
+
+var errFlowLimit = errors.New("authorization temporarily busy")
+
 type flow struct {
 	client           Client
+	source           string // derived from the trusted proxy boundary, not OAuth input
 	state, challenge string
 	expires          time.Time
 	grantID          string // set only on an exchanged, owner-approved consent request
@@ -39,7 +49,7 @@ func unambiguous(v url.Values, keys ...string) bool {
 	return true
 }
 
-func (a *Authority) authorize(q url.Values) (string, error) {
+func (a *Authority) authorize(q url.Values, source string) (string, error) {
 	client, ok := a.Config.clients[q.Get("client_id")]
 	challenge, err := base64.RawURLEncoding.Strict().DecodeString(q.Get("code_challenge"))
 	if !ok || !unambiguous(q, "response_type", "client_id", "redirect_uri", "scope", "resource", "state", "code_challenge", "code_challenge_method") ||
@@ -48,22 +58,32 @@ func (a *Authority) authorize(q url.Values) (string, error) {
 		q.Get("code_challenge_method") != "S256" || err != nil || len(challenge) != 32 || len(q.Get("code_challenge")) != 43 || len(q.Get("state")) > 1024 {
 		return "", ErrDenied
 	}
+	// Rotating an IPv6 interface address on one subnet must not multiply
+	// the unauthenticated allocation budget.
+	if ip, err := netip.ParseAddr(source); err == nil && ip.Unmap().Is6() {
+		source = netip.PrefixFrom(ip, 64).Masked().String()
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	// Only expire short-lived OAuth state on this public path. Never touch
 	// grant or session records as a side effect of an unauthenticated probe.
 	now := a.now()
+	sourceFlows := 0
 	for id, f := range a.flows {
 		if !now.Before(f.expires) {
 			delete(a.flows, id)
+		} else if f.source == source {
+			sourceFlows++
 		}
 	}
-	if len(a.flows) >= 512 {
-		return "", ErrDenied
+	// Include unexpired code/replay records as well as pending consents.
+	// There is no separate (potentially unbounded) map of source addresses.
+	if sourceFlows >= maxFlowsPerSource || len(a.flows) >= maxOAuthFlows {
+		return "", errFlowLimit
 	}
 	id := secret()
-	a.flows[sha256.Sum256([]byte(id))] = &flow{client: client, state: q.Get("state"), challenge: q.Get("code_challenge"), expires: now.Add(5 * time.Minute)}
-	return a.Config.OwnerOrigin + "/?mcp_authorize=" + id, nil
+	a.flows[sha256.Sum256([]byte(id))] = &flow{client: client, source: source, state: q.Get("state"), challenge: q.Get("code_challenge"), expires: now.Add(5 * time.Minute)}
+	return a.Config.OwnerOrigin + "/#mcp_authorize=" + id, nil
 }
 
 func (a *Authority) pendingLocked(id string) *flow {

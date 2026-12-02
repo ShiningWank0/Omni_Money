@@ -302,6 +302,7 @@
       :owner="mcpOwner"
       :owner-id="currentServerUserId"
       :challenge="consentChallenge"
+      @consumed="consentChallenge = ''"
       @close="closeMcp"
     />
     <McpDrafts
@@ -450,7 +451,7 @@ import { passkeysSupported } from './utils/passkeys'
 import { validatePasswordBytes } from './utils/passwordPolicy'
 import { formatExactCurrency } from './utils/exactAmount'
 import { reloadLocation, replaceLocation } from './utils/navigation'
-import { clearMcpChallenge, mcpChallenge, withMcpChallenge } from './utils/mcp'
+import { clearMcpChallenge, takeMcpChallenge, withMcpChallenge } from './utils/mcp'
 import { listMcpDrafts } from './utils/mcpApi'
 
 // 初期表示に不要な管理・分析モーダルは、開いた時だけ読み込む。
@@ -1909,16 +1910,15 @@ onMounted(async () => {
     }
     return
   }
+  const challenge = takeMcpChallenge()
   try {
     const authStatus = await getAuthStatus()
     if (generation !== financialUIGeneration || !componentMounted) return
     applyServerAuthStatus(authStatus)
-    const challenge = mcpChallenge(window.location.search)
     if (challenge && authStatus?.authenticated === false) {
-      replaceLocation(withMcpChallenge('/login', window.location.search))
+      replaceLocation(withMcpChallenge('/login', challenge))
       return
     }
-    clearMcpChallenge()
     if (challenge && serverFeatures.value.mcp_drafts) {
       consentChallenge.value = challenge
       openMcp('consent')
@@ -1958,6 +1958,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   clearTimeout(transactionSaveNoticeTimer)
+  closeMcp()
   clearMcpDraftRows()
   financialUIGeneration++
   store.resetState()

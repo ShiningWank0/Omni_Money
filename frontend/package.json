@@ -32,12 +32,12 @@
     "picomatch": "file:vendor/picomatch",
     "fill-range": "7.1.1"
   },
-  "//": "\u89aa\u4f9d\u5b58\u304c\u672a\u5bfe\u5fdc\u306eminimatch\u8106\u5f31\u6027\u3078\u306e\u4e00\u6642\u5bfe\u7b56\u3002\u4e0a\u6d41\u5bfe\u5fdc\u5f8c\u306fjs-beautify\u914d\u4e0b\u306eoverrides\u3092\u89e3\u9664\u3059\u308b\u3002",
+  "//": "親依存が未対応のglob・minimatch脆弱性への一時対策。上流対応後はjs-beautify配下のoverridesを解除する。",
   "overrides": {
     "js-beautify": {
-      "glob": "^14.0.3",
+      "glob": "^14.0.6",
       "editorconfig": {
-        "minimatch": "^11.0.4"
+        "minimatch": "^11.0.8"
       }
     },
     "picomatch": "$picomatch"

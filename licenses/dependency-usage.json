@@ -2386,7 +2386,7 @@
     {
       "id": "npm:@isaacs/nonrecursive-glob-match",
       "name": "@isaacs/nonrecursive-glob-match",
-      "version": "1.0.3",
+      "version": "1.1.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -3298,7 +3298,7 @@
     {
       "id": "npm:glob",
       "name": "glob",
-      "version": "14.0.3",
+      "version": "14.0.7",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -3634,7 +3634,7 @@
     {
       "id": "npm:minimatch",
       "name": "minimatch",
-      "version": "11.0.4",
+      "version": "11.0.10",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -39,7 +40,7 @@ func mcpTestConfig(t *testing.T) *draftauth.Authority {
 	t.Setenv("TRUSTED_PROXIES", "")
 	t.Setenv("FORCE_HTTPS", "false")
 	t.Setenv("HTTPS_REDIRECT_HOST", "")
-	cfg, err := draftauth.ParseConfig("https://mcp.example.test", "https://money.example.test", "")
+	cfg, err := draftauth.ParseConfig("https://mcp.example.test", "https://money.example.test", `[{"id":"scanner","name":"Scanner","redirect_uri":"https://client.example/return"}]`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,6 +143,40 @@ func TestMCPEncryptedOwnerReview(t *testing.T) {
 		return w.Body.String()
 	}
 	ownerCall(owner, "POST", "/api/mcp/connections", `{"label":"receipts","expected_user_id":"`+other.UserID+`"}`, 403)
+	startConsent := func() string {
+		t.Helper()
+		q := url.Values{"response_type": {"code"}, "client_id": {"scanner"}, "redirect_uri": {"https://client.example/return"}, "resource": {"https://mcp.example.test/mcp"}, "code_challenge_method": {"S256"}, "code_challenge": {strings.Repeat("A", 43)}}
+		r := httptest.NewRequest("GET", "https://mcp.example.test/oauth/authorize?"+q.Encode(), nil)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		dest, err := url.Parse(w.Header().Get("Location"))
+		if w.Code != 303 || err != nil || dest.RequestURI() != "/" {
+			t.Fatal("expected private consent redirect")
+		}
+		values, err := url.ParseQuery(dest.Fragment)
+		id := values.Get("mcp_authorize")
+		if err != nil || len(id) != 43 {
+			t.Fatal("consent intent missing")
+		}
+		return id
+	}
+	const consentPath = "/api/mcp/consent/"
+	id := startConsent()
+	challenge := `{"challenge":"` + id + `"}`
+	ownerCall(owner, "GET", consentPath+id, "", 404)
+	if !strings.Contains(ownerCall(owner, "POST", consentPath+"preview", challenge, 200), "Scanner") {
+		t.Fatal("missing preview")
+	}
+	approve := `{"label":"scanner","expected_user_id":"` + owner.UserID + `","challenge":"` + id + `"}`
+	ownerCall(other, "POST", consentPath+"approve", approve, 403)
+	if !strings.Contains(ownerCall(owner, "POST", consentPath+"approve", approve, 200), "code=") {
+		t.Fatal("did not grant authorization code")
+	}
+	ownerCall(owner, "POST", consentPath+"approve", approve, 400)
+	id = startConsent()
+	if !strings.Contains(ownerCall(owner, "POST", consentPath+"deny", `{"challenge":"`+id+`"}`, 200), "access_denied") {
+		t.Fatal("denial granted a code")
+	}
 	response := ownerCall(owner, "POST", "/api/mcp/connections", `{"label":"receipts","expected_user_id":"`+owner.UserID+`"}`, 201)
 	var connection struct {
 		Token string `json:"token"`
