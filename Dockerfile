@@ -7,17 +7,23 @@ FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43dd
 ARG VERSION
 ARG TARGETARCH
 
-# Temporary until the pinned Node image ships fixed Alpine packages (Issues #384, #407).
-RUN --network=none --mount=type=bind,from=ghcr.io/shiningwank0/omni_money-build-alpine-runtime@sha256:c45578f9b9545479fd61458c3c888ec34b57f39aa777d86c2ba7189f44af2bd4,source=/opt/omni-environment/apks,target=/run/omni-apks,ro \
-    set -- /run/omni-apks/libcrypto3-3.5.9-r1.*.apk \
-           /run/omni-apks/libssl3-3.5.9-r1.*.apk \
+# Use signed packages from the per-architecture runtime capture until the pinned Node image includes the same fixes.
+RUN --network=none --mount=type=bind,from=ghcr.io/shiningwank0/omni_money-build-alpine-runtime@sha256:14f399a43f56b9475db17f7814862348086b43f7753c65cbc7a913bc60174765,source=/opt/omni-environment/apks,target=/run/omni-apks,ro \
+    set -- /run/omni-apks/busybox-1.37.0-r32.*.apk \
+           /run/omni-apks/busybox-binsh-1.37.0-r32.*.apk \
+           /run/omni-apks/ssl_client-1.37.0-r32.*.apk \
+           /run/omni-apks/libcrypto3-3.5.10-r0.*.apk \
+           /run/omni-apks/libssl3-3.5.10-r0.*.apk \
            /run/omni-apks/zlib-1.4-r0.*.apk \
- && test "$#" -eq 3 \
+ && test "$#" -eq 6 \
  && apk verify "$@" \
  && apk add --no-network --no-cache --repositories-file /dev/null "$@" \
  && installed_apks="$(apk info --no-network --repositories-file /dev/null -v)" \
- && printf '%s\n' "$installed_apks" | grep -Fxq libcrypto3-3.5.9-r1 \
- && printf '%s\n' "$installed_apks" | grep -Fxq libssl3-3.5.9-r1 \
+ && printf '%s\n' "$installed_apks" | grep -Fxq busybox-1.37.0-r32 \
+ && printf '%s\n' "$installed_apks" | grep -Fxq busybox-binsh-1.37.0-r32 \
+ && printf '%s\n' "$installed_apks" | grep -Fxq ssl_client-1.37.0-r32 \
+ && printf '%s\n' "$installed_apks" | grep -Fxq libcrypto3-3.5.10-r0 \
+ && printf '%s\n' "$installed_apks" | grep -Fxq libssl3-3.5.10-r0 \
  && printf '%s\n' "$installed_apks" | grep -Fxq zlib-1.4-r0
 
 # Temporary until the pinned Node image ships the fixed npm bundle (Issues #399, #441).
@@ -56,7 +62,7 @@ RUN node /app/scripts/oss-notices.mjs package "server-linux-${TARGETARCH}"
 
 # ===== Stage 2: バックエンドのビルド =====
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS go-toolchain
-FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:70276ebfaf61eddb9ee26087c6ac63854018b9ae81c8ce325dae9dee3672b3ea AS backend-builder
+FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:8469df90f8e4c65d701b5aa6b224a3f2fa44383c348f0064cbc1bbda50a5b60b AS backend-builder
 
 # Go updates remain independent of the frozen OS/package environment.
 RUN rm -rf /usr/local/go
@@ -99,7 +105,7 @@ RUN CGO_ENABLED=1 \
     LD_LIBRARY_PATH=/usr/local/lib /omni_money_server 2>&1 | grep -q "CONTROL_DB_PATH is required"
 
 # ===== Stage 3: 軽量ランタイム =====
-FROM ghcr.io/shiningwank0/omni_money-build-alpine-runtime@sha256:c45578f9b9545479fd61458c3c888ec34b57f39aa777d86c2ba7189f44af2bd4
+FROM ghcr.io/shiningwank0/omni_money-build-alpine-runtime@sha256:14f399a43f56b9475db17f7814862348086b43f7753c65cbc7a913bc60174765
 
 # バージョン情報を実行時環境変数として参照可能にする（§8.3準拠）
 ARG VERSION
