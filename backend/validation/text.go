@@ -35,6 +35,12 @@ type ParsedLedgerSettingItems struct {
 	Archive bool
 }
 
+// MCP proposals must not create visually indistinguishable ledger labels.
+// This is an ingress/approval rule, not a normalization of historical rows.
+func ValidDraftLabels(account, item string) bool {
+	return account != "" && item != "" && strings.TrimSpace(account) == account && strings.TrimSpace(item) == item
+}
+
 // ValidateLedgerText validates text that is persisted in a ledger row.  It
 // intentionally never trims or otherwise canonicalizes the value: export and
 // import must preserve the exact value accepted by normal writes.  Newlines,

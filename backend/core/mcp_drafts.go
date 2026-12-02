@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"omni_money/backend/models"
+	"omni_money/backend/validation"
 )
 
 var (
@@ -94,7 +95,7 @@ func validateMCPDraftImages(images []models.TransactionImageRequest) error {
 // vault-bound service and stable connection ID; neither is chosen by the tool
 // arguments. No query depends on the suggested account or other ledger data.
 func (s *Service) SubmitMCPDraft(ctx context.Context, connectionID, requestID string, req models.TransactionRequest) error {
-	if connectionID == "" || len(connectionID) > 128 || !ValidSaveRequestID(requestID) || requestID == "00000000-0000-0000-0000-000000000000" {
+	if connectionID == "" || len(connectionID) > 128 || !ValidSaveRequestID(requestID) || requestID == "00000000-0000-0000-0000-000000000000" || !validation.ValidDraftLabels(req.Account, req.Item) {
 		return ErrMCPDraftInvalid
 	}
 	db, err := s.database()
@@ -285,6 +286,9 @@ func (s *Service) PromoteMCPDraft(ctx context.Context, id string, edits *models.
 			return nil, err
 		}
 		request.Images = draft.Transaction.Images
+	}
+	if !validation.ValidDraftLabels(request.Account, request.Item) {
+		return nil, ErrMCPDraftInvalid
 	}
 	// Normal add validation (including the already sanitized attachments)
 	// runs outside the writer. Pending draft contents are immutable.
