@@ -169,7 +169,7 @@ func TestStdioRelay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler = authority.Handler(draftmcp.NewHandler(authority.Submit), func(*http.Request) bool { return true })
+	handler = authority.Handler(draftmcp.NewHandler(authority.Submit), func(*http.Request) (string, bool) { return "192.0.2.1", true })
 	upstream.StartTLS()
 	cmd := relayProcess(t, upstream, token)
 	stdin, err := cmd.StdinPipe()

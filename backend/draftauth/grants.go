@@ -38,6 +38,7 @@ type grant struct {
 	target   Destination
 	hash     [sha256.Size]byte
 	quota    *rate.Limiter
+	serving  atomic.Bool
 	inFlight sync.RWMutex
 	revoked  atomic.Bool
 }

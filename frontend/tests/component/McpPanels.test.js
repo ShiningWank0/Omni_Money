@@ -52,6 +52,9 @@ it('does not navigate to a changed callback or after a late consent response', a
   await button(wrapper, '下書きの送信を許可').trigger('click')
   await flushPromises()
   expect(wrapper.get('[role="alert"]').text()).toContain('戻り先')
+  expect(wrapper.emitted('consumed')).toHaveLength(1)
+  await wrapper.setProps({ challenge: '' })
+  expect(button(wrapper, '再読み込み')).toBeUndefined()
   let resolve
   api.grantMcpConsent.mockReturnValueOnce(new Promise(done => { resolve = done }))
   const another = mount(McpConnections, { props })
@@ -106,6 +109,7 @@ it('keeps the owner on the page when denial returns an unreviewed destination', 
   await button(wrapper, 'キャンセル').trigger('click')
   await flushPromises()
   expect(wrapper.get('[role="alert"]').text()).toContain('戻り先')
+  expect(wrapper.emitted('consumed')).toHaveLength(1)
   expect(wrapper.emitted('close')).toBeUndefined()
   expect(navigation.replaceLocation).not.toHaveBeenCalled()
 })

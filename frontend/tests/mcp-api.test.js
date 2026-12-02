@@ -58,16 +58,20 @@ test('consent and connection management resume once after marked recent-auth cha
   assert.equal((await api.grantMcpConsent('challenge', 'mine', undefined, 'owner')).redirect_uri, 'https://scanner.example/return?code=c')
   await assert.rejects(api.issueMcpConnection('scanner', undefined, 'owner'), { status: 403 })
   assert.equal(reauthCount, 2)
-  assert.equal(calls[4][0], '/api/mcp/consent/challenge')
-  assert.deepEqual(JSON.parse(calls[3][1].body), { label: 'mine', expected_user_id: 'owner' })
-  assert.equal(calls[4][1].body, calls[3][1].body)
+  assert.deepEqual(calls.slice(1, 5).map(([path, opts]) => [
+    path, opts.method, opts.headers.get('Content-Type'), opts.headers.get('X-CSRF-Token'), JSON.parse(opts.body)
+  ]), [
+    ...Array.from({ length: 2 }, () => ['/api/mcp/consent/preview', 'POST', 'application/json', 'csrf', { challenge: 'challenge' }]),
+    ...Array.from({ length: 2 }, () => ['/api/mcp/consent/approve', 'POST', 'application/json', 'csrf',
+      { challenge: 'challenge', label: 'mine', expected_user_id: 'owner' }])
+  ])
   assert.equal(calls.length, 6)
   clearSessionSecrets()
 })
 
 for (const [path, connect] of [
   ['/api/mcp/connections', api.issueMcpConnection],
-  ['/api/mcp/consent/challenge', api.grantMcpConsent.bind(null, 'challenge')]
+  ['/api/mcp/consent/approve', api.grantMcpConsent.bind(null, 'challenge')]
 ]) {
   test(`${path} requires a displayed owner and never retries under a different owner`, async () => {
     const calls = []
@@ -98,12 +102,12 @@ test('cancelling a panel during reauthentication cannot replay its mutation', as
   await getAuthStatus()
   let calls = 0
   global.fetch = async () => { calls++; return json({}, 428) }
-  await assert.rejects(api.issueMcpConnection('cancelled', controller.signal, 'owner'))
+  await assert.rejects(api.grantMcpConsent('challenge', 'cancelled', controller.signal, 'owner'))
   assert.equal(calls, 1)
   clearSessionSecrets()
 })
 
-test('explicit denial posts an empty JSON object with the session CSRF token', async () => {
+test('explicit denial posts the challenge only in JSON with the session CSRF token', async () => {
   const redirect_uri = 'https://scanner.example/return?error=access_denied&iss=https%3A%2F%2Fmcp.example&state=original'
   const calls = []
   global.fetch = async (url, opts) => {
@@ -116,16 +120,20 @@ test('explicit denial posts an empty JSON object with the session CSRF token', a
   assert.deepEqual(await api.denyMcpConsent('challenge'), { redirect_uri })
   assert.equal(calls.length, 2)
   const [path, options] = calls[1]
-  assert.equal(path, '/api/mcp/consent/challenge/deny')
+  assert.equal(path, '/api/mcp/consent/deny')
   assert.equal(options.method, 'POST')
   assert.equal(options.headers.get('X-CSRF-Token'), 'csrf')
-  assert.deepEqual(JSON.parse(options.body), {})
+  assert.equal(options.headers.get('Content-Type'), 'application/json')
+  assert.deepEqual(JSON.parse(options.body), { challenge: 'challenge' })
   clearSessionSecrets()
 })
 
 test('only an opaque challenge survives login and only the reviewed callback accepts a code', () => {
-  assert.equal(withMcpChallenge('/login', '?next=//elsewhere&mcp_authorize=a-B_9'), '/login?mcp_authorize=a-B_9')
-  for (const query of ['?mcp_authorize=//bad.host', '?mcp_authorize=a&mcp_authorize=b', '?mcp_authorize=..']) assert.equal(mcpChallenge(query), '')
+  assert.equal(withMcpChallenge('/login', mcpChallenge('#mcp_authorize=a-B_9')), '/login#mcp_authorize=a-B_9')
+  for (const hash of [
+    '?mcp_authorize=a-B_9', '#mcp_authorize=//bad.host', '#mcp_authorize=..', '#mcp_authorize=a%20b',
+    '#mcp_authorize=a&mcp_authorize=b', '#mcp_authorize=a&next=//elsewhere', '#mcp_authorize=' + 'a'.repeat(513)
+  ]) assert.equal(mcpChallenge(hash), '')
   const callback = 'https://scanner.example/cb?fixed=one'
   assert.equal(approvedCallback(callback, callback + '&code=abc&state=123'), callback + '&code=abc&state=123')
   assert.equal(approvedCallback('http://127.0.0.1:8080/cb', 'http://127.0.0.1:8080/cb?code=x'), 'http://127.0.0.1:8080/cb?code=x')

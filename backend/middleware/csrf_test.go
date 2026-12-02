@@ -219,6 +219,8 @@ func TestRecentAuthenticationGuardsSensitiveRoutes(t *testing.T) {
 		{http.MethodPost, "/api/auth/logout-all"},
 		{http.MethodPost, "/api/auth/password"},
 		{http.MethodPost, "/api/auth/recovery-code"},
+		{http.MethodPost, "/api/mcp/consent/approve"},
+		{http.MethodPost, "/api/mcp/connections"},
 		{http.MethodDelete, "/api/auth/passkeys/all"},
 		{http.MethodPost, "/api/ai-console/transactions"},
 		{http.MethodPost, "/api/ai-console/analysis"},
@@ -326,6 +328,9 @@ func TestRecentAuthenticationDoesNotGuardOrdinaryOrWrongMethodRoutes(t *testing.
 		{http.MethodPost, "/api/backup_csv"},
 		{http.MethodGet, "/api/snapshots/restore"},
 		{http.MethodGet, "/api/ai-console/analysis"},
+		{http.MethodPost, "/api/mcp/consent/preview"},
+		{http.MethodPost, "/api/mcp/consent/deny"},
+		{http.MethodPost, "/api/mcp/consent/approve/deny"},
 		// Lookalike paths must not be classified as the exact high-impact route.
 		// The real ServeMux also does not dispatch these to the sensitive handler.
 		{http.MethodGet, "/api/backup_csv/"},

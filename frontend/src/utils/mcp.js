@@ -1,20 +1,24 @@
 // Only an opaque challenge crosses the login boundary, never a caller's
 // redirect, account, client name, or proposed scope.
-export function mcpChallenge(search) {
-  const values = new URLSearchParams(search).getAll('mcp_authorize')
-  return values.length === 1 && /^[A-Za-z0-9_-]{1,512}$/.test(values[0]) ? values[0] : ''
+export function mcpChallenge(hash) {
+  return /^#mcp_authorize=([A-Za-z0-9_-]{1,512})$/.exec(hash)?.[1] ?? ''
 }
 
-export function withMcpChallenge(path, search) {
-  const challenge = mcpChallenge(search)
-  return challenge ? `${path}?mcp_authorize=${challenge}` : path
+export function withMcpChallenge(path, challenge) {
+  return challenge ? `${path}#mcp_authorize=${challenge}` : path
 }
 
 export function clearMcpChallenge() {
   const url = new URL(window.location.href)
-  if (!url.searchParams.has('mcp_authorize')) return
-  url.searchParams.delete('mcp_authorize')
-  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+  if (url.searchParams.has('mcp_authorize')) url.searchParams.delete('mcp_authorize')
+  if (new URLSearchParams(url.hash.slice(1)).has('mcp_authorize')) url.hash = ''
+  if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url.href)
+}
+
+export function takeMcpChallenge() {
+  const challenge = mcpChallenge(window.location.hash)
+  clearMcpChallenge()
+  return challenge
 }
 
 export function consentCallbackURL(value) {

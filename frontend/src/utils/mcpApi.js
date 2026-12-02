@@ -31,13 +31,13 @@ export async function listMcpConnections(signal) {
   return data.connections.map(({ id, label, expires_at }) => ({ id, label, expires_at }))
 }
 
-function requestConnection(path, label, signal, ownerId) {
+function requestConnection(path, body, signal, ownerId) {
   if (!isString(ownerId) || !ownerId.trim()) throw new Error('許可するアカウントを確認できません')
-  return request(path, signal, 'POST', { label, expected_user_id: ownerId }, ownerId)
+  return request(path, signal, 'POST', { ...body, expected_user_id: ownerId }, ownerId)
 }
 
 export async function issueMcpConnection(label, signal, ownerId) {
-  return expectJSON(await requestConnection('connections', label, signal, ownerId), value =>
+  return expectJSON(await requestConnection('connections', { label }, signal, ownerId), value =>
     connection(value) && isString(value.token) && Boolean(value.token))
 }
 
@@ -46,17 +46,17 @@ export async function revokeMcpConnection(id, signal) {
 }
 
 export async function getMcpConsent(challenge, signal) {
-  return expectJSON(await request(`consent/${segment(challenge)}`, signal), value =>
+  return expectJSON(await request('consent/preview', signal, 'POST', { challenge: segment(challenge) }), value =>
     schema.object(value) && isString(value.client_name) && isString(value.redirect_uri))
 }
 
 export async function grantMcpConsent(challenge, label, signal, ownerId) {
-  return expectJSON(await requestConnection(`consent/${segment(challenge)}`, label, signal, ownerId), value =>
+  return expectJSON(await requestConnection('consent/approve', { challenge: segment(challenge), label }, signal, ownerId), value =>
     schema.object(value) && isString(value.redirect_uri))
 }
 
 export async function denyMcpConsent(challenge, signal) {
-  return expectJSON(await request(`consent/${segment(challenge)}/deny`, signal, 'POST', {}), value =>
+  return expectJSON(await request('consent/deny', signal, 'POST', { challenge: segment(challenge) }), value =>
     schema.object(value) && isString(value.redirect_uri))
 }
 
