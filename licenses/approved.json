@@ -57,7 +57,7 @@
       "sha256": "31ccca318fd8aade366a73440061fd06b43ecf10f665bf2bad69ecf979c07f9e"
     },
     "go:github.com/modelcontextprotocol/go-sdk": {
-      "version": "v1.8.0",
+      "version": "v1.9.0",
       "license": "Apache-2.0 AND MIT",
       "sha256": "2d6b5651733fd95ff808e2bbaa95e4aff0265be85ac35143457632ba8cd25e6c"
     },
