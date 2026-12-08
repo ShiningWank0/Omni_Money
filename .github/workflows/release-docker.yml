@@ -30,7 +30,7 @@ jobs:
             platform: linux/arm64
     runs-on: ${{ matrix.runner }}
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:c5cc269d8a8c44832c022bce56258e9434a49665246ec2b467753c7205bec752
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -89,7 +89,7 @@ jobs:
       contents: read
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:c5cc269d8a8c44832c022bce56258e9434a49665246ec2b467753c7205bec752
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -201,7 +201,7 @@ jobs:
 
     runs-on: ${{ matrix.runner }}
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:c5cc269d8a8c44832c022bce56258e9434a49665246ec2b467753c7205bec752
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -294,7 +294,7 @@ jobs:
       APP_VERSION: ${{ needs.prepare.outputs.version }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:c5cc269d8a8c44832c022bce56258e9434a49665246ec2b467753c7205bec752
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
