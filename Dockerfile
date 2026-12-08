@@ -2,48 +2,34 @@
 ARG VERSION=dev
 
 # ===== Stage 1: フロントエンドのビルド =====
-FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS frontend-builder
+FROM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS frontend-builder
 
 ARG VERSION
 ARG TARGETARCH
 
-# Use signed packages from the per-architecture runtime capture until the pinned Node image includes the same fixes.
-RUN --network=none --mount=type=bind,from=ghcr.io/shiningwank0/omni_money-build-alpine-runtime@sha256:14f399a43f56b9475db17f7814862348086b43f7753c65cbc7a913bc60174765,source=/opt/omni-environment/apks,target=/run/omni-apks,ro \
-    set -- /run/omni-apks/busybox-1.37.0-r32.*.apk \
-           /run/omni-apks/busybox-binsh-1.37.0-r32.*.apk \
-           /run/omni-apks/ssl_client-1.37.0-r32.*.apk \
-           /run/omni-apks/libcrypto3-3.5.10-r0.*.apk \
-           /run/omni-apks/libssl3-3.5.10-r0.*.apk \
-           /run/omni-apks/zlib-1.4-r0.*.apk \
- && test "$#" -eq 6 \
- && apk verify "$@" \
- && apk add --no-network --no-cache --repositories-file /dev/null "$@" \
- && installed_apks="$(apk info --no-network --repositories-file /dev/null -v)" \
- && printf '%s\n' "$installed_apks" | grep -Fxq busybox-1.37.0-r32 \
- && printf '%s\n' "$installed_apks" | grep -Fxq busybox-binsh-1.37.0-r32 \
- && printf '%s\n' "$installed_apks" | grep -Fxq ssl_client-1.37.0-r32 \
- && printf '%s\n' "$installed_apks" | grep -Fxq libcrypto3-3.5.10-r0 \
- && printf '%s\n' "$installed_apks" | grep -Fxq libssl3-3.5.10-r0 \
- && printf '%s\n' "$installed_apks" | grep -Fxq zlib-1.4-r0
-
-# Temporary until the pinned Node image ships the fixed npm bundle (Issues #399, #441).
+# Temporary until the pinned Node image ships npm with fixed minimatch, glob and tar (Issues #460, #484, #654).
 ADD --checksum=sha256:fa0711dd513fa1386bbad3962a292cb813461cb57dedf07d6eb7efe76dffe897 https://registry.npmjs.org/npm/-/npm-12.2.3.tgz /tmp/omni-npm.tgz
-# Update the npm matchers before the first invocation on either architecture.
-ADD --checksum=sha256:fc8a4ba8a9ad37a4c8163fc170336bb22514597d247663d148d5435dda60c661 https://registry.npmjs.org/minimatch/-/minimatch-11.0.9.tgz /tmp/omni-minimatch.tgz
+# Update the npm matchers and tar before the first invocation on either architecture.
+ADD --checksum=sha256:eb4f4df01fdcdd75a824108c696098c2820dcfa3bbfbbab23ba50274debee209 https://registry.npmjs.org/minimatch/-/minimatch-11.0.11.tgz /tmp/omni-minimatch.tgz
 ADD --checksum=sha256:d8eab172188bcaa83b950160fcd7c0b9dc68f44f7c470660e5d7f4c8a437d658 https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.0.tgz /tmp/omni-nonrecursive-glob-match.tgz
-ADD --checksum=sha256:58342994ba61c09d9c27365d0930195c5583fe31e80c1683544805cebc065fd4 https://registry.npmjs.org/glob/-/glob-13.0.7.tgz /tmp/omni-glob.tgz
+ADD --checksum=sha256:454afc0c4525db26828d975fc58b88617627899e534ab1ccc1f016ebd2e79e3f https://registry.npmjs.org/glob/-/glob-14.0.8.tgz /tmp/omni-glob.tgz
+ADD --checksum=sha256:04c716229f6826ef24c96592d30a2433f0956bb8df9575ea06b3c8a3c5404157 https://registry.npmjs.org/path-scurry/-/path-scurry-3.0.3.tgz /tmp/omni-path-scurry.tgz
+ADD --checksum=sha256:c6720e7bb10839d1bc01261741b12ec0e5f46d16f15f5e5691ce6bae561d85f6 https://registry.npmjs.org/tar/-/tar-7.5.24.tgz /tmp/omni-tar.tgz
 RUN rm -rf /usr/local/lib/node_modules/npm \
  && mkdir /usr/local/lib/node_modules/npm \
  && tar -xzf /tmp/omni-npm.tgz --strip-components=1 -C /usr/local/lib/node_modules/npm \
  && cd /usr/local/lib/node_modules/npm/node_modules \
- && rm -rf minimatch glob \
- && mkdir -p minimatch glob @isaacs/nonrecursive-glob-match \
+ && rm -rf minimatch glob path-scurry tar \
+ && mkdir -p minimatch glob path-scurry tar @isaacs/nonrecursive-glob-match \
  && tar -xzf /tmp/omni-minimatch.tgz --strip-components=1 -C minimatch \
  && tar -xzf /tmp/omni-nonrecursive-glob-match.tgz --strip-components=1 -C @isaacs/nonrecursive-glob-match \
  && tar -xzf /tmp/omni-glob.tgz --strip-components=1 -C glob \
- && rm /tmp/omni-glob.tgz /tmp/omni-npm.tgz /tmp/omni-minimatch.tgz /tmp/omni-nonrecursive-glob-match.tgz \
- && node -e "const a=require('node:assert/strict'); a.equal(require('./brace-expansion/package.json').version,'5.0.12'); a.equal(require('minimatch/package.json').version,'11.0.9'); a.ok(require('minimatch').minimatch('src/app.js','src/*.js'))" \
- && node -e "const assert=require('node:assert/strict'); assert.equal(require('glob/package.json').version,'13.0.7'); assert.deepEqual(require('glob').globSync('glob/package.json'),['glob/package.json'])" \
+ && tar -xzf /tmp/omni-path-scurry.tgz --strip-components=1 -C path-scurry \
+ && tar -xzf /tmp/omni-tar.tgz --strip-components=1 -C tar \
+ && rm /tmp/omni-glob.tgz /tmp/omni-path-scurry.tgz /tmp/omni-npm.tgz /tmp/omni-minimatch.tgz /tmp/omni-nonrecursive-glob-match.tgz /tmp/omni-tar.tgz \
+ && node -e "const a=require('node:assert/strict'); a.equal(require('./brace-expansion/package.json').version,'5.0.12'); a.equal(require('./minimatch/package.json').version,'11.0.11'); a.ok(require('./minimatch').minimatch('src/app.js','src/*.js'))" \
+ && node -e "const assert=require('node:assert/strict'); assert.equal(require('./glob/package.json').version,'14.0.8'); assert.equal(require('./path-scurry/package.json').version,'3.0.3'); assert.deepEqual(require('./glob').globSync('glob/package.json'),['glob/package.json'])" \
+ && node -e "const assert=require('node:assert/strict'); assert.equal(require('./tar/package.json').version,'7.5.24'); assert.equal(typeof require('./tar').x({cwd:'.'}).on,'function')" \
  && test "$(npm --version)" = 12.2.3
 
 WORKDIR /app/frontend

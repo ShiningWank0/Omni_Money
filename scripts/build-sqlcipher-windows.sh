@@ -6,8 +6,8 @@ set -eu
 # file, or executable. The release build must link libsqlite3.a and the static
 # OpenSSL libcrypto.a from OPENSSL_PREFIX explicitly.
 
-SQLCIPHER_VERSION="4.20.0"
-SQLCIPHER_SHA256="38705f51b61ac0636a5fd064f9a77fafabc7227b2aa2513f1b14c8bb1102affc"
+SQLCIPHER_VERSION="4.21.0"
+SQLCIPHER_SHA256="d5dbdde14020dcfaf30467b76481d3ea69abfd587197ada3faa56da85749895e"
 : "${OPENSSL_PREFIX:?OPENSSL_PREFIX must name the checksum-pinned OpenSSL build}"
 SQLCIPHER_PREFIX="${SQLCIPHER_PREFIX:-/ucrt64/omni-sqlcipher-${SQLCIPHER_VERSION}}"
 
