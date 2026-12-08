@@ -57,7 +57,7 @@
       "sha256": "31ccca318fd8aade366a73440061fd06b43ecf10f665bf2bad69ecf979c07f9e"
     },
     "go:github.com/modelcontextprotocol/go-sdk": {
-      "version": "v1.8.0",
+      "version": "v1.9.0",
       "license": "Apache-2.0 AND MIT",
       "sha256": "2d6b5651733fd95ff808e2bbaa95e4aff0265be85ac35143457632ba8cd25e6c"
     },
@@ -132,17 +132,17 @@
       "sha256": "038794f79c728cc1b4ff3caf7eec332cd79658f5885d9ef43246ec95606c87dc"
     },
     "native:openssl": {
-      "version": "3.x (macOS/Windows: 3.5.9)",
+      "version": "3.x (macOS/Windows: 3.5.10)",
       "license": "Apache-2.0",
       "sha256": "8005250db5e7143cdfb62f8145ec9ccd1ccf1f22e8ec3410268da2e0e03d6189"
     },
     "native:sqlcipher": {
-      "version": "4.20.0",
+      "version": "4.21.0",
       "license": "BSD-3-Clause",
       "sha256": "c26bc4d65a2fc00de4a2ff68fd7881d51d6faa6e14232100b4942072e30e85c7"
     },
     "native:sqlite": {
-      "version": "SQLCipher 4.20.0",
+      "version": "SQLCipher 4.21.0",
       "license": "Public-Domain",
       "sha256": "25c118b0af64412afc2c391fbc6e5b597e2d83359eb4eaa38fb3e07af5219c35"
     },

@@ -244,7 +244,7 @@ jobs:
         shell: bash
         env:
           SQLCIPHER_LIBRARY_KIND: static
-          SQLCIPHER_PREFIX: ${{ runner.temp }}/omni-sqlcipher-4.20.0
+          SQLCIPHER_PREFIX: ${{ runner.temp }}/omni-sqlcipher-4.21.0
         run: sh scripts/build-sqlcipher-linux.sh
 
       - name: Build pinned static OpenSSL and SQLCipher on macOS
@@ -252,8 +252,8 @@ jobs:
         shell: bash
         env:
           MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment_target }}
-          OPENSSL_PREFIX: ${{ runner.temp }}/omni-openssl-3.5.9
-          SQLCIPHER_PREFIX: ${{ runner.temp }}/omni-sqlcipher-4.20.0
+          OPENSSL_PREFIX: ${{ runner.temp }}/omni-openssl-3.5.10
+          SQLCIPHER_PREFIX: ${{ runner.temp }}/omni-sqlcipher-4.21.0
         run: |
           bash scripts/build-openssl-darwin.sh
           bash scripts/build-sqlcipher-darwin.sh
@@ -262,8 +262,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: msys2 {0}
         env:
-          OPENSSL_PREFIX: /ucrt64/omni-openssl-3.5.9
-          SQLCIPHER_PREFIX: /ucrt64/omni-sqlcipher-4.20.0
+          OPENSSL_PREFIX: /ucrt64/omni-openssl-3.5.10
+          SQLCIPHER_PREFIX: /ucrt64/omni-sqlcipher-4.21.0
         run: |
           bash scripts/build-openssl-windows.sh
           sh scripts/build-sqlcipher-windows.sh
@@ -272,8 +272,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: msys2 {0}
         env:
-          OPENSSL_PREFIX: /ucrt64/omni-openssl-3.5.9
-          SQLCIPHER_PREFIX: /ucrt64/omni-sqlcipher-4.20.0
+          OPENSSL_PREFIX: /ucrt64/omni-openssl-3.5.10
+          SQLCIPHER_PREFIX: /ucrt64/omni-sqlcipher-4.21.0
           OMNI_REQUIRE_SQLCIPHER_TESTS: "1"
         run: |
           export CC=gcc
@@ -290,7 +290,7 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         env:
-          SQLCIPHER_PREFIX: ${{ runner.temp }}/omni-sqlcipher-4.20.0
+          SQLCIPHER_PREFIX: ${{ runner.temp }}/omni-sqlcipher-4.21.0
           MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment_target }}
         run: |
           export CGO_ENABLED=1
@@ -301,7 +301,7 @@ jobs:
             export CGO_LDFLAGS="-L${SQLCIPHER_PREFIX}/lib ${SQLCIPHER_PREFIX}/lib/libsqlite3.a -lcrypto"
             BUILD_TAGS="gtk3,libsqlite3,sqlite_omit_load_extension"
           else
-            OPENSSL_PREFIX="${{ runner.temp }}/omni-openssl-3.5.9"
+            OPENSSL_PREFIX="${{ runner.temp }}/omni-openssl-3.5.10"
             export CGO_CFLAGS="-mmacosx-version-min=${MACOSX_DEPLOYMENT_TARGET} -I${SQLCIPHER_PREFIX}/include -I${OPENSSL_PREFIX}/include"
             export CGO_LDFLAGS="-mmacosx-version-min=${MACOSX_DEPLOYMENT_TARGET} -L${SQLCIPHER_PREFIX}/lib ${OPENSSL_PREFIX}/lib/libcrypto.a -framework Security -framework CoreFoundation -framework UniformTypeIdentifiers"
             BUILD_TAGS="libsqlite3,sqlite_omit_load_extension"
@@ -315,8 +315,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: msys2 {0}
         env:
-          OPENSSL_PREFIX: /ucrt64/omni-openssl-3.5.9
-          SQLCIPHER_PREFIX: /ucrt64/omni-sqlcipher-4.20.0
+          OPENSSL_PREFIX: /ucrt64/omni-openssl-3.5.10
+          SQLCIPHER_PREFIX: /ucrt64/omni-sqlcipher-4.21.0
         run: |
           export CC=gcc
           export CGO_ENABLED=1
@@ -392,15 +392,15 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         env:
-          SQLCIPHER_PREFIX: ${{ runner.temp }}/omni-sqlcipher-4.20.0
+          SQLCIPHER_PREFIX: ${{ runner.temp }}/omni-sqlcipher-4.21.0
         run: |
           set -euo pipefail
           target="desktop-${BUILD_PLATFORM/\//-}"
           node scripts/oss-notices.mjs package "$target"
           if [ "$RUNNER_OS" = macOS ]; then
-            export OSS_OPENSSL_LICENSE_DIRECTORY="${{ runner.temp }}/omni-openssl-3.5.9/share/licenses/openssl"
+            export OSS_OPENSSL_LICENSE_DIRECTORY="${{ runner.temp }}/omni-openssl-3.5.10/share/licenses/openssl"
             binary='build/bin/Omni Money.app/Contents/MacOS/omni_money'
-            openssl_version='OpenSSL 3.5.9'
+            openssl_version='OpenSSL 3.5.10'
           else
             binary=build/bin/omni_money
             openssl_version="$(openssl version)"
@@ -418,12 +418,12 @@ jobs:
         if: runner.os == 'Windows'
         shell: msys2 {0}
         env:
-          OPENSSL_PREFIX: /ucrt64/omni-openssl-3.5.9
+          OPENSSL_PREFIX: /ucrt64/omni-openssl-3.5.10
         run: |
           set -euo pipefail
           node scripts/oss-notices.mjs package desktop-windows-amd64
           export OSS_OPENSSL_LICENSE_DIRECTORY="$(cygpath -m "$OPENSSL_PREFIX/share/licenses/openssl")"
-          node scripts/oss-artifact.mjs desktop-windows-amd64 build/bin/omni_money.exe "$(cygpath -m /ucrt64/omni-sqlcipher-4.20.0)" "$(cat "$OPENSSL_PREFIX/BUILD_VERSION.txt")"
+          node scripts/oss-artifact.mjs desktop-windows-amd64 build/bin/omni_money.exe "$(cygpath -m /ucrt64/omni-sqlcipher-4.21.0)" "$(cat "$OPENSSL_PREFIX/BUILD_VERSION.txt")"
           mkdir -p build/bin/licenses
           cp -R licenses/build/desktop-windows-amd64/. build/bin/licenses/
 
