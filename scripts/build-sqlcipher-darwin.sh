@@ -3,8 +3,8 @@ set -euo pipefail
 
 IFS=$'\n\t'
 
-readonly SQLCIPHER_VERSION="4.20.0"
-readonly SQLCIPHER_SHA256="38705f51b61ac0636a5fd064f9a77fafabc7227b2aa2513f1b14c8bb1102affc"
+readonly SQLCIPHER_VERSION="4.21.0"
+readonly SQLCIPHER_SHA256="d5dbdde14020dcfaf30467b76481d3ea69abfd587197ada3faa56da85749895e"
 
 fail() {
   printf 'build-sqlcipher-darwin: %s\n' "$*" >&2
