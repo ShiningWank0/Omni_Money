@@ -74,9 +74,9 @@ ADD --checksum=sha256:f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb0803
 ADD --checksum=sha256:c6e17c4f37efd8d7393ee1b674a05dc529acedc1c10c20e3ee81eff682d491a6 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/openssl-3.5.10-r0.apk /openssl-3.5.10-r0.apk
 ADD --checksum=sha256:3779d8b0dfac33f82fd4ca0749318066e6beabe77cd788aa2d9f502e74a87b07 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libexpat-2.11.0-r0.apk /libexpat-2.11.0-r0.apk
 ADD --checksum=sha256:7b05bc778b8b25cd880835b40114182bd4d1581717504d0129c810c0a14291cb https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/zlib-1.4-r0.apk /zlib-1.4-r0.apk
-ADD --checksum=sha256:b22ccfe8cb072e4c8d3bc17222eeda132e270ce6258c27622acb193bf27b48e1 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libseccomp-2.6.1-r0.apk /seccomp/libseccomp-2.6.1-r0.apk
-ADD --checksum=sha256:487f4f1754b0921ce13ff706b4754cacafa0d1b66c0b28ef2a806dde1735c10e https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libseccomp-dev-2.6.1-r0.apk /seccomp/libseccomp-dev-2.6.1-r0.apk
-ADD --checksum=sha256:0225cb9997a5c2bf8e43c0ea248cc077cc075d070f41b1593acff7ee3107515a https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libseccomp-static-2.6.1-r0.apk /seccomp/libseccomp-static-2.6.1-r0.apk
+ADD --checksum=sha256:b88b940963e93a47efbb5c2fde0f9f00892f9e00707e68143738784b9f027476 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libseccomp-2.6.2-r0.apk /seccomp/libseccomp-2.6.2-r0.apk
+ADD --checksum=sha256:970d724ea5fcb3ba2ddcd2708ad81fdfdaa6110dc05c819fe1563813c1b57dd9 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libseccomp-dev-2.6.2-r0.apk /seccomp/libseccomp-dev-2.6.2-r0.apk
+ADD --checksum=sha256:478c8123e91fb65616984414ce04d527c609d1a4fd3138747da596881a5be531 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libseccomp-static-2.6.2-r0.apk /seccomp/libseccomp-static-2.6.2-r0.apk
 
 FROM scratch AS apks-arm64
 ADD --checksum=sha256:eaeb4010d202044699cf0d58dcf4359bc05091d30cc32f1697daa984a7ec1d00 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/busybox-1.37.0-r32.apk /busybox-1.37.0-r32.apk
@@ -87,9 +87,9 @@ ADD --checksum=sha256:48f49e5943321632c10d331fe6b27e4e5340df1573f5ee3a42fbe37b63
 ADD --checksum=sha256:dc49880d64a0871bee7ec78e316796a714d43b581e34c84d25bce06c086d1c3d https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/openssl-3.5.10-r0.apk /openssl-3.5.10-r0.apk
 ADD --checksum=sha256:cf19455af9c5c9dcd3915294d299f743553855519431bba38577b8c4a23c4373 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libexpat-2.11.0-r0.apk /libexpat-2.11.0-r0.apk
 ADD --checksum=sha256:d3e30d012a3445222b0b4a28f1d4d97ce67387f8b48561921111696da174f0de https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/zlib-1.4-r0.apk /zlib-1.4-r0.apk
-ADD --checksum=sha256:9a2a2a5ff3b17ca394a484a5905bceaa57c7d4d392079f07d68a03e44cdcdcd6 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libseccomp-2.6.1-r0.apk /seccomp/libseccomp-2.6.1-r0.apk
-ADD --checksum=sha256:72e899fe57fe563a5ad821b6bf5974a6a0dda8006a43f4e225a13d249d60c123 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libseccomp-dev-2.6.1-r0.apk /seccomp/libseccomp-dev-2.6.1-r0.apk
-ADD --checksum=sha256:3586d73cfb5384e20e411b5e9b4aa31fb284c505fdc406536646806f0c90796e https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libseccomp-static-2.6.1-r0.apk /seccomp/libseccomp-static-2.6.1-r0.apk
+ADD --checksum=sha256:767decea988a5946595473934c5568145a41741008205bf1b4952860dfc7a9c3 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libseccomp-2.6.2-r0.apk /seccomp/libseccomp-2.6.2-r0.apk
+ADD --checksum=sha256:06741c8dee2722ab7d4df5f670746bd79a79f9cc6ae7b0c7fcf25fc327de63f5 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libseccomp-dev-2.6.2-r0.apk /seccomp/libseccomp-dev-2.6.2-r0.apk
+ADD --checksum=sha256:0fcfa5551d21c4b94d3a0092993f35c6fdc89ca96204153a81c27767b762443a https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libseccomp-static-2.6.2-r0.apk /seccomp/libseccomp-static-2.6.2-r0.apk
 
 FROM apks-${TARGETARCH} AS worker-apks
 
@@ -116,7 +116,7 @@ go mod verify
 readelf -lW /out/bin/buildkit-runc > /out/inventory/buildkit-runc-elf.txt
 if grep -q INTERP /out/inventory/buildkit-runc-elf.txt; then exit 1; fi
 /out/bin/buildkit-runc --version | grep -Fx 'runc version 1.6.0'
-/out/bin/buildkit-runc --version | grep -Fx 'libseccomp: 2.6.1'
+/out/bin/buildkit-runc --version | grep -Fx 'libseccomp: 2.6.2'
 /out/bin/buildkit-runc features > /out/inventory/buildkit-runc-features.json
 for feature in seccomp apparmor; do
   grep -F -A1 "\"$feature\": {" /out/inventory/buildkit-runc-features.json | grep -F '"enabled": true'
