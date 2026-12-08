@@ -26,7 +26,9 @@ const finding = { tool: 'pinned-trivy', id: 'CVE-2099-1234', component: 'ubuntu/
 test('inventory includes OS images, both architectures, Go tools and reviewed native versions', () => {
   const input = inventory()
   assert.ok(input.images.some(x => x.name === 'ubuntu/amd64') && input.images.some(x => x.name === 'ubuntu/arm64'))
-  assert.ok(input.tools.some(x => x.name === 'engine/x86_64') && input.tools.some(x => x.name === 'engine/aarch64'))
+  for (const tool of ['engine', 'buildx', 'compose']) {
+    assert.ok(input.tools.some(x => x.name === `${tool}/x86_64`) && input.tools.some(x => x.name === `${tool}/aarch64`))
+  }
   assert.ok(input.native.some(x => x.name === 'openssl'))
   const mac = JSON.parse(readFileSync(new URL('../build/locks/macos.json', import.meta.url), 'utf8')).xcode
   for (const [name, pin] of [['xcode', mac.amd64], ['xcode-arm64', mac.arm64]]) {
@@ -49,6 +51,27 @@ test('source version mismatches and newly unregistered locks fail inventory vali
   assert.equal(inventory(folder).identity, initial.identity)
   writeFileSync(join(folder, 'build/locks/new-tool.json'), '{"schema":1}')
   assert.throws(() => inventory(folder), /unregistered fixed input/)
+})
+
+test('Docker buildx and compose accept repository-owned GHCR fixed archives and reject mismatched URLs', t => {
+  const folder = fixture(t)
+  const path = join(folder, 'build/locks/docker.json')
+  const lock = JSON.parse(readFileSync(path, 'utf8'))
+  const digest = 'a'.repeat(64), sha = 'b'.repeat(64)
+  for (const tool of ['buildx', 'compose']) {
+    lock.platforms.x86_64[tool] = {
+      artifact: `ghcr.io/shiningwank0/omni_money-ci-${tool}@sha256:${digest}`,
+      url: `https://ghcr.io/v2/shiningwank0/omni_money-ci-${tool}/blobs/sha256:${sha}`,
+      sha256: sha,
+    }
+  }
+  writeFileSync(path, JSON.stringify(lock, null, 2))
+  const input = inventory(folder)
+  assert.equal(input.tools.find(x => x.name === 'buildx/x86_64')?.sha256, sha)
+  assert.equal(input.tools.find(x => x.name === 'compose/x86_64')?.sha256, sha)
+  lock.platforms.x86_64.buildx.url = `https://ghcr.io/v2/shiningwank0/omni_money-ci-engine/blobs/sha256:${sha}`
+  writeFileSync(path, JSON.stringify(lock, null, 2))
+  assert.throws(() => inventory(folder))
 })
 
 test('the temporary picomatch patch is watched until an official replacement can be reviewed', t => {

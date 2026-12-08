@@ -34,12 +34,16 @@ PY
 while IFS=$'\t' read -r name value checksum; do
   case "$name" in
     engine|buildx|compose)
-      if [[ "$name" == engine && "$value" == https://ghcr.io/* ]]; then
-        python3 "$root/scripts/fetch-fixed-tool-archive.py" engine "$value" "$checksum" "$dest/$name.download"
+      if [[ "$value" == https://ghcr.io/* ]]; then
+        python3 "$root/scripts/fetch-fixed-tool-archive.py" "$name" "$value" "$checksum" "$dest/$name.download"
       else
         curl --fail --location --retry 3 --proto '=https' --tlsv1.2 "$value" -o "$dest/$name.download"
       fi
       printf '%s  %s\n' "$checksum" "$dest/$name.download" | sha256sum --check --strict
+      case "$name" in
+        buildx) buildx_url="$value" ;;
+        compose) compose_url="$value" ;;
+      esac
       ;;
     engineVersion) engine_version="$value" ;;
     buildxVersion) buildx_version="$value" ;;
@@ -50,9 +54,21 @@ while IFS=$'\t' read -r name value checksum; do
   esac
 done < "$dest/inputs.tsv"
 tar -xzf "$dest/engine.download" -C "$dest/bin" --strip-components=1
-install -m 755 "$dest/buildx.download" "$docker_config/cli-plugins/docker-buildx"
-install -m 755 "$dest/compose.download" "$docker_config/cli-plugins/docker-compose"
-rm "$dest/"*.download
+if [[ "$buildx_url" == https://ghcr.io/* ]]; then
+  mkdir -p "$dest/buildx"
+  tar -xzf "$dest/buildx.download" -C "$dest/buildx"
+  install -m 755 "$dest/buildx/docker-buildx" "$docker_config/cli-plugins/docker-buildx"
+else
+  install -m 755 "$dest/buildx.download" "$docker_config/cli-plugins/docker-buildx"
+fi
+if [[ "$compose_url" == https://ghcr.io/* ]]; then
+  mkdir -p "$dest/compose"
+  tar -xzf "$dest/compose.download" -C "$dest/compose"
+  install -m 755 "$dest/compose/docker-compose" "$docker_config/cli-plugins/docker-compose"
+else
+  install -m 755 "$dest/compose.download" "$docker_config/cli-plugins/docker-compose"
+fi
+rm -rf "$dest/"*.download "$dest/buildx" "$dest/compose"
 export PATH="$dest/bin:$PATH" DOCKER_CONFIG="$docker_config"
 unset DOCKER_CONTEXT DOCKER_API_VERSION
 printf '%s\n' "$dest/bin" >> "$GITHUB_PATH"
