@@ -96,10 +96,12 @@ jobs:
             jq -n --arg artifact "$image@$digest" --arg sha256 "$sha" --arg arch "$ARCH" \
               --arg url "https://ghcr.io/v2/${image#ghcr.io/}/blobs/sha256:$sha" \
               --arg goVersion "$go_version" --arg sourceCommit "$GITHUB_SHA" --arg runId "$GITHUB_RUN_ID" \
-              '{artifact:$artifact,url:$url,sha256:$sha256,arch:$arch,goVersion:$goVersion,sourceCommit:$sourceCommit,runId:$runId}'
+              '{artifact:$artifact,url:$url,sha256:$sha256,arch:$arch,goVersion:$goVersion,sourceCommit:$sourceCommit,runId:$runId}' > "$tool-lock.json"
           }
-          jq -n --argjson buildx "$(publish_tool buildx)" --argjson compose "$(publish_tool compose)" \
-            '{buildx:$buildx,compose:$compose}' > lock.json
+          publish_tool buildx
+          publish_tool compose
+          jq -n --slurpfile buildx buildx-lock.json --slurpfile compose compose-lock.json \
+            '{buildx:$buildx[0],compose:$compose[0]}' > lock.json
           cat lock.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
