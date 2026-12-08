@@ -203,8 +203,8 @@
     {
       "id": "go:github.com/modelcontextprotocol/go-sdk",
       "name": "github.com/modelcontextprotocol/go-sdk",
-      "version": "v1.8.0",
-      "url": "https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk@v1.8.0",
+      "version": "v1.9.0",
+      "url": "https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk@v1.9.0",
       "targets": [
         "server-linux-amd64",
         "server-linux-arm64"
