@@ -5,8 +5,4 @@
 !build/environments/noble-backports/sources.tsv
 !build/environments/noble-backports/build.py
 !build/environments/noble-backports/install.sh
-!build/environments/noble-backports/CVE-2026-119373.patch
-!build/environments/noble-backports/CVE-2026-22693.patch
 !build/environments/noble-backports/CVE-2026-120749.patch
-!build/environments/noble-backports/CVE-2026-76642.patch
-!build/environments/noble-backports/git-sideband.patch

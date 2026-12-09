@@ -12,10 +12,10 @@
     }
   },
   "containerd": {
-    "version": "2.4.2",
-    "revision": "b7a25261e029d68978bbf290df0a62fc819b3c51",
-    "url": "https://codeload.github.com/containerd/containerd/tar.gz/b7a25261e029d68978bbf290df0a62fc819b3c51",
-    "sha256": "e38df0eeb40d2304f3450edb148aee838cb0a57f3976a47c78870f92c80f1796"
+    "version": "2.4.3",
+    "revision": "4c315d1b6e22360ebab31214e9e4302f503988df",
+    "url": "https://codeload.github.com/containerd/containerd/tar.gz/4c315d1b6e22360ebab31214e9e4302f503988df",
+    "sha256": "d4c8e0c1c776828780d35efa415708785c8d038a134388ab2f2530f2ea219a1a"
   },
   "runc": {
     "version": "1.6.0",

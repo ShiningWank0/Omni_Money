@@ -77,9 +77,10 @@ export function inventory(directory = root) {
   }
   for (const [arch, set] of Object.entries(docker.platforms)) {
     assert.deepEqual(Object.keys(set).sort(), ['buildx', 'compose', 'engine'], 'new Docker tools need vulnerability coverage')
-    for (const name of ['buildx', 'compose']) archive(`${name}/${arch}`, set[name])
-    if (set.engine.artifact) fixedArchive('engine', arch, set.engine)
-    else archive(`engine/${arch}`, set.engine)
+    for (const name of ['buildx', 'compose', 'engine']) {
+      if (set[name].artifact) fixedArchive(name, arch, set[name])
+      else archive(`${name}/${arch}`, set[name])
+    }
   }
   for (const [arch, item] of Object.entries(json('gh').platforms)) archive(`gh/${arch}`, item)
   const trivy = json('trivy', 2), trivySource = json('trivy-source')
