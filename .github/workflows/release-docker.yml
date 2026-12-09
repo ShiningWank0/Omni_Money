@@ -157,7 +157,7 @@ jobs:
       - name: Install and audit frontend dependencies
         working-directory: frontend
         run: |
-          npm ci --ignore-scripts
+          node "$GITHUB_WORKSPACE/scripts/npm-ci-verified.mjs" --ignore-scripts
           npm audit --audit-level=high
           npm run build
 

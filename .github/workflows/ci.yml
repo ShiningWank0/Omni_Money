@@ -90,7 +90,7 @@ jobs:
         continue-on-error: ${{ env.CI_MONITORING == 'true' }}
         working-directory: frontend
         run: |
-          npm ci --ignore-scripts
+          node "$GITHUB_WORKSPACE/scripts/npm-ci-verified.mjs" --ignore-scripts
           npm run build
           git ls-files --error-unmatch bundled-dependencies.json > /dev/null
           git diff --exit-code -- bundled-dependencies.json
@@ -120,7 +120,7 @@ jobs:
       - name: Test OSS coverage and inventory generation
         id: test-oss-coverage-and-inventory-generation
         continue-on-error: ${{ env.CI_MONITORING == 'true' }}
-        run: node --test scripts/oss-notices.test.mjs scripts/npm-lock-inventory.test.mjs scripts/dependabot-oss-sync.test.mjs scripts/release-plan.test.mjs scripts/openssl-build.test.mjs scripts/macos-build.test.mjs
+        run: node --test scripts/oss-notices.test.mjs scripts/npm-lock-inventory.test.mjs scripts/npm-ci-verified.test.mjs scripts/dependabot-oss-sync.test.mjs scripts/release-plan.test.mjs scripts/openssl-build.test.mjs scripts/macos-build.test.mjs
       - name: Check OSS coverage and approved notices once for all release targets
         continue-on-error: ${{ env.CI_MONITORING == 'true' }}
         id: oss-check
@@ -315,7 +315,7 @@ jobs:
         id: go-security-setup
         working-directory: frontend
         run: |
-          npm ci --ignore-scripts
+          node "$GITHUB_WORKSPACE/scripts/npm-ci-verified.mjs" --ignore-scripts
           npm run build
 
       - name: Prove ledger amount bounds with Z3
@@ -786,7 +786,7 @@ jobs:
 
       - name: Install dependencies
         id: install-dependencies
-        run: npm ci --ignore-scripts
+        run: node "$GITHUB_WORKSPACE/scripts/npm-ci-verified.mjs" --ignore-scripts
 
       - name: Audit dependencies
         id: audit-dependencies
@@ -1094,7 +1094,7 @@ jobs:
         id: install-frontend-dependencies-for-server-e2e
         if: ${{ !cancelled() && steps.docker-build.outcome == 'success' && steps.reviewed-npm.outcome == 'success' }}
         working-directory: frontend
-        run: npm ci --ignore-scripts
+        run: node "$GITHUB_WORKSPACE/scripts/npm-ci-verified.mjs" --ignore-scripts
 
       - name: Run server/browser E2E
         id: run-server-browser-e2e

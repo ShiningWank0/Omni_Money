@@ -35,7 +35,11 @@ RUN rm -rf /usr/local/lib/node_modules/npm \
 WORKDIR /app/frontend
 COPY frontend/package*.json ./
 COPY frontend/vendor/picomatch/ ./vendor/picomatch/
-RUN npm ci --include=dev --ignore-scripts
+# npm's bundled tar 7 has extraction advisories fixed only in tar 8, which npm
+# cannot use. Verify every lockfile tarball in full first, then install offline
+# from those bytes so tar never parses unverified input.
+COPY scripts/npm-ci-verified.mjs /app/scripts/npm-ci-verified.mjs
+RUN node /app/scripts/npm-ci-verified.mjs --include=dev --ignore-scripts
 COPY frontend/ ./
 COPY LICENSE /app/LICENSE
 COPY licenses/approved.json /app/licenses/approved.json

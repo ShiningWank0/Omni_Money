@@ -50,7 +50,7 @@ jobs:
       - name: Install locked frontend inputs for notice review
         working-directory: frontend
         run: |
-          npm ci --ignore-scripts
+          node "$GITHUB_WORKSPACE/scripts/npm-ci-verified.mjs" --ignore-scripts
           npm run build
       - name: Generate license review candidates without approving them
         run: node scripts/oss-notices.mjs review

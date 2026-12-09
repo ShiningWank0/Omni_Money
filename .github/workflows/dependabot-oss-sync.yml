@@ -84,7 +84,7 @@ jobs:
         if: steps.prepare.outputs.eligible == 'true'
         working-directory: oss-sync-source/frontend
         run: |
-          npm ci --ignore-scripts
+          node "$GITHUB_WORKSPACE/scripts/npm-ci-verified.mjs" --ignore-scripts
           npm run build
       - name: Synchronize only unchanged notices and inventory metadata
         if: steps.prepare.outputs.eligible == 'true'

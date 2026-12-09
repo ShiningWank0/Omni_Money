@@ -59,7 +59,7 @@ jobs:
       - name: Build frontend assets
         working-directory: frontend
         run: |
-          npm ci --ignore-scripts
+          node "$GITHUB_WORKSPACE/scripts/npm-ci-verified.mjs" --ignore-scripts
           npm run build
       - name: Build checksum-pinned SQLCipher
         env:
