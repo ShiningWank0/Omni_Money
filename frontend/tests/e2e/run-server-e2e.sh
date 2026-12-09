@@ -12,7 +12,7 @@
 #   --with-deps  install Chromium OS dependencies (GitHub Actions runners).
 #
 # Required tooling: docker, python3, node/npm with frontend dependencies
-# installed (npm ci --ignore-scripts).
+# installed (node ../scripts/npm-ci-verified.mjs --ignore-scripts).
 
 set -Eeuo pipefail
 
@@ -39,7 +39,7 @@ docker info >/dev/null 2>&1 || fail "docker daemon is not reachable"
 docker image inspect "$IMAGE" >/dev/null 2>&1 \
   || fail "image $IMAGE not found; build it with: docker build --build-arg VERSION=ci --tag $IMAGE ."
 [ -d "$FRONTEND_DIR/node_modules/@playwright/test" ] \
-  || fail "frontend dependencies missing; run: (cd frontend && npm ci --ignore-scripts)"
+  || fail "frontend dependencies missing; run: (cd frontend && node ../scripts/npm-ci-verified.mjs --ignore-scripts)"
 
 tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/omni-server-e2e.XXXXXX")"
 container_id=""

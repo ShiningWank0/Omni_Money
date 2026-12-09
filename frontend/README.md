@@ -9,7 +9,7 @@ Nodeの固定版は [../.node-version](../.node-version)、対応範囲とnpm sc
 ```bash
 # リポジトリルートから
 cd frontend
-npm ci --ignore-scripts
+node ../scripts/npm-ci-verified.mjs --ignore-scripts
 npm run test:unit
 npm run test:component
 npm run build

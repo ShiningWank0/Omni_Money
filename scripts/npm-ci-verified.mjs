@@ -1,28 +1,41 @@
-// Run `npm ci` so that npm's bundled tar only ever parses bytes that match the
-// lockfile integrity.
+// Run `npm ci` so that npm's bundled tar 7 only ever parses tarballs that match
+// the lockfile integrity and pass a strict structural check.
 //
-// npm 12.2.3 depends on tar ^7.5.22. The extraction advisories against tar 7.5.24
-// (symlink escapes, PAX header forgery, extraction DoS) are fixed only in tar 8,
-// whose stream API npm cannot use. pacote pipes a downloaded tarball into tar.x()
-// while it is still computing the integrity, so a tarball that fails the lockfile
-// integrity has already been parsed and extracted by the time npm notices.
+// npm 12.2.3 depends on tar ^7.5.22. The advisories against tar 7.5.24 (symlink
+// escapes, PAX header forgery, framing differentials, extraction DoS) are fixed
+// only in tar 8, whose stream API npm cannot use. pacote pipes a downloaded
+// tarball into tar.x() while it is still computing the integrity, so a tarball
+// that fails the lockfile integrity has already been parsed by the time npm
+// notices. A matching digest alone does not make an archive benign either.
 //
 // This script downloads every lockfile tarball without tar, checks the sha512 of
-// the whole file against the lockfile, and stores it by digest in a fresh npm
-// cache. npm ci then runs with --offline against that cache. pacote reads
-// tarballs from the cache by the lockfile digest. Anything missing fails with
-// ENOTCACHED instead of reaching the network, so tar sees no other input.
+// the whole file, and rejects any archive outside the plain shape `npm pack`
+// produces: only regular files and directories, plus local PAX `path` records.
+// No links, global or linkpath PAX records, GNU extensions, NUL/newline or `..`
+// names, and bounded size, entry count and path depth. Only then is the file
+// stored by digest in a fresh npm cache, and npm ci runs --offline against it.
+// pacote reads tarballs from the cache by the lockfile digest. Anything missing
+// fails with ENOTCACHED instead of reaching the network. npm configuration
+// cannot widen this: npm_config_* variables are dropped, and install-links is
+// forced off so local links are never packed and re-extracted.
+//
+// Out of scope: a process running as the same user that rewrites the private
+// temporary cache while npm reads it. Such a process already controls the build.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { gunzipSync } from 'node:zlib'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const registryTarball = /^https:\/\/registry\.npmjs\.org\/((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*)\/-\/[A-Za-z0-9._-]+\.tgz$/
 const sha512Integrity = /^sha512-([A-Za-z0-9+/]{86}==)$/
-const maxTarballBytes = 128 * 1024 * 1024
+const maxTarballBytes = 64 * 1024 * 1024
+// The largest tarball in the current lockfile unpacks to 25 MB with 720 entries,
+// paths of at most 82 bytes and 7 levels.
+export const tarLimits = { unpackedBytes: 256 * 1024 * 1024, entries: 20000, pathBytes: 1024, pathDepth: 64 }
 const allowedArguments = new Set(['--ignore-scripts', '--include=dev'])
 
 // Lists the registry tarballs that npm ci would extract for a lockfile v3. It
@@ -81,22 +94,125 @@ export function checkTarball(contents, integrity) {
   assert.equal(digest, integrity, 'tarball does not match the lockfile integrity')
 }
 
+// Reads the body with a hard cap instead of trusting Content-Length.
 async function download(url) {
   let failure
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const response = await fetch(url, { redirect: 'error' })
       assert.equal(response.status, 200, 'registry returned ' + response.status)
-      const length = Number(response.headers.get('content-length') ?? 0)
-      assert.ok(length <= maxTarballBytes, 'tarball is too large')
-      const contents = Buffer.from(await response.arrayBuffer())
-      assert.ok(contents.length <= maxTarballBytes, 'tarball is too large')
-      return contents
+      const chunks = []
+      let size = 0
+      for await (const chunk of response.body) {
+        size += chunk.length
+        if (size > maxTarballBytes) {
+          await response.body.cancel().catch(() => {})
+          throw new Error('tarball is too large')
+        }
+        chunks.push(chunk)
+      }
+      return Buffer.concat(chunks, size)
     } catch (error) {
       failure = error
     }
   }
   throw new Error('cannot download ' + url + ': ' + failure.message)
+}
+
+const field = (header, start, length) => header.subarray(start, start + length)
+// A text field ends at its first NUL, and everything after that must be NUL too:
+// tar 7 and other readers disagree on names with bytes after an embedded NUL.
+function text(header, start, length, what) {
+  const bytes = field(header, start, length)
+  const end = bytes.indexOf(0)
+  if (end >= 0) assert.ok(bytes.subarray(end).every(byte => byte === 0), what + ' has data after NUL')
+  return bytes.subarray(0, end < 0 ? length : end).toString('utf8')
+}
+function octal(header, start, length, what) {
+  const value = /^ *([0-7]+) *\0? *$/.exec(field(header, start, length).toString('latin1').replace(/\0+$/, ''))
+  assert.ok(value, 'invalid ' + what)
+  const number = Number.parseInt(value[1], 8)
+  assert.ok(Number.isSafeInteger(number), 'invalid ' + what)
+  return number
+}
+function checkPath(path, limits) {
+  assert.ok(path && Buffer.byteLength(path) <= limits.pathBytes, 'entry path is empty or too long')
+  assert.ok(!/[\0\n\r\\]/.test(path), 'entry path has NUL, newline or backslash')
+  assert.ok(!path.startsWith('/') && !/^[A-Za-z]:/.test(path), 'entry path is absolute')
+  const parts = path.split('/').filter(part => part !== '' && part !== '.')
+  assert.ok(parts.length && parts.length <= limits.pathDepth, 'entry path depth is out of range')
+  assert.ok(!parts.includes('..'), 'entry path leaves the package')
+}
+// Strict, length-delimited PAX records. Only `path` is accepted: tar uses
+// linkpath, size and the rest to change framing or link targets.
+function paxPath(body, limits) {
+  let offset = 0
+  let path
+  while (offset < body.length) {
+    const space = body.indexOf(0x20, offset)
+    assert.ok(space > offset && space - offset <= 8, 'invalid PAX record')
+    const length = Number(body.subarray(offset, space).toString('latin1'))
+    assert.ok(/^[1-9][0-9]*$/.test(body.subarray(offset, space).toString('latin1')) && offset + length <= body.length, 'invalid PAX record')
+    const record = body.subarray(space + 1, offset + length)
+    assert.equal(record.at(-1), 0x0a, 'invalid PAX record')
+    const [key, ...rest] = record.subarray(0, -1).toString('utf8').split('=')
+    assert.equal(key, 'path', 'unsupported PAX record ' + key)
+    assert.equal(path, undefined, 'repeated PAX path')
+    path = rest.join('=')
+    offset += length
+  }
+  checkPath(path, limits)
+  return path
+}
+
+// Accepts only the archive shape `npm pack` writes. Every tarball in the current
+// lockfile uses ustar regular files and directories with no PAX at all.
+export function validateTarball(contents, limits = tarLimits) {
+  const tar = gunzipSync(contents, { maxOutputLength: limits.unpackedBytes })
+  assert.ok(tar.length % 512 === 0, 'tar stream is not block aligned')
+  let offset = 0
+  let entries = 0
+  let pending
+  while (offset < tar.length) {
+    const header = tar.subarray(offset, offset + 512)
+    if (header.every(byte => byte === 0)) {
+      assert.ok(tar.subarray(offset).every(byte => byte === 0), 'data after the end of the archive')
+      assert.equal(pending, undefined, 'PAX record without an entry')
+      return entries
+    }
+    let sum = 0
+    for (let index = 0; index < 512; index++) sum += index >= 148 && index < 156 ? 0x20 : header[index]
+    assert.equal(octal(header, 148, 8, 'checksum'), sum, 'header checksum mismatch')
+    assert.equal(field(header, 257, 8).toString('latin1'), 'ustar\u000000', 'only POSIX ustar headers are allowed')
+    const type = String.fromCharCode(header[156])
+    const size = octal(header, 124, 12, 'size')
+    const name = text(header, 0, 100, 'name')
+    // Like tar 7, read the xstar layout when byte 475 is NUL: a 130-byte prefix
+    // followed by atime and ctime, which node-tar itself writes.
+    let prefix
+    if (header[475] === 0) {
+      prefix = text(header, 345, 130, 'prefix')
+      for (const start of [476, 488]) if (field(header, start, 12).some(byte => byte !== 0)) octal(header, start, 12, 'time')
+    } else {
+      prefix = text(header, 345, 155, 'prefix')
+    }
+    assert.equal(text(header, 157, 100, 'linkname'), '', 'link target in a non-link entry')
+    const body = tar.subarray(offset + 512, offset + 512 + size)
+    assert.equal(body.length, size, 'truncated entry')
+    offset += 512 + Math.ceil(size / 512) * 512
+    if (type === 'x') {
+      assert.equal(pending, undefined, 'consecutive PAX records')
+      pending = paxPath(body, limits)
+      continue
+    }
+    assert.ok(type === '0' || type === '\0' || type === '5', 'only files and directories are allowed, got type ' + JSON.stringify(type))
+    assert.ok(type !== '5' || size === 0, 'directory with data')
+    const path = pending ?? (prefix ? prefix + '/' + name : name)
+    pending = undefined
+    checkPath(path, limits)
+    assert.ok(++entries <= limits.entries, 'too many entries')
+  }
+  assert.fail('archive has no end marker')
 }
 
 // Downloads, verifies and stores every lockfile tarball. Nothing is written
@@ -105,16 +221,26 @@ async function download(url) {
 export async function prepareVerifiedCache(lockPath, cache, fetchTarball = download) {
   const tarballs = lockfileTarballs(JSON.parse(readFileSync(lockPath, 'utf8')))
   const queue = [...tarballs]
+  let failed = false
   const worker = async () => {
-    for (let item = queue.shift(); item; item = queue.shift()) {
-      const contents = await fetchTarball(item.url)
-      checkTarball(contents, item.integrity)
-      const target = cacheContentPath(cache, item.integrity)
-      mkdirSync(dirname(target), { recursive: true })
-      writeFileSync(target, contents, { flag: 'wx' })
+    for (let item = queue.shift(); item && !failed; item = queue.shift()) {
+      try {
+        const contents = await fetchTarball(item.url)
+        checkTarball(contents, item.integrity)
+        validateTarball(contents)
+        const target = cacheContentPath(cache, item.integrity)
+        mkdirSync(dirname(target), { recursive: true })
+        writeFileSync(target, contents, { flag: 'wx' })
+      } catch (error) {
+        failed = true
+        throw new Error(item.path + ': ' + error.message)
+      }
     }
   }
-  await Promise.all(Array.from({ length: 8 }, worker))
+  // Let every worker stop before the caller removes the cache.
+  const results = await Promise.allSettled(Array.from({ length: 4 }, worker))
+  const failure = results.find(result => result.status === 'rejected')
+  if (failure) throw failure.reason
   return tarballs.length
 }
 
@@ -131,7 +257,12 @@ export function reviewedNpmCli(env = process.env) {
 export function offlineCiArguments(cache, args) {
   assert.ok(args.includes('--ignore-scripts'), 'npm ci must run with --ignore-scripts')
   for (const arg of args) assert.ok(allowedArguments.has(arg), 'unsupported npm ci argument ' + arg)
-  return ['ci', '--offline', '--no-audit', '--no-fund', '--cache', cache, ...args]
+  return ['ci', '--offline', '--prefer-online=false', '--install-links=false', '--no-audit', '--no-fund', '--cache', cache, ...args]
+}
+
+// npm reads any npm_config_* variable as configuration. None is needed offline.
+export function npmEnvironment(env = process.env) {
+  return Object.fromEntries(Object.entries(env).filter(([key]) => !/^npm_config_/i.test(key)))
 }
 
 export async function verifiedCi(project, args) {
@@ -140,7 +271,7 @@ export async function verifiedCi(project, args) {
     const count = await prepareVerifiedCache(join(project, 'package-lock.json'), cache)
     console.log(`Verified ${count} lockfile tarballs before extraction`)
     const result = spawnSync(process.execPath, [reviewedNpmCli(), ...offlineCiArguments(cache, args)],
-      { cwd: project, stdio: 'inherit', shell: false })
+      { cwd: project, stdio: 'inherit', shell: false, env: npmEnvironment() })
     assert.equal(result.status, 0, String(result.error || 'npm ci failed'))
   } finally {
     rmSync(cache, { recursive: true, force: true })
