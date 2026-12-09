@@ -25,6 +25,8 @@
 !cmd/verify-public-assets/main.go
 !cmd/verify-licenses/
 !cmd/verify-licenses/main.go
+!cmd/verify-sbom-inputs/
+!cmd/verify-sbom-inputs/main.go
 
 !scripts/
 !scripts/build-sqlcipher-linux.sh
