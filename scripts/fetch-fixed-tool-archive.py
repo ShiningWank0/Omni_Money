@@ -9,7 +9,7 @@ import sys
 from tempfile import NamedTemporaryFile
 from urllib.request import urlopen
 
-repositories = {name: "shiningwank0/omni_money-ci-" + name for name in ("trivy", "engine")}
+repositories = {name: "shiningwank0/omni_money-ci-" + name for name in ("trivy", "engine", "buildx", "compose")}
 
 
 def fetch(tool, url, checksum, destination):
