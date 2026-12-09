@@ -88,9 +88,9 @@ Wails本体は公式版のまま、`go.mod`でEchoの修正版を指定する。
 
 `backend/middleware/echo_security_test.go`は選択されたEcho自体についても2件の挙動を検証する。テストだけでEchoのmiddlewareをimportするため、`go.mod`上のEchoは直接依存になるが、productionへの組み込みを意味しない。回数制限とプロキシの検証には記録用のHTTP request/responseと代替transportを使い、待受ポートは開かない。
 
-Echoは公式v4.16.4、`golang.org/x/net`はv0.62.0を`go.mod`で選択する。後者はdev用検査が検出したGO-2026-6860／GO-2026-6866のDB記載修正版である。2026年11月15日の確認では、Goの脆弱性DBはGO-2026-6872／GO-2026-6875についてEcho v4系の修正版を未登録としている。公式のv4.16.3以降の修正説明と実際の回帰試験の結果を併せて記録し、スキャナーの指摘も失敗として維持する。
+Echoは公式v4.16.6、`golang.org/x/net`はv0.62.0を`go.mod`で選択する（2026年12月9日の`go.mod`）。後者はdev用検査が検出したGO-2026-6860／GO-2026-6866のDB記載修正版である。2026年11月15日の確認では、Goの脆弱性DBはGO-2026-6872／GO-2026-6875についてEcho v4系の修正版を未登録としていた。2026年12月9日の確認では、両IDにEcho v4系の修正版4.16.3が登録済み（DBの更新日は2026年11月24日）で、選択中のv4.16.6はその修正版以上である。公式のv4.16.3以降の修正説明と実際の回帰試験の結果を併せて記録する。DB登録後のdev用スキャナーの結果は手動診断で確認するまで未確認であり、指摘が出た場合は失敗として維持する。
 
-開発ブラウザ経路は、Wailsの公式修正版を待つ間、`.github/workflows/wails-dev-integration.yml`の`workflow_dispatch`から実行する手動診断として維持する。GitHub Actionsの`Wails development diagnostics (manual, Issue 299)`で対象branchを選ぶ。既知の再接続オーバーレイの`null.nodes`例外とdev用スキャナーの指摘は、その診断workflow内で引き続き失敗になる。通常CI・Desktop配布判定の依存先からは外し、公式修正版待ちで既存の検証・配布が連鎖的に失敗しないようにする。[Issue #299](https://github.com/ShiningWank0/Omni_Money/issues/299)は、検査を分離しただけでは解決にならず、実際の修正版で実行結果を確認するまで閉じない。
+開発ブラウザ経路は、Wailsの公式修正版を待つ間、`.github/workflows/wails-dev-integration.yml`の`workflow_dispatch`から実行する手動診断として維持する。GitHub Actionsの`Wails development diagnostics (manual, Issue 299)`で対象branchを選ぶ。既知の再接続オーバーレイの`null.nodes`例外とdev用スキャナーの指摘は、その診断workflow内で引き続き失敗になる。通常CI・Desktop配布判定の依存先からは外し、公式修正版待ちで既存の検証・配布が連鎖的に失敗しないようにする。[Issue #299](https://github.com/ShiningWank0/Omni_Money/issues/299)は、検査を分離しただけでは解決にならず、実際の修正版で実行結果を確認するまで閉じない。2026年12月9日の確認では、Wails 3の公式安定版は`go.mod`と同じv3.1.0のままで、v3.2.0はnightlyのみである。Wails 2の再接続オーバーレイの上流修正PR（wailsapp/wails#6357）は未マージで、server modeの`Application.Quit()`終了失敗も公式版では未修正のため、公式修正版は未リリースとして扱う。
 
 固定したUbuntu環境とSQLCipher、Xvfb・D-Bus、npm lock対応のChromiumを使用し、2経路を独立したmatrixで検証する。Wails 3のCI専用binding hostは`server,omni_wails_browser`で構築し、製品のserver entrypointとは分離する。`assets`は実frontend生成物のコピーを配信し、backend再起動後の再読込、旧capabilityの拒否と新規発行を確認する。Wails 2の再接続overlayを合格条件として流用しない。`vite`は一時コピー内で公式CLIの`wails3 task ci-browser-build`を実行し、同じ固定Go依存のhostを構築する。実Viteのproxy配信、VueのHMR、ページ再読込なしのGo呼出し継続を確認する。Go IPCはWails 3のHTTP POSTの送受信として記録し、WebSocket frame数へ置き換えない。
 
