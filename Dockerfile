@@ -48,7 +48,7 @@ RUN node /app/scripts/oss-notices.mjs package "server-linux-${TARGETARCH}"
 
 # ===== Stage 2: バックエンドのビルド =====
 FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS go-toolchain
-FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:bdc22a9e5eb6869230524086d739add9d384c902e9a218c5d628f698a7607191 AS backend-builder
+FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:88b5cdfed1855c078707b464dd2069454acf8b84a684f3afee972a8ded3510c6 AS backend-builder
 
 # Go updates remain independent of the frozen OS/package environment.
 RUN rm -rf /usr/local/go
