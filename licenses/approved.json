@@ -97,7 +97,7 @@
       "sha256": "919203a9299dfc60b46679e20ef7f1290156b14e865cc8a5169ebbc17f31afbb"
     },
     "go:golang.org/x/crypto": {
-      "version": "v0.59.0",
+      "version": "v0.60.0",
       "license": "BSD-3-Clause",
       "sha256": "d4dbf5bb0080d2b598a694bdbd86c016472bcf54934aeddfa43fd1e078bb8564"
     },
