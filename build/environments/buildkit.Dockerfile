@@ -7,8 +7,10 @@ github.com/moby/go-archive v0.3.3 h1:OxxR9paxsluYi+zDUEXTTaIxtkK3viymW+Ka7vRhhME
 github.com/moby/go-archive v0.3.3/go.mod h1:Npdv43fFqlhZW7Xo8fbm3ZMYFvAGNviUPqX21VERbcE=
 github.com/moby/sys/user v0.5.1 h1:IMM/21OvpU2icUZczWBwLMf8iBEx1bOoiCQqcy1eKu0=
 github.com/moby/sys/user v0.5.1/go.mod h1:4mQzP5aTmaLjDLp/dc870oNkik6E9vjRtWYwI05gvow=
-github.com/opencontainers/runc v1.5.2 h1:eUUowc2WJCnFYzI87C1WqRcu356Dk/wsoi90y+2wEfE=
-github.com/opencontainers/runc v1.5.2/go.mod h1:xGf9+KlNJkiI1y/C4rLIyLFckqs8WOMo4FFplswY9sw=
+github.com/opencontainers/runc v1.6.0 h1:CQFkiWWvAk96DyKYToYdOvdGuM1ZcuT0+ODAawdqX28=
+github.com/opencontainers/runc v1.6.0/go.mod h1:nQQmvINrJ+uEtfNhHkMiXSC+l3PVqHQWW+fsFhbBfQ8=
+golang.org/x/crypto v0.59.0 h1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=
+golang.org/x/crypto v0.59.0/go.mod h1:veDyUwATGs3c+vN3VfTbzViMGXeTBk3WyhBOkn+F/4U=
 SUM
 
 FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS compiler
@@ -25,7 +27,8 @@ pkg=github.com/moby/buildkit
 revision=412cc86ad3c4252b82e929f9b1b1ad167376ded8
 # Build versioned commands so future SBOMs retain the main module version.
 go mod edit -module=omni.local/build-input -require="${pkg}@v0.35.1" \
-  -require=github.com/moby/go-archive@v0.3.3 -require=github.com/moby/sys/user@v0.5.1
+  -require=github.com/moby/go-archive@v0.3.3 -require=github.com/moby/sys/user@v0.5.1 \
+  -require=golang.org/x/crypto@v0.59.0
 cat /tmp/reviewed.sum >> go.sum
 for cmd in buildkitd buildctl; do
   tags=grpcnotrace
@@ -36,6 +39,7 @@ for cmd in buildkitd buildctl; do
   "/out/bin/$cmd" --version | grep -F "$revision"
   go version -m "/out/bin/$cmd" > "/out/inventory/$cmd.txt"
   awk -v pkg="$pkg" '$1 == "mod" && $2 == pkg && $3 == "v0.35.1" {found=1} END {exit !found}' "/out/inventory/$cmd.txt"
+  awk '$1 == "dep" && $2 == "golang.org/x/crypto" && $3 == "v0.59.0" {found=1} END {exit !found}' "/out/inventory/$cmd.txt"
 done
 go mod verify
 awk '$1 == "dep" && $2 == "github.com/moby/go-archive" && $3 == "v0.3.3" {found=1} END {exit !found}' /out/inventory/buildkitd.txt
@@ -62,25 +66,37 @@ SH
 
 # Pin the official security updates for each native worker.
 FROM scratch AS apks-amd64
+ADD --checksum=sha256:5aa726009dd00e4b0f07cc78b8ed7310c02dd628e2cc093cd8d2af577538b88b https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-1.37.0-r32.apk /busybox-1.37.0-r32.apk
+ADD --checksum=sha256:d07c503fd58968b3246c37a03084f053e58aaa81e7317a89983e603e93c30b8b https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-binsh-1.37.0-r32.apk /busybox-binsh-1.37.0-r32.apk
+ADD --checksum=sha256:4e3079af6bfb7ff406283fca446100744543defdbae4baa61b1787028e4d7739 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/ssl_client-1.37.0-r32.apk /ssl_client-1.37.0-r32.apk
+ADD --checksum=sha256:4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libcrypto3-3.5.10-r0.apk /libcrypto3-3.5.10-r0.apk
+ADD --checksum=sha256:f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libssl3-3.5.10-r0.apk /libssl3-3.5.10-r0.apk
+ADD --checksum=sha256:c6e17c4f37efd8d7393ee1b674a05dc529acedc1c10c20e3ee81eff682d491a6 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/openssl-3.5.10-r0.apk /openssl-3.5.10-r0.apk
 ADD --checksum=sha256:3779d8b0dfac33f82fd4ca0749318066e6beabe77cd788aa2d9f502e74a87b07 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libexpat-2.11.0-r0.apk /libexpat-2.11.0-r0.apk
 ADD --checksum=sha256:7b05bc778b8b25cd880835b40114182bd4d1581717504d0129c810c0a14291cb https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/zlib-1.4-r0.apk /zlib-1.4-r0.apk
-ADD --checksum=sha256:b22ccfe8cb072e4c8d3bc17222eeda132e270ce6258c27622acb193bf27b48e1 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libseccomp-2.6.1-r0.apk /seccomp/libseccomp-2.6.1-r0.apk
-ADD --checksum=sha256:487f4f1754b0921ce13ff706b4754cacafa0d1b66c0b28ef2a806dde1735c10e https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libseccomp-dev-2.6.1-r0.apk /seccomp/libseccomp-dev-2.6.1-r0.apk
-ADD --checksum=sha256:0225cb9997a5c2bf8e43c0ea248cc077cc075d070f41b1593acff7ee3107515a https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libseccomp-static-2.6.1-r0.apk /seccomp/libseccomp-static-2.6.1-r0.apk
+ADD --checksum=sha256:b88b940963e93a47efbb5c2fde0f9f00892f9e00707e68143738784b9f027476 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libseccomp-2.6.2-r0.apk /seccomp/libseccomp-2.6.2-r0.apk
+ADD --checksum=sha256:970d724ea5fcb3ba2ddcd2708ad81fdfdaa6110dc05c819fe1563813c1b57dd9 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libseccomp-dev-2.6.2-r0.apk /seccomp/libseccomp-dev-2.6.2-r0.apk
+ADD --checksum=sha256:478c8123e91fb65616984414ce04d527c609d1a4fd3138747da596881a5be531 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libseccomp-static-2.6.2-r0.apk /seccomp/libseccomp-static-2.6.2-r0.apk
 
 FROM scratch AS apks-arm64
+ADD --checksum=sha256:eaeb4010d202044699cf0d58dcf4359bc05091d30cc32f1697daa984a7ec1d00 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/busybox-1.37.0-r32.apk /busybox-1.37.0-r32.apk
+ADD --checksum=sha256:532756e34e7416f67a49a95823a37930657edb122b59c43f4c30488558ad52c5 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/busybox-binsh-1.37.0-r32.apk /busybox-binsh-1.37.0-r32.apk
+ADD --checksum=sha256:35ae2327d35ec12592ee3e46718dbcb42cac665ec16a1b0b430c331cd4628a97 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/ssl_client-1.37.0-r32.apk /ssl_client-1.37.0-r32.apk
+ADD --checksum=sha256:98038bb712e8e3e9c89e892760c509c4ae2f48a8052d5a5d10973b69c0379ee2 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libcrypto3-3.5.10-r0.apk /libcrypto3-3.5.10-r0.apk
+ADD --checksum=sha256:48f49e5943321632c10d331fe6b27e4e5340df1573f5ee3a42fbe37b63311dc4 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libssl3-3.5.10-r0.apk /libssl3-3.5.10-r0.apk
+ADD --checksum=sha256:dc49880d64a0871bee7ec78e316796a714d43b581e34c84d25bce06c086d1c3d https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/openssl-3.5.10-r0.apk /openssl-3.5.10-r0.apk
 ADD --checksum=sha256:cf19455af9c5c9dcd3915294d299f743553855519431bba38577b8c4a23c4373 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libexpat-2.11.0-r0.apk /libexpat-2.11.0-r0.apk
 ADD --checksum=sha256:d3e30d012a3445222b0b4a28f1d4d97ce67387f8b48561921111696da174f0de https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/zlib-1.4-r0.apk /zlib-1.4-r0.apk
-ADD --checksum=sha256:9a2a2a5ff3b17ca394a484a5905bceaa57c7d4d392079f07d68a03e44cdcdcd6 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libseccomp-2.6.1-r0.apk /seccomp/libseccomp-2.6.1-r0.apk
-ADD --checksum=sha256:72e899fe57fe563a5ad821b6bf5974a6a0dda8006a43f4e225a13d249d60c123 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libseccomp-dev-2.6.1-r0.apk /seccomp/libseccomp-dev-2.6.1-r0.apk
-ADD --checksum=sha256:3586d73cfb5384e20e411b5e9b4aa31fb284c505fdc406536646806f0c90796e https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libseccomp-static-2.6.1-r0.apk /seccomp/libseccomp-static-2.6.1-r0.apk
+ADD --checksum=sha256:767decea988a5946595473934c5568145a41741008205bf1b4952860dfc7a9c3 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libseccomp-2.6.2-r0.apk /seccomp/libseccomp-2.6.2-r0.apk
+ADD --checksum=sha256:06741c8dee2722ab7d4df5f670746bd79a79f9cc6ae7b0c7fcf25fc327de63f5 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libseccomp-dev-2.6.2-r0.apk /seccomp/libseccomp-dev-2.6.2-r0.apk
+ADD --checksum=sha256:0fcfa5551d21c4b94d3a0092993f35c6fdc89ca96204153a81c27767b762443a https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libseccomp-static-2.6.2-r0.apk /seccomp/libseccomp-static-2.6.2-r0.apk
 
 FROM apks-${TARGETARCH} AS worker-apks
 
-FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:70276ebfaf61eddb9ee26087c6ac63854018b9ae81c8ce325dae9dee3672b3ea AS runc
+FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:8469df90f8e4c65d701b5aa6b224a3f2fa44383c348f0064cbc1bbda50a5b60b AS runc
 WORKDIR /src
 ENV CGO_ENABLED=1 GOTOOLCHAIN=local
-ADD --checksum=sha256:5386e1968f70cc1482b4b2a93dc1a88ea7fa5517fba49b9e0fafe614d5a4c97a https://codeload.github.com/opencontainers/runc/tar.gz/29dd3dc2b13b4123162e5fe132504bb4b15569f1 /tmp/runc.tar.gz
+ADD --checksum=sha256:b13f1b2c123afd826e9e9f22da531d2288a2a832516fc69e3ac664122f6a64bb https://codeload.github.com/opencontainers/runc/tar.gz/8445dfbfd07c1253fbe1264277655037e62bb1d6 /tmp/runc.tar.gz
 RUN --network=none --mount=type=bind,from=worker-apks,source=/seccomp,target=/run/seccomp <<'SH'
 set -eu
 apk verify /run/seccomp/*.apk
@@ -91,21 +107,24 @@ set -eu
 tar -xzf /tmp/runc.tar.gz --strip-components=1
 mkdir -p /out/bin /out/inventory
 pkg=github.com/opencontainers/runc
-revision=29dd3dc2b13b4123162e5fe132504bb4b15569f1
-go mod edit -module=omni.local/build-input -require="${pkg}@v1.5.2" -require=github.com/moby/sys/user@v0.5.1
+revision=8445dfbfd07c1253fbe1264277655037e62bb1d6
+go mod edit -module=omni.local/build-input -require="${pkg}@v1.6.0"
 cat /tmp/reviewed.sum >> go.sum
 go build -mod=readonly -trimpath -tags 'apparmor seccomp netgo cgo static_build osusergo' \
   -ldflags "-X main.gitCommit=${revision} -extldflags '-static'" -o /out/bin/buildkit-runc "$pkg"
 go mod verify
 readelf -lW /out/bin/buildkit-runc > /out/inventory/buildkit-runc-elf.txt
 if grep -q INTERP /out/inventory/buildkit-runc-elf.txt; then exit 1; fi
-/out/bin/buildkit-runc --version | grep -Fx 'libseccomp: 2.6.1'
+/out/bin/buildkit-runc --version | grep -Fx 'runc version 1.6.0'
+/out/bin/buildkit-runc --version | grep -Fx 'libseccomp: 2.6.2'
 /out/bin/buildkit-runc features > /out/inventory/buildkit-runc-features.json
 for feature in seccomp apparmor; do
   grep -F -A1 "\"$feature\": {" /out/inventory/buildkit-runc-features.json | grep -F '"enabled": true'
 done
 go version -m /out/bin/buildkit-runc > /out/inventory/buildkit-runc.txt
-awk -v pkg="$pkg" '$1 == "mod" && $2 == pkg && $3 == "v1.5.2" {found=1} END {exit !found}' /out/inventory/buildkit-runc.txt
+awk -v pkg="$pkg" '$1 == "mod" && $2 == pkg && $3 == "v1.6.0" {found=1} END {exit !found}' /out/inventory/buildkit-runc.txt
+awk '$1 == "dep" && $2 == "golang.org/x/net" && $3 == "v0.63.0" {found=1} END {exit !found}' /out/inventory/buildkit-runc.txt
+if grep -Fq 'github.com/cilium/ebpf' /out/inventory/buildkit-runc.txt; then exit 1; fi
 cp LICENSE /out/inventory/runc.LICENSE
 SH
 
@@ -125,11 +144,28 @@ for cmd in buildkitd buildctl buildkit-runc; do
   awk '$1 == "dep" && $2 == "github.com/moby/sys/user" && $3 == "v0.5.1" {found=1} END {exit !found}' "$info"
 done
 test "$(cut -d. -f1,2 /etc/alpine-release)" = 3.24
-set -- /run/omni-apks/libexpat-2.11.0-r0.apk /run/omni-apks/zlib-1.4-r0.apk
+set -- \
+  /run/omni-apks/busybox-1.37.0-r32.apk \
+  /run/omni-apks/busybox-binsh-1.37.0-r32.apk \
+  /run/omni-apks/ssl_client-1.37.0-r32.apk \
+  /run/omni-apks/libcrypto3-3.5.10-r0.apk \
+  /run/omni-apks/libssl3-3.5.10-r0.apk \
+  /run/omni-apks/openssl-3.5.10-r0.apk \
+  /run/omni-apks/libexpat-2.11.0-r0.apk \
+  /run/omni-apks/zlib-1.4-r0.apk
 apk verify "$@"
 apk add --no-network --no-cache --repositories-file /dev/null "$@"
 apk info --no-network --repositories-file /dev/null -v > /opt/omni-environment/apk-packages.txt
-grep -Fx libexpat-2.11.0-r0 /opt/omni-environment/apk-packages.txt
-grep -Fx zlib-1.4-r0 /opt/omni-environment/apk-packages.txt
+for pkg in \
+  busybox-1.37.0-r32 \
+  busybox-binsh-1.37.0-r32 \
+  ssl_client-1.37.0-r32 \
+  libcrypto3-3.5.10-r0 \
+  libssl3-3.5.10-r0 \
+  openssl-3.5.10-r0 \
+  libexpat-2.11.0-r0 \
+  zlib-1.4-r0; do
+  grep -Fx "$pkg" /opt/omni-environment/apk-packages.txt
+done
 sha256sum "$@" > /opt/omni-environment/security-apks.sha256
 SH
