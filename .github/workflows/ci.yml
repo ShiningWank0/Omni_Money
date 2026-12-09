@@ -38,7 +38,7 @@ jobs:
     continue-on-error: ${{ github.repository == 'ShiningWank0/Omni_Money' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.release_rehearsal)) }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:c5cc269d8a8c44832c022bce56258e9434a49665246ec2b467753c7205bec752
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -200,7 +200,7 @@ jobs:
     if: ${{ !cancelled() && !(github.repository == 'ShiningWank0/Omni_Money' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.release_rehearsal))) && needs.oss.result == 'success' }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:c5cc269d8a8c44832c022bce56258e9434a49665246ec2b467753c7205bec752
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -268,7 +268,7 @@ jobs:
     continue-on-error: ${{ github.repository == 'ShiningWank0/Omni_Money' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.release_rehearsal)) }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:c5cc269d8a8c44832c022bce56258e9434a49665246ec2b467753c7205bec752
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -605,7 +605,7 @@ jobs:
     continue-on-error: ${{ github.repository == 'ShiningWank0/Omni_Money' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.release_rehearsal)) }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:c5cc269d8a8c44832c022bce56258e9434a49665246ec2b467753c7205bec752
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -747,7 +747,7 @@ jobs:
     continue-on-error: ${{ github.repository == 'ShiningWank0/Omni_Money' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.release_rehearsal)) }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:c5cc269d8a8c44832c022bce56258e9434a49665246ec2b467753c7205bec752
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -932,7 +932,7 @@ jobs:
     continue-on-error: ${{ github.repository == 'ShiningWank0/Omni_Money' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.release_rehearsal)) }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:c5cc269d8a8c44832c022bce56258e9434a49665246ec2b467753c7205bec752
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -1164,7 +1164,7 @@ jobs:
     continue-on-error: ${{ github.repository == 'ShiningWank0/Omni_Money' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.release_rehearsal)) }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:c5cc269d8a8c44832c022bce56258e9434a49665246ec2b467753c7205bec752
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -1236,7 +1236,7 @@ jobs:
     continue-on-error: ${{ github.repository == 'ShiningWank0/Omni_Money' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.release_rehearsal)) }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:c5cc269d8a8c44832c022bce56258e9434a49665246ec2b467753c7205bec752
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -1331,7 +1331,7 @@ jobs:
     continue-on-error: ${{ github.repository == 'ShiningWank0/Omni_Money' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.release_rehearsal)) }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:c5cc269d8a8c44832c022bce56258e9434a49665246ec2b467753c7205bec752
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -1436,7 +1436,7 @@ jobs:
     if: ${{ always() && !(github.repository == 'ShiningWank0/Omni_Money' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.release_rehearsal))) }}
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:c5cc269d8a8c44832c022bce56258e9434a49665246ec2b467753c7205bec752
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
