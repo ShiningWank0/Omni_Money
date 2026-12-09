@@ -16,6 +16,10 @@ on:
         description: Capture only the Alpine application builder and runtime
         type: boolean
         default: false
+      ubuntu_only:
+        description: Capture only the Ubuntu build and test environment
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -32,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        environment: ${{ fromJSON(inputs.buildkit_only && '["buildkit"]' || inputs.alpine_only && '["alpine-builder","alpine-runtime"]' || '["ubuntu","alpine-builder","alpine-runtime"]') }}
+        environment: ${{ fromJSON(inputs.buildkit_only && '["buildkit"]' || inputs.alpine_only && '["alpine-builder","alpine-runtime"]' || inputs.ubuntu_only && '["ubuntu"]' || '["ubuntu","alpine-builder","alpine-runtime"]') }}
         arch: [amd64, arm64]
         include:
           - arch: amd64
@@ -74,7 +78,7 @@ jobs:
 
   windows:
     name: Capture complete MSYS2 UCRT64 environment
-    if: github.repository == 'ShiningWank0/Omni_Money' && !inputs.buildkit_only && !inputs.alpine_only
+    if: github.repository == 'ShiningWank0/Omni_Money' && !inputs.buildkit_only && !inputs.alpine_only && !inputs.ubuntu_only
     permissions:
       contents: read
     runs-on: windows-2025
@@ -142,7 +146,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        environment: ${{ fromJSON(inputs.buildkit_only && '["buildkit"]' || inputs.alpine_only && '["alpine-builder","alpine-runtime"]' || '["ubuntu","alpine-builder","alpine-runtime"]') }}
+        environment: ${{ fromJSON(inputs.buildkit_only && '["buildkit"]' || inputs.alpine_only && '["alpine-builder","alpine-runtime"]' || inputs.ubuntu_only && '["ubuntu"]' || '["ubuntu","alpine-builder","alpine-runtime"]') }}
         arch: [amd64, arm64]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -194,7 +198,7 @@ jobs:
           path: candidates
       - name: Assemble indexes from the saved architecture digests
         env:
-          ENVIRONMENTS: ${{ inputs.buildkit_only && 'buildkit' || inputs.alpine_only && 'alpine-builder alpine-runtime' || 'ubuntu alpine-builder alpine-runtime' }}
+          ENVIRONMENTS: ${{ inputs.buildkit_only && 'buildkit' || inputs.alpine_only && 'alpine-builder alpine-runtime' || inputs.ubuntu_only && 'ubuntu' || 'ubuntu alpine-builder alpine-runtime' }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
