@@ -13,9 +13,9 @@ golang.org/x/crypto v0.59.0 h1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=
 golang.org/x/crypto v0.59.0/go.mod h1:veDyUwATGs3c+vN3VfTbzViMGXeTBk3WyhBOkn+F/4U=
 SUM
 
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS compiler
+FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS compiler
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local
-RUN mkdir -p /out/bin /out/inventory
+RUN mkdir -p /out/bin /out/inventory && go version | grep -F 'go1.27.5 '
 
 FROM compiler AS daemon
 WORKDIR /src
@@ -48,19 +48,26 @@ SH
 
 FROM compiler AS plugins
 WORKDIR /src
-ADD --checksum=sha256:3b723ab805f716f03820dfeee4289181d9ade76a34d628f9bb36120e44fe767e https://codeload.github.com/containernetworking/plugins/tar.gz/adc3e6b5b581638afbd194cf2e9319ecbb0151a1 /tmp/plugins.tar.gz
+ADD --checksum=sha256:3cf4f23fadffa85746610e51296c361fbd95eea350db6ff4aea74ff4effeeb62 https://codeload.github.com/containernetworking/plugins/tar.gz/4c10b2c33ccb476edab5dcc4bf58c090177d6ca3 /tmp/plugins.tar.gz
 RUN tar -xzf /tmp/plugins.tar.gz --strip-components=1
 RUN <<'SH'
 set -eu
+# v1.10.0 ships without vendor/: modules are fetched and checked against the
+# upstream go.sum, which is fixed by the archive checksum above.
+grep -Fx 'golang.org/x/sys v0.49.0 h1:XbzkgYJHdqh/8m2Uu0W/dQv8nktxx4BFHp1M0gROTXA=' go.sum
+grep -Fx 'golang.org/x/sys v0.49.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=' go.sum
 for plugin in main/bridge meta/firewall ipam/host-local main/loopback; do
   name="buildkit-cni-${plugin##*/}"
-  go build -mod=vendor -trimpath \
-    -ldflags '-extldflags -static -X github.com/containernetworking/plugins/pkg/utils/buildversion.BuildVersion=v1.9.1' \
+  go build -mod=readonly -trimpath \
+    -ldflags '-extldflags -static -X github.com/containernetworking/plugins/pkg/utils/buildversion.BuildVersion=v1.10.0' \
     -o "/out/bin/$name" "./plugins/$plugin"
   CNI_COMMAND=VERSION "/out/bin/$name" | grep -F supportedVersions
   go version -m "/out/bin/$name" > "/out/inventory/$name.txt"
-  grep -F go1.27.4 "/out/inventory/$name.txt"
+  grep -F go1.27.5 "/out/inventory/$name.txt"
+  awk '$1 == "mod" && $2 == "github.com/containernetworking/plugins" {found=1} END {exit !found}' "/out/inventory/$name.txt"
+  awk '$1 == "dep" && $2 == "golang.org/x/sys" && $3 == "v0.49.0" {found=1} END {exit !found}' "/out/inventory/$name.txt"
 done
+go mod verify
 cp LICENSE /out/inventory/cni.LICENSE
 SH
 
@@ -93,9 +100,12 @@ ADD --checksum=sha256:0fcfa5551d21c4b94d3a0092993f35c6fdc89ca96204153a81c27767b7
 
 FROM apks-${TARGETARCH} AS worker-apks
 
-FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:8469df90f8e4c65d701b5aa6b224a3f2fa44383c348f0064cbc1bbda50a5b60b AS runc
+FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:bdc22a9e5eb6869230524086d739add9d384c902e9a218c5d628f698a7607191 AS runc
 WORKDIR /src
-ENV CGO_ENABLED=1 GOTOOLCHAIN=local
+# Build runc with the same Go as the other commands; the builder keeps its own Go.
+COPY --from=compiler /usr/local/go /usr/local/go1.27.5
+ENV CGO_ENABLED=1 GOTOOLCHAIN=local PATH=/usr/local/go1.27.5/bin:$PATH
+RUN go version | grep -F 'go1.27.5 '
 ADD --checksum=sha256:b13f1b2c123afd826e9e9f22da531d2288a2a832516fc69e3ac664122f6a64bb https://codeload.github.com/opencontainers/runc/tar.gz/8445dfbfd07c1253fbe1264277655037e62bb1d6 /tmp/runc.tar.gz
 RUN --network=none --mount=type=bind,from=worker-apks,source=/seccomp,target=/run/seccomp <<'SH'
 set -eu
@@ -140,7 +150,7 @@ RUN --network=none --mount=type=bind,from=worker-apks,target=/run/omni-apks,ro <
 set -eu
 for cmd in buildkitd buildctl buildkit-runc; do
   info="/opt/omni-environment/$cmd.txt"
-  grep -F go1.27.4 "$info"
+  grep -F go1.27.5 "$info"
   awk '$1 == "dep" && $2 == "github.com/moby/sys/user" && $3 == "v0.5.1" {found=1} END {exit !found}' "$info"
 done
 test "$(cut -d. -f1,2 /etc/alpine-release)" = 3.24
