@@ -15,8 +15,15 @@ fail() {
 : "${OPENSSL_PREFIX:?OPENSSL_PREFIX must name a fresh output directory}"
 : "${MACOSX_DEPLOYMENT_TARGET:?MACOSX_DEPLOYMENT_TARGET is required}"
 
-native_arch="$(uname -m)"
-case "$native_arch" in
+host_arch="$(uname -m)"
+# The fixed Apple silicon Xcode also builds the x86_64 artifact. The target is
+# explicit; it defaults to the host only for native builds.
+target_arch="${OMNI_TARGET_ARCH:-$host_arch}"
+case "$host_arch" in
+  x86_64 | arm64) ;;
+  *) fail "unsupported host architecture: $host_arch" ;;
+esac
+case "$target_arch" in
   x86_64)
     configure_target="darwin64-x86_64-cc"
     ;;
@@ -27,10 +34,10 @@ case "$native_arch" in
     (( deployment_major >= 11 )) || fail "arm64 requires macOS 11.0 or newer"
     ;;
   *)
-    fail "unsupported native architecture: $native_arch"
+    fail "unsupported target architecture: $target_arch"
     ;;
 esac
-readonly native_arch configure_target
+readonly host_arch target_arch configure_target
 
 [[ "$MACOSX_DEPLOYMENT_TARGET" =~ ^[0-9]+([.][0-9]+){1,2}$ ]] || \
   fail "invalid MACOSX_DEPLOYMENT_TARGET: $MACOSX_DEPLOYMENT_TARGET"
@@ -93,7 +100,7 @@ tar -xzf "$archive" -C "$temporary_root"
 source_dir="$temporary_root/$archive_root"
 [[ -x "$source_dir/Configure" ]] || fail "verified archive does not contain Configure"
 
-common_flags="-arch $native_arch -isysroot $sdk_root -mmacosx-version-min=$MACOSX_DEPLOYMENT_TARGET -O2 -fstack-protector-strong"
+common_flags="-arch $target_arch -isysroot $sdk_root -mmacosx-version-min=$MACOSX_DEPLOYMENT_TARGET -O2 -fstack-protector-strong"
 (
   cd "$source_dir"
   CC="$clang" CFLAGS="$common_flags" LDFLAGS="$common_flags" \
@@ -107,7 +114,7 @@ common_flags="-arch $native_arch -isysroot $sdk_root -mmacosx-version-min=$MACOS
 archive_path="$source_dir/libcrypto.a"
 [[ -f "$archive_path" && ! -L "$archive_path" ]] || fail "static libcrypto.a was not built"
 archive_arches="$($lipo -archs "$archive_path" 2>/dev/null)" || fail "libcrypto.a is not a Mach-O archive"
-[[ "$archive_arches" == "$native_arch" ]] || fail "libcrypto.a has unexpected architectures: $archive_arches"
+[[ "$archive_arches" == "$target_arch" ]] || fail "libcrypto.a has unexpected architectures: $archive_arches"
 symbols_file="$temporary_root/libcrypto.symbols"
 "$nm_tool" -g "$archive_path" > "$symbols_file"
 grep -Eq '[[:space:]]_EVP_aes_256_cbc$' "$symbols_file" || \
@@ -139,4 +146,4 @@ mv "$staging_prefix" "$destination_path"
 trap - EXIT INT TERM
 rm -rf "$temporary_root"
 printf 'Built OpenSSL %s static libcrypto for macOS/%s at %s\n' \
-  "$OPENSSL_VERSION" "$native_arch" "$destination_path"
+  "$OPENSSL_VERSION" "$target_arch" "$destination_path"

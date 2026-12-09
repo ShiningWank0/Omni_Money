@@ -52,7 +52,7 @@ DependabotのGo/npm更新で、ライセンス原文・ライセンス種別・�
 初回設定・既存PRへの適用方法は[依存更新のレビュー](dependency-updates.md#dependabotのoss情報の自動同期)を参照してください。
 自動同期の対象外、または手動変更の場合は以下の手順を使います。
 
-1. 依存とlockを更新して `cd frontend && npm ci --ignore-scripts && npm run build` を実行します。
+1. 依存とlockを更新して `cd frontend && node ../scripts/npm-ci-verified.mjs --ignore-scripts && npm run build` を実行します。
 2. リポジトリのルートから `go mod download` と `node scripts/oss-notices.mjs review` を実行します。
 3. `licenses/build/review.json` の追加・変更・削除、原文、著作権表示、NOTICE、複数ライセンス、対象構成を確認します。必要に応じてネイティブ構成情報も更新します。
 4. 確認した内容だけを `licenses/approved.json` に反映します。reviewの候補を無条件に承認する運用にはしません。

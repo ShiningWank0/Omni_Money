@@ -282,7 +282,7 @@ CSV v3はこの受付queueと再送防止記録を含まない。現行schema 7�
 
 
 ## 9. 開発環境と検証範囲
-端末のCPU、OS、Docker実装、導入済みCLIを固定して仮定しない。Goは `go.mod`、Nodeは `.node-version`、npm依存は `frontend/package-lock.json`、Wailsは `go.mod` の指定版を基準とする。Frontendの依存導入には `npm ci --ignore-scripts` を使用する。
+端末のCPU、OS、Docker実装、導入済みCLIを固定して仮定しない。Goは `go.mod`、Nodeは `.node-version`、npm依存は `frontend/package-lock.json`、Wailsは `go.mod` の指定版を基準とする。Frontendの依存導入には `node ../scripts/npm-ci-verified.mjs --ignore-scripts`（frontend で実行。lockfile の tarball を照合してから offline で導入する）を使用する。
 
 正式なSQLCipher・Desktop・Docker buildとserver/browser E2EはGitHub Actionsで検証する。ローカルDockerの起動・buildやSQLCipherのsource buildは、利用者が明示的に依頼した場合だけ行う。変更に応じた検証を選び、負荷の高いbuild/race testを無断で並列実行しない。ドキュメントだけの変更では、リンク、現行ソースとの照合、CIのdocumentation contract、`git diff --check` を確認する。
 

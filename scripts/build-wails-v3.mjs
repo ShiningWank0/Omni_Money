@@ -1,14 +1,19 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { verifiedCi } from './npm-ci-verified.mjs'
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const os = { win32: 'windows', darwin: 'darwin', linux: 'linux' }[process.platform]
-const arch = { x64: 'amd64', arm64: 'arm64' }[process.arch]
-assert.ok(os && arch)
-assert.ok(!process.env.BUILD_PLATFORM || process.env.BUILD_PLATFORM === os + '/' + arch, 'Only native CI builds are allowed')
+const hostArch = { x64: 'amd64', arm64: 'arm64' }[process.arch]
+assert.ok(os && hostArch)
+// Native builds only, except the reviewed macOS x86_64 artifact built by the
+// fixed Apple silicon Xcode (see build/locks/macos.json).
+const arch = process.env.GOARCH || hostArch
+assert.ok(arch === hostArch || (os === 'darwin' && hostArch === 'arm64' && arch === 'amd64'), 'Unsupported cross build')
+assert.ok(!process.env.BUILD_PLATFORM || process.env.BUILD_PLATFORM === os + '/' + arch, 'BUILD_PLATFORM must match the Go target')
 const version = process.env.APP_VERSION || 'dev'
 assert.match(version, /^(?:dev|v?\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?)$/)
 const coreVersion = version.match(/\d+\.\d+\.\d+/)?.[0] || '0.0.0'
@@ -38,11 +43,7 @@ try {
   assert.deepEqual(walk(committed), paths, 'Generated binding file list is stale')
   for (const path of paths) assert.deepEqual(readFileSync(join(generated, path)), readFileSync(join(committed, path)), 'Stale binding: ' + path)
 } finally { rmSync(generated, { recursive: true, force: true }) }
-const npm = process.env.GITHUB_ACTIONS === 'true'
-  ? join(process.env.RUNNER_TEMP, 'omni-ci-npm/npm/bin/npm-cli.js')
-  : join(dirname(process.execPath), os === 'windows' ? 'node_modules/npm/bin/npm-cli.js' : '../lib/node_modules/npm/bin/npm-cli.js')
-assert.ok(existsSync(npm), 'The reviewed npm CLI is required for this build')
-run(process.execPath, [npm, 'ci', '--ignore-scripts'], join(root, 'frontend'))
+await verifiedCi(join(root, 'frontend'), ['--ignore-scripts'])
 run(process.execPath, ['build/desktop.mjs', 'build'], join(root, 'frontend'))
 const bin = join(root, 'build/bin')
 mkdirSync(bin, { recursive: true })
@@ -68,6 +69,8 @@ try {
   if (os === 'darwin') {
     const lock = JSON.parse(readFileSync(join(root, 'build/locks/macos.json'), 'utf8'))
     assert.equal(process.env.MACOSX_DEPLOYMENT_TARGET, '13.0')
+    assert.equal(lock.schema, 3)
+    assert.equal(lock.xcode[arch]?.host, hostArch, 'The macOS target must be built on its locked toolchain host')
     flags.push('-macos=13.0.0', '-macsdk=' + lock.xcode[arch].macosSDK + '.0')
   }
   run('go', ['build', '-mod=readonly', '-trimpath', '-buildvcs=false', '-tags', [...tags].join(','),

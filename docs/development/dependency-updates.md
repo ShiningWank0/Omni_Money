@@ -225,7 +225,7 @@ OS・CPU・Desktop/Server別の`targets`は維持し、構成別表示・配布�
 - `frontend/src/generated/thirdPartyNotices.json`: 表示と構成別配布の元データ。
 - `licenses/dependency-usage.json`: 配布する依存・配布しない開発依存の用途一覧。
 
-生成jobは固定mainのアプリ・スクリプトへ検証済みの依存指定だけを重ね、read-only権限で`npm ci --ignore-scripts`、本番ビルド、Go一覧取得を行う。
+生成jobは固定mainのアプリ・スクリプトへ検証済みの依存指定だけを重ね、read-only権限で`scripts/npm-ci-verified.mjs --ignore-scripts`（lockfile の全 tarball を sha512 で照合してから offline で `npm ci`）、本番ビルド、Go一覧取得を行う。
 PR側のスクリプトや生成済みの承認を実行・採用しない。依存コードが動く生成jobにはApp秘密鍵を渡さず、共有キャッシュも使用しない。
 別のwriter jobが同じworkflow runのJSON候補をデータとして読み、固定mainの承認原文・対象構成・PRのlockと最新headをAPIで再照合する。
 検証したheadを親に4ファイルだけのコミットを作り、競合・更新があれば強制pushや別headへの再試行を行わない。

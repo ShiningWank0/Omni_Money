@@ -316,7 +316,7 @@ test('workflow isolates dependencies from App credentials and retains the mandat
   assert.match(generate, /types: \[completed\]/)
   assert.doesNotMatch(generate, /secrets\.|permission-contents: write|pull_request_target|cache: true/)
   assert.match(generate, /ref: \$\{\{ steps\.plan\.outputs\.base \}\}/)
-  assert.match(generate, /npm ci --ignore-scripts/)
+  assert.match(generate, /node "\$GITHUB_WORKSPACE\/scripts\/npm-ci-verified\.mjs" --ignore-scripts/)
   assert.match(generate, /oss-notices\.mjs sync-unchanged/)
   assert.match(publish, /ref: \$\{\{ github\.workflow_sha \}\}/)
   assert.match(publish, /NODE_SYNC_APP_PRIVATE_KEY/)

@@ -21,7 +21,7 @@ jobs:
       contents: read # required to inspect the release-triggering source
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:f93eb5df105e3297ec979dea176aa6cf74c1fa63b1010c0a2729479df8996018
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -87,7 +87,7 @@ jobs:
         if: github.event_name == 'push'
         working-directory: frontend
         run: |
-          npm ci --ignore-scripts
+          node "$GITHUB_WORKSPACE/scripts/npm-ci-verified.mjs" --ignore-scripts
           npm audit --audit-level=high
           npm run build
 
@@ -151,7 +151,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-26-intel
+          # Cross-built for x86_64 by the fixed Xcode 27.2 on Apple silicon
+          # (build/locks/macos.json). Packaged checks execute it via Rosetta 2.
+          - os: xcode-27
             platform: darwin/amd64
             oss_target: desktop-darwin-amd64
             artifact_name: omni-money-macos-amd64
@@ -172,7 +174,7 @@ jobs:
 
     runs-on: ${{ matrix.os }}
     container:
-      image: ${{ matrix.os == 'ubuntu-24.04' && 'ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47' || '' }}
+      image: ${{ matrix.os == 'ubuntu-24.04' && 'ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:f93eb5df105e3297ec979dea176aa6cf74c1fa63b1010c0a2729479df8996018' || '' }}
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -302,8 +304,14 @@ jobs:
             BUILD_TAGS="gtk3,libsqlite3,sqlite_omit_load_extension"
           else
             OPENSSL_PREFIX="${{ runner.temp }}/omni-openssl-3.5.10"
-            export CGO_CFLAGS="-mmacosx-version-min=${MACOSX_DEPLOYMENT_TARGET} -I${SQLCIPHER_PREFIX}/include -I${OPENSSL_PREFIX}/include"
-            export CGO_LDFLAGS="-mmacosx-version-min=${MACOSX_DEPLOYMENT_TARGET} -L${SQLCIPHER_PREFIX}/lib ${OPENSSL_PREFIX}/lib/libcrypto.a -framework Security -framework CoreFoundation -framework UniformTypeIdentifiers"
+            # The Go and C targets come from the build platform, never from the host CPU.
+            case "$BUILD_PLATFORM:$OMNI_TARGET_ARCH" in
+              darwin/amd64:x86_64) export GOARCH=amd64 ;;
+              darwin/arm64:arm64) export GOARCH=arm64 ;;
+              *) echo "::error::macOS target mismatch"; exit 1 ;;
+            esac
+            export CGO_CFLAGS="-arch ${OMNI_TARGET_ARCH} -mmacosx-version-min=${MACOSX_DEPLOYMENT_TARGET} -I${SQLCIPHER_PREFIX}/include -I${OPENSSL_PREFIX}/include"
+            export CGO_LDFLAGS="-arch ${OMNI_TARGET_ARCH} -mmacosx-version-min=${MACOSX_DEPLOYMENT_TARGET} -L${SQLCIPHER_PREFIX}/lib ${OPENSSL_PREFIX}/lib/libcrypto.a -framework Security -framework CoreFoundation -framework UniformTypeIdentifiers"
             BUILD_TAGS="libsqlite3,sqlite_omit_load_extension"
           fi
           "$(go env GOPATH)/bin/wails3" build --tags "$BUILD_TAGS"
@@ -344,9 +352,12 @@ jobs:
       - name: Verify macOS SQLCipher linkage
         if: runner.os == 'macOS'
         shell: bash
+        env:
+          MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment_target }}
         run: |
           set -euo pipefail
           BINARY="build/bin/Omni Money.app/Contents/MacOS/omni_money"
+          node scripts/verify-macos-binary.mjs "$BINARY"
           "$BINARY" --self-test-sqlcipher
           DEPENDENCIES="$(otool -L "$BINARY")"
           printf '%s\n' "$DEPENDENCIES"
@@ -440,11 +451,14 @@ jobs:
         if: runner.os == 'macOS'
         timeout-minutes: 5
         shell: bash
+        env:
+          MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment_target }}
         run: |
           destination="$(mktemp -d "$RUNNER_TEMP/omni-wails-package.XXXXXX")"
           trap 'rm -rf "$destination"' EXIT
           ditto -x -k "${ARTIFACT_NAME}-v${APP_VERSION}.zip" "$destination"
           codesign --verify --strict "$destination/Omni Money.app"
+          node scripts/verify-macos-binary.mjs "$destination/Omni Money.app/Contents/MacOS/omni_money"
           node scripts/oss-notices.mjs verify "desktop-${BUILD_PLATFORM/\//-}" "$destination/Omni Money.app/Contents/Resources/licenses"
           "$destination/Omni Money.app/Contents/MacOS/omni_money" --self-test-sqlcipher
           node scripts/wails-macos-startup.mjs "$destination/Omni Money.app/Contents/MacOS/omni_money"
@@ -564,7 +578,7 @@ jobs:
     needs: [prepare, build]
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:f93eb5df105e3297ec979dea176aa6cf74c1fa63b1010c0a2729479df8996018
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -606,7 +620,7 @@ jobs:
     needs: [prepare, build, attest]
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:5654064a8724fa9b678c66a9130a5c9ab28baf0940e6e41bc5838133f3e30a47
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:f93eb5df105e3297ec979dea176aa6cf74c1fa63b1010c0a2729479df8996018
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}

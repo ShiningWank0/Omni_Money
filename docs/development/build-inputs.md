@@ -6,6 +6,8 @@
 
 `build/locks/docker.json` がLinux amd64/arm64用の唯一の定義元である。`setup-fixed-docker` は公式配布URLとSHA256を照合してから実行し、Docker CLI/Engine、同梱containerd/runc、Buildx、Composeを導入する。Engineを起動するジョブではrunner標準daemonを停止し、専用socket・data root・exec rootを使用する。既存のhost bind mountとloopback公開portを使うE2Eの構成を維持する。
 
+上流の公式リリースに Go の依存や Go 本体の修正が入るまでの間は、一部を固定したソースから `.go-version` の Go で再ビルドする。Engine は公式 archive の containerd・ctr・containerd-shim-runc-v2・runc を `preserve-docker-engine.yml`（`build/environments/docker-engine/`）で、Buildx と Compose は `preserve-docker-cli-tools.yml`（`build/environments/docker-cli-tools/`）で置き換える。依存の更新は各ソースの `go.mod`・`go.sum` への差分（`*.patch`）として保存し、`build.sh` が埋込のビルド情報で Go と依存の版を確認する。dockerd・docker・docker-proxy などの残りは公式 archive のまま使う。上流のリリースが同じ版以上を取り込んだら、該当する差分を削除する。
+
 | 入力 | 固定方法 | 検証 |
 | --- | --- | --- |
 | Docker CLI / Engine / containerd / runc | 公式配布archiveのURLとSHA256 | CLIと起動したdaemonの版を照合 |
