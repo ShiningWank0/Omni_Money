@@ -23,11 +23,13 @@
 
 以下はリポジトリのルートで実行します。先に[保存時暗号化](../operations/at-rest-encryption.md)と[鍵の準備](../operations/sqlcipher-key-operations.md)を済ませ、`/secure-config/` の例を実際の保管先に置き換えてください。初回Admin作成後は setup token の指定を外します。SQLCipher の代わりに通常の SQLite を使用することはできません。
 
+`scripts/npm-ci-verified.mjs` は lockfile の全 tarball を先に取得して sha512 を照合し、照合済みの内容だけから `npm ci --offline` で展開します。npm 同梱の tar 7 の展開に関する脆弱性へ、照合前のデータを渡さないためです。
+
 ```bash
 sudo apt-get install -y build-essential curl tcl libssl-dev
 SQLCIPHER_PREFIX="$PWD/.build/sqlcipher" sh scripts/build-sqlcipher-linux.sh
 cd frontend
-npm ci --ignore-scripts
+node ../scripts/npm-ci-verified.mjs --ignore-scripts
 npm run build
 cd ..
 CONTROL_DB_PATH="$PWD/data/control/omni_control.db" \

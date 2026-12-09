@@ -30,6 +30,7 @@
 
 !scripts/
 !scripts/build-sqlcipher-linux.sh
+!scripts/npm-ci-verified.mjs
 !scripts/oss-notices.mjs
 !scripts/record-image-licenses.sh
 !scripts/verify-picomatch-patch.mjs

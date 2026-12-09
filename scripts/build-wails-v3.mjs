@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { verifiedCi } from './npm-ci-verified.mjs'
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const os = { win32: 'windows', darwin: 'darwin', linux: 'linux' }[process.platform]
@@ -42,11 +43,7 @@ try {
   assert.deepEqual(walk(committed), paths, 'Generated binding file list is stale')
   for (const path of paths) assert.deepEqual(readFileSync(join(generated, path)), readFileSync(join(committed, path)), 'Stale binding: ' + path)
 } finally { rmSync(generated, { recursive: true, force: true }) }
-const npm = process.env.GITHUB_ACTIONS === 'true'
-  ? join(process.env.RUNNER_TEMP, 'omni-ci-npm/npm/bin/npm-cli.js')
-  : join(dirname(process.execPath), os === 'windows' ? 'node_modules/npm/bin/npm-cli.js' : '../lib/node_modules/npm/bin/npm-cli.js')
-assert.ok(existsSync(npm), 'The reviewed npm CLI is required for this build')
-run(process.execPath, [npm, 'ci', '--ignore-scripts'], join(root, 'frontend'))
+await verifiedCi(join(root, 'frontend'), ['--ignore-scripts'])
 run(process.execPath, ['build/desktop.mjs', 'build'], join(root, 'frontend'))
 const bin = join(root, 'build/bin')
 mkdirSync(bin, { recursive: true })
