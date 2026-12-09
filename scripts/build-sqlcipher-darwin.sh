@@ -13,8 +13,15 @@ fail() {
 
 [[ "$(uname -s)" == "Darwin" ]] || fail "this script must run on macOS"
 
-native_arch="$(uname -m)"
-case "$native_arch" in
+host_arch="$(uname -m)"
+# The fixed Apple silicon Xcode also builds the x86_64 artifact. The target is
+# explicit; it defaults to the host only for native builds.
+target_arch="${OMNI_TARGET_ARCH:-$host_arch}"
+case "$host_arch" in
+  x86_64 | arm64) ;;
+  *) fail "unsupported host architecture: $host_arch" ;;
+esac
+case "$target_arch" in
   x86_64)
     default_deployment_target="10.13"
     ;;
@@ -22,10 +29,10 @@ case "$native_arch" in
     default_deployment_target="11.0"
     ;;
   *)
-    fail "unsupported native architecture: $native_arch"
+    fail "unsupported target architecture: $target_arch"
     ;;
 esac
-readonly native_arch default_deployment_target
+readonly host_arch target_arch default_deployment_target
 
 : "${OPENSSL_PREFIX:?OPENSSL_PREFIX must name a native static OpenSSL installation}"
 : "${SQLCIPHER_PREFIX:?SQLCIPHER_PREFIX must name a fresh output directory}"
@@ -64,13 +71,13 @@ readonly clang libtool lipo nm_tool sdk_root
 
 openssl_arches="$($lipo -archs "$openssl_archive" 2>/dev/null)" || \
   fail "libcrypto.a is not a Mach-O static archive"
-[[ "$openssl_arches" == "$native_arch" ]] || \
-  fail "libcrypto.a must contain only the native $native_arch architecture (found: $openssl_arches)"
+[[ "$openssl_arches" == "$target_arch" ]] || \
+  fail "libcrypto.a must contain only the target $target_arch architecture (found: $openssl_arches)"
 
 deployment_target="${MACOSX_DEPLOYMENT_TARGET:-$default_deployment_target}"
 [[ "$deployment_target" =~ ^[0-9]+([.][0-9]+){1,2}$ ]] || \
   fail "MACOSX_DEPLOYMENT_TARGET is invalid: $deployment_target"
-if [[ "$native_arch" == "arm64" ]]; then
+if [[ "$target_arch" == "arm64" ]]; then
   deployment_major="${deployment_target%%.*}"
   (( deployment_major >= 11 )) || fail "arm64 requires MACOSX_DEPLOYMENT_TARGET 11.0 or newer"
 fi
@@ -132,7 +139,7 @@ build_dir="$temporary_root/build"
 mkdir -p "$build_dir" "$staging_prefix/include" "$staging_prefix/lib"
 
 common_cflags=(
-  -arch "$native_arch"
+  -arch "$target_arch"
   -isysroot "$sdk_root"
   "-mmacosx-version-min=$deployment_target"
   -O2
@@ -167,6 +174,9 @@ readonly common_cflags_string
 [[ -f "$source_dir/src/sqlite3ext.h" && ! -L "$source_dir/src/sqlite3ext.h" ]] || \
   fail "SQLCipher sqlite3ext.h is missing"
 
+# The amalgamation is generated C source. Record its identity so the Intel
+# and Apple silicon builds of the same pinned source can be compared in CI.
+shasum -a 256 "$build_dir/sqlite3.c" "$build_dir/sqlite3.h"
 "$clang" "${common_cflags[@]}" -c "$build_dir/sqlite3.c" -o "$build_dir/sqlite3.o"
 "$libtool" -static -o "$staging_prefix/lib/libsqlite3.a" "$build_dir/sqlite3.o"
 install -m 0644 "$build_dir/sqlite3.h" "$staging_prefix/include/sqlite3.h"
@@ -176,7 +186,7 @@ chmod 0644 "$staging_prefix/lib/libsqlite3.a"
 
 sqlcipher_arches="$($lipo -archs "$staging_prefix/lib/libsqlite3.a" 2>/dev/null)" || \
   fail "generated libsqlite3.a is not a Mach-O static archive"
-[[ "$sqlcipher_arches" == "$native_arch" ]] || \
+[[ "$sqlcipher_arches" == "$target_arch" ]] || \
   fail "generated libsqlite3.a has unexpected architectures: $sqlcipher_arches"
 
 symbols_file="$temporary_root/libsqlite3.symbols"
@@ -192,4 +202,4 @@ trap - EXIT INT TERM
 rm -rf "$temporary_root"
 
 printf 'Built SQLCipher %s static library for macOS/%s at %s\n' \
-  "$SQLCIPHER_VERSION" "$native_arch" "$destination_path"
+  "$SQLCIPHER_VERSION" "$target_arch" "$destination_path"
