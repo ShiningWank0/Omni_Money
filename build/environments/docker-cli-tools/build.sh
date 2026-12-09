@@ -53,8 +53,8 @@ unpack .compose compose
   go version -m "$work/pkg-buildx/docker-buildx" > "$output/buildx.txt"
   grep -Fq "$go_version" "$output/buildx.txt"
   awk '$1 == "dep" && $2 == "github.com/moby/go-archive" && $3 == "v0.3.3" {found=1} END {exit !found}' "$output/buildx.txt"
-  awk '$1 == "dep" && $2 == "golang.org/x/crypto" && $3 == "v0.59.0" {found=1} END {exit !found}' "$output/buildx.txt"
-  awk '$1 == "dep" && $2 == "golang.org/x/net" && $3 == "v0.62.0" {found=1} END {exit !found}' "$output/buildx.txt"
+  awk '$1 == "dep" && $2 == "golang.org/x/crypto" && $3 == "v0.60.0" {found=1} END {exit !found}' "$output/buildx.txt"
+  awk '$1 == "dep" && $2 == "golang.org/x/net" && $3 == "v0.64.0" {found=1} END {exit !found}' "$output/buildx.txt"
   awk '$1 == "dep" && $2 == "go.opentelemetry.io/otel/trace" && $3 == "v1.47.0" {found=1} END {exit !found}' "$output/buildx.txt"
   if grep -Fq 'golang.org/x/crypto/openpgp' "$output/buildx.txt"; then exit 1; fi
   test "$("$work/pkg-buildx/docker-buildx" version | awk '{print $2}')" = "$version"
@@ -77,8 +77,8 @@ unpack .compose compose
   if grep -q 'INTERP' "$work/elf.txt"; then exit 1; fi
   go version -m "$work/pkg-compose/docker-compose" > "$output/compose.txt"
   grep -Fq "$go_version" "$output/compose.txt"
-  awk '$1 == "dep" && $2 == "golang.org/x/net" && $3 == "v0.62.0" {found=1} END {exit !found}' "$output/compose.txt"
-  awk '$1 == "dep" && $2 == "golang.org/x/crypto" && $3 == "v0.59.0" {found=1} END {exit !found}' "$output/compose.txt"
+  awk '$1 == "dep" && $2 == "golang.org/x/net" && $3 == "v0.64.0" {found=1} END {exit !found}' "$output/compose.txt"
+  awk '$1 == "dep" && $2 == "golang.org/x/crypto" && $3 == "v0.60.0" {found=1} END {exit !found}' "$output/compose.txt"
   awk '$1 == "dep" && $2 == "github.com/moby/sys/user" && $3 == "v0.5.1" {found=1} END {exit !found}' "$output/compose.txt"
   awk '$1 == "dep" && $2 == "go.opentelemetry.io/otel" && $3 == "v1.47.0" {found=1} END {exit !found}' "$output/compose.txt"
   awk '$1 == "dep" && $2 == "go.opentelemetry.io/otel/sdk" && $3 == "v1.47.0" {found=1} END {exit !found}' "$output/compose.txt"
