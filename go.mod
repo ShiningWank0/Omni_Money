@@ -5,7 +5,7 @@ module omni_money
 // CI and release builds use the pinned toolchain below.
 go 1.26.11
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/fxamacker/cbor/v2 v2.10.0
