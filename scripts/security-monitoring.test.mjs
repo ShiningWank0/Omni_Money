@@ -345,12 +345,16 @@ test('an npm finding cannot prevent independent Go scan prerequisites from compl
   assert.ok(source, 'Go frontend prerequisite script missing');
   const program = source.replace(/^          /gm, '');
   mkdirSync(join(directory, 'bin'));
-  writeFileSync(join(directory, 'bin/npm'), `#!${process.execPath}\nconst fs = require('node:fs');\nconst args = process.argv.slice(2);\nif (args[0] === 'audit') { console.error('fixture: high severity vulnerability'); process.exit(1); }\nif (args.join(' ') === 'run build') fs.writeFileSync('embedded-frontend', 'real build prerequisite fixture');\nelse if (args.join(' ') !== 'ci --ignore-scripts') process.exit(2);\n`, { mode: 0o755 });
-  const env = { ...process.env, PATH: `${join(directory, 'bin')}:${process.env.PATH}` };
+  writeFileSync(join(directory, 'bin/npm'), `#!${process.execPath}\nconst fs = require('node:fs');\nconst args = process.argv.slice(2);\nif (args[0] === 'audit') { console.error('fixture: high severity vulnerability'); process.exit(1); }\nif (args.join(' ') === 'run build') fs.writeFileSync('embedded-frontend', 'real build prerequisite fixture');\nelse process.exit(2);\n`, { mode: 0o755 });
+  // Dependencies come only from the verified install, never a direct npm ci.
+  mkdirSync(join(directory, 'scripts'));
+  writeFileSync(join(directory, 'scripts/npm-ci-verified.mjs'), `import { writeFileSync } from 'node:fs'\nif (process.argv.slice(2).join(' ') !== '--ignore-scripts') process.exit(2)\nwriteFileSync('verified-install', 'ok')\n`);
+  const env = { ...process.env, GITHUB_WORKSPACE: directory, PATH: `${join(directory, 'bin')}:${process.env.PATH}` };
   assert.equal(spawnSync('npm', ['audit', '--audit-level=high'], { cwd: directory, env }).status, 1);
   const result = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', program], { cwd: directory, env, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(readFileSync(join(directory, 'embedded-frontend'), 'utf8'), 'real build prerequisite fixture');
+  assert.equal(readFileSync(join(directory, 'verified-install'), 'utf8'), 'ok');
   const frontend = workflow.split('  frontend:\n')[1]?.split(/\n  [a-z][a-z-]*:/)[0];
   assert.match(frontend, /node scripts\/security-reports\.mjs npm/);
   assert.doesNotMatch(frontend, /continue-on-error: true/);
