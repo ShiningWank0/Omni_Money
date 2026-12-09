@@ -9,13 +9,23 @@ github.com/moby/sys/user v0.5.1 h1:IMM/21OvpU2icUZczWBwLMf8iBEx1bOoiCQqcy1eKu0=
 github.com/moby/sys/user v0.5.1/go.mod h1:4mQzP5aTmaLjDLp/dc870oNkik6E9vjRtWYwI05gvow=
 github.com/opencontainers/runc v1.6.0 h1:CQFkiWWvAk96DyKYToYdOvdGuM1ZcuT0+ODAawdqX28=
 github.com/opencontainers/runc v1.6.0/go.mod h1:nQQmvINrJ+uEtfNhHkMiXSC+l3PVqHQWW+fsFhbBfQ8=
-golang.org/x/crypto v0.59.0 h1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=
-golang.org/x/crypto v0.59.0/go.mod h1:veDyUwATGs3c+vN3VfTbzViMGXeTBk3WyhBOkn+F/4U=
+golang.org/x/crypto v0.60.0 h1:ZZMKc4TJTB73XU6H3cfAlI5bOWTnn47DUwAop52Vv/I=
+golang.org/x/crypto v0.60.0/go.mod h1:NhOHI5RBk/SM9yMD4GtHS6kNo+dnvAWYDXffMinM6+U=
+golang.org/x/net v0.64.0 h1:53ifrhEzp+ONK30skBCpjs0ucZyn/eIpWUhqQQjrFNM=
+golang.org/x/net v0.64.0/go.mod h1:gOcQcV4PHo2QhD63hJ2d6hB5KrznRWNqYXmFsfIVSWc=
+golang.org/x/sync v0.25.0 h1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=
+golang.org/x/sync v0.25.0/go.mod h1:sUUOizhqBxiL6pEWpqNLUiaJn1ShEbZ6BBqskPbjZm0=
+golang.org/x/sys v0.50.0 h1:dkKZEFTEKaLr1sjhs0WiKqoi8Jj5nHbS3Njmx1UoMJs=
+golang.org/x/sys v0.50.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=
+golang.org/x/term v0.48.0 h1:G6UU1eiSB8nl3DzeUGt7Mg+2SctI8tPS6Z5/mBt6cOk=
+golang.org/x/term v0.48.0/go.mod h1:BRDLHCZr2SUjIeBHHpRyQeC9xzSAVbzY2rvKgafnHf4=
+golang.org/x/text v0.44.0 h1:YItdp/mQNGnsmrgpcdA5yQ3bnRxCfo/Tj/iByGW9GGo=
+golang.org/x/text v0.44.0/go.mod h1:S4FR1waQ9LbjQTls97SyRjDaUUVkaM+cXwwuG/G+MwY=
 SUM
 
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS compiler
+FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS compiler
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local
-RUN mkdir -p /out/bin /out/inventory
+RUN mkdir -p /out/bin /out/inventory && go version | grep -F 'go1.27.5 '
 
 FROM compiler AS daemon
 WORKDIR /src
@@ -28,7 +38,8 @@ revision=412cc86ad3c4252b82e929f9b1b1ad167376ded8
 # Build versioned commands so future SBOMs retain the main module version.
 go mod edit -module=omni.local/build-input -require="${pkg}@v0.35.1" \
   -require=github.com/moby/go-archive@v0.3.3 -require=github.com/moby/sys/user@v0.5.1 \
-  -require=golang.org/x/crypto@v0.59.0
+  -require=golang.org/x/crypto@v0.60.0 -require=golang.org/x/net@v0.64.0 \
+  -require=golang.org/x/text@v0.44.0 -require=golang.org/x/term@v0.48.0
 cat /tmp/reviewed.sum >> go.sum
 for cmd in buildkitd buildctl; do
   tags=grpcnotrace
@@ -39,7 +50,8 @@ for cmd in buildkitd buildctl; do
   "/out/bin/$cmd" --version | grep -F "$revision"
   go version -m "/out/bin/$cmd" > "/out/inventory/$cmd.txt"
   awk -v pkg="$pkg" '$1 == "mod" && $2 == pkg && $3 == "v0.35.1" {found=1} END {exit !found}' "/out/inventory/$cmd.txt"
-  awk '$1 == "dep" && $2 == "golang.org/x/crypto" && $3 == "v0.59.0" {found=1} END {exit !found}' "/out/inventory/$cmd.txt"
+  awk '$1 == "dep" && $2 == "golang.org/x/crypto" && $3 == "v0.60.0" {found=1} END {exit !found}' "/out/inventory/$cmd.txt"
+  awk '$1 == "dep" && $2 == "golang.org/x/net" && $3 == "v0.64.0" {found=1} END {exit !found}' "/out/inventory/$cmd.txt"
 done
 go mod verify
 awk '$1 == "dep" && $2 == "github.com/moby/go-archive" && $3 == "v0.3.3" {found=1} END {exit !found}' /out/inventory/buildkitd.txt
@@ -48,19 +60,29 @@ SH
 
 FROM compiler AS plugins
 WORKDIR /src
-ADD --checksum=sha256:3b723ab805f716f03820dfeee4289181d9ade76a34d628f9bb36120e44fe767e https://codeload.github.com/containernetworking/plugins/tar.gz/adc3e6b5b581638afbd194cf2e9319ecbb0151a1 /tmp/plugins.tar.gz
+ADD --checksum=sha256:3cf4f23fadffa85746610e51296c361fbd95eea350db6ff4aea74ff4effeeb62 https://codeload.github.com/containernetworking/plugins/tar.gz/4c10b2c33ccb476edab5dcc4bf58c090177d6ca3 /tmp/plugins.tar.gz
 RUN tar -xzf /tmp/plugins.tar.gz --strip-components=1
-RUN <<'SH'
+RUN --mount=type=bind,from=reviewed-modules,source=/go.sum,target=/tmp/reviewed.sum <<'SH'
 set -eu
+# v1.10.0 ships without vendor/: modules are checked against the upstream go.sum,
+# fixed by the archive checksum above, plus the reviewed sums for the x/net update.
+go mod edit -require=golang.org/x/net@v0.64.0 -require=golang.org/x/sys@v0.50.0 \
+  -require=golang.org/x/sync@v0.25.0 -require=golang.org/x/text@v0.44.0 \
+  -require=golang.org/x/mod@v0.42.0 -require=golang.org/x/tools@v0.52.0
+cat /tmp/reviewed.sum >> go.sum
 for plugin in main/bridge meta/firewall ipam/host-local main/loopback; do
   name="buildkit-cni-${plugin##*/}"
-  go build -mod=vendor -trimpath \
-    -ldflags '-extldflags -static -X github.com/containernetworking/plugins/pkg/utils/buildversion.BuildVersion=v1.9.1' \
+  go build -mod=readonly -trimpath \
+    -ldflags '-extldflags -static -X github.com/containernetworking/plugins/pkg/utils/buildversion.BuildVersion=v1.10.0' \
     -o "/out/bin/$name" "./plugins/$plugin"
   CNI_COMMAND=VERSION "/out/bin/$name" | grep -F supportedVersions
   go version -m "/out/bin/$name" > "/out/inventory/$name.txt"
-  grep -F go1.27.4 "/out/inventory/$name.txt"
+  grep -F go1.27.5 "/out/inventory/$name.txt"
+  awk '$1 == "mod" && $2 == "github.com/containernetworking/plugins" {found=1} END {exit !found}' "/out/inventory/$name.txt"
+  awk '$1 == "dep" && $2 == "golang.org/x/sys" && $3 == "v0.50.0" {found=1} END {exit !found}' "/out/inventory/$name.txt"
+  if awk '$1 == "dep" && $2 == "golang.org/x/net" && $3 != "v0.64.0" {found=1} END {exit !found}' "/out/inventory/$name.txt"; then exit 1; fi
 done
+go mod verify
 cp LICENSE /out/inventory/cni.LICENSE
 SH
 
@@ -93,9 +115,10 @@ ADD --checksum=sha256:0fcfa5551d21c4b94d3a0092993f35c6fdc89ca96204153a81c27767b7
 
 FROM apks-${TARGETARCH} AS worker-apks
 
-FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:8469df90f8e4c65d701b5aa6b224a3f2fa44383c348f0064cbc1bbda50a5b60b AS runc
+FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:88b5cdfed1855c078707b464dd2069454acf8b84a684f3afee972a8ded3510c6 AS runc
 WORKDIR /src
 ENV CGO_ENABLED=1 GOTOOLCHAIN=local
+RUN go version | grep -F 'go1.27.5 '
 ADD --checksum=sha256:b13f1b2c123afd826e9e9f22da531d2288a2a832516fc69e3ac664122f6a64bb https://codeload.github.com/opencontainers/runc/tar.gz/8445dfbfd07c1253fbe1264277655037e62bb1d6 /tmp/runc.tar.gz
 RUN --network=none --mount=type=bind,from=worker-apks,source=/seccomp,target=/run/seccomp <<'SH'
 set -eu
@@ -108,7 +131,7 @@ tar -xzf /tmp/runc.tar.gz --strip-components=1
 mkdir -p /out/bin /out/inventory
 pkg=github.com/opencontainers/runc
 revision=8445dfbfd07c1253fbe1264277655037e62bb1d6
-go mod edit -module=omni.local/build-input -require="${pkg}@v1.6.0"
+go mod edit -module=omni.local/build-input -require="${pkg}@v1.6.0" -require=golang.org/x/net@v0.64.0
 cat /tmp/reviewed.sum >> go.sum
 go build -mod=readonly -trimpath -tags 'apparmor seccomp netgo cgo static_build osusergo' \
   -ldflags "-X main.gitCommit=${revision} -extldflags '-static'" -o /out/bin/buildkit-runc "$pkg"
@@ -123,7 +146,7 @@ for feature in seccomp apparmor; do
 done
 go version -m /out/bin/buildkit-runc > /out/inventory/buildkit-runc.txt
 awk -v pkg="$pkg" '$1 == "mod" && $2 == pkg && $3 == "v1.6.0" {found=1} END {exit !found}' /out/inventory/buildkit-runc.txt
-awk '$1 == "dep" && $2 == "golang.org/x/net" && $3 == "v0.63.0" {found=1} END {exit !found}' /out/inventory/buildkit-runc.txt
+awk '$1 == "dep" && $2 == "golang.org/x/net" && $3 == "v0.64.0" {found=1} END {exit !found}' /out/inventory/buildkit-runc.txt
 if grep -Fq 'github.com/cilium/ebpf' /out/inventory/buildkit-runc.txt; then exit 1; fi
 cp LICENSE /out/inventory/runc.LICENSE
 SH
@@ -140,7 +163,7 @@ RUN --network=none --mount=type=bind,from=worker-apks,target=/run/omni-apks,ro <
 set -eu
 for cmd in buildkitd buildctl buildkit-runc; do
   info="/opt/omni-environment/$cmd.txt"
-  grep -F go1.27.4 "$info"
+  grep -F go1.27.5 "$info"
   awk '$1 == "dep" && $2 == "github.com/moby/sys/user" && $3 == "v0.5.1" {found=1} END {exit !found}' "$info"
 done
 test "$(cut -d. -f1,2 /etc/alpine-release)" = 3.24

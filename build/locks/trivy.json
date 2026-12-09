@@ -1,20 +1,20 @@
 {
   "schema": 2,
   "version": "0.77.0",
-  "goVersion": "1.27.4",
+  "goVersion": "1.27.5",
   "sourceRevision": "4443afacf0ed5869ea54462418ba06d9aaecdc0d",
-  "sourceCommit": "78e127fb57f2b30df90ea4b1bb706817f210f7a2",
-  "runId": "47969394090",
+  "sourceCommit": "fc361090ba95379c0a89ea83b4a4c824924311e4",
+  "runId": "48259777894",
   "platforms": {
     "x86_64": {
-      "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-trivy/blobs/sha256:fdfb8d5fd5dfedf1083d845ce9ab8c85e62a0dd33af6288404c3410bc356f20b",
-      "sha256": "fdfb8d5fd5dfedf1083d845ce9ab8c85e62a0dd33af6288404c3410bc356f20b",
-      "artifact": "ghcr.io/shiningwank0/omni_money-ci-trivy@sha256:1a70e4892f4240fa4465fb309f494f94d83236e92140d96285c09e91ed01e444"
+      "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-trivy/blobs/sha256:4afc225f2a985dbccb00a86deb394387198a572e7b8c39cd0fbd7a59a9deef59",
+      "sha256": "4afc225f2a985dbccb00a86deb394387198a572e7b8c39cd0fbd7a59a9deef59",
+      "artifact": "ghcr.io/shiningwank0/omni_money-ci-trivy@sha256:ad9b2dcce549e5fdfe3a86f77f51f413bb9e3ffd252ceee7e954eae6b6b8836b"
     },
     "aarch64": {
-      "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-trivy/blobs/sha256:af688a1f27767cb0ff27dca28ccda321c3f4ea761bf6172711077193115f22e6",
-      "sha256": "af688a1f27767cb0ff27dca28ccda321c3f4ea761bf6172711077193115f22e6",
-      "artifact": "ghcr.io/shiningwank0/omni_money-ci-trivy@sha256:93bc1b87fb1eff0a4f677f96158d1a83394e30b35e77df31e5ea70017427e577"
+      "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-trivy/blobs/sha256:1f61a0a7737e3366c0a56b1da94119d47df34b6d278e369d7c733f59ad917356",
+      "sha256": "1f61a0a7737e3366c0a56b1da94119d47df34b6d278e369d7c733f59ad917356",
+      "artifact": "ghcr.io/shiningwank0/omni_money-ci-trivy@sha256:d263f79d25b2d44937c8774e8bec02151062faa4374690690c4d6556ad91deb8"
     }
   }
 }

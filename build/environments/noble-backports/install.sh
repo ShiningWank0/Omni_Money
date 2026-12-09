@@ -37,7 +37,10 @@ for deb in "${target_debs[@]}"; do
     [[ "$(dpkg-query -W -f='${Status} ${Version}' "$name")" == "install ok installed $(dpkg-deb -f "$deb" Version)" ]]
 done
 cp -r /backports/sources "$inventory/backport-sources"
-cp "$inputs/"{*.patch,sources.tsv} "$inventory/backport-sources/"
+cp "$inputs/sources.tsv" "$inventory/backport-sources/"
+for patch in "$inputs"/*.patch; do
+    if [[ -e "$patch" ]]; then cp "$patch" "$inventory/backport-sources/"; fi
+done
 # Use the official Noble security updates for every installed binary package from these sources.
 while read -r source min_version; do
     [[ -n "$source" ]] || continue
@@ -65,6 +68,10 @@ jq 1.7.1-3ubuntu0.24.04.3
 alsa-lib 1.2.11-1ubuntu0.6
 gst-plugins-good1.0 1.24.2-1ubuntu1.10
 zip 3.0-13ubuntu0.3
+dbus 1.14.10-4ubuntu4.2
+glibc 2.39-0ubuntu8.13
+gst-plugins-base1.0 1.24.2-1ubuntu0.8
+libsndfile 1.2.2-1ubuntu5.24.04.3
 EOF
 rm /tmp/noble-installed.tsv
 
@@ -92,6 +99,12 @@ jq 1.7.1-3ubuntu0.24.04.3
 libasound2t64 1.2.11-1ubuntu0.6
 gstreamer1.0-plugins-good 1.24.2-1ubuntu1.10
 zip 3.0-13ubuntu0.3
+dbus-daemon 1.14.10-4ubuntu4.2
+libdbus-1-3 1.14.10-4ubuntu4.2
+libc6 2.39-0ubuntu8.13
+libc-bin 2.39-0ubuntu8.13
+libgstreamer-plugins-base1.0-0 1.24.2-1ubuntu0.8
+libsndfile1 1.2.2-1ubuntu5.24.04.3
 EOF
 
 pkg-config --modversion xi xtst harfbuzz sqlite3 > "$inventory/backport-sources/pkg-config-versions.txt"
