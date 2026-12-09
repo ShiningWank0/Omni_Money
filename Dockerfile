@@ -47,7 +47,7 @@ RUN VITE_APP_VERSION="$VERSION" VITE_OSS_TARGET="server-linux-${TARGETARCH}" npm
 RUN node /app/scripts/oss-notices.mjs package "server-linux-${TARGETARCH}"
 
 # ===== Stage 2: バックエンドのビルド =====
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS go-toolchain
+FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS go-toolchain
 FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:bdc22a9e5eb6869230524086d739add9d384c902e9a218c5d628f698a7607191 AS backend-builder
 
 # Go updates remain independent of the frozen OS/package environment.
@@ -75,8 +75,10 @@ COPY cmd/omni-money-server/ ./cmd/omni-money-server/
 COPY cmd/draft-image-worker/ ./cmd/draft-image-worker/
 COPY cmd/verify-public-assets/ ./cmd/verify-public-assets/
 COPY cmd/verify-licenses/ ./cmd/verify-licenses/
+COPY cmd/verify-sbom-inputs/ ./cmd/verify-sbom-inputs/
 RUN CGO_ENABLED=0 go build -trimpath -o /verify-public-assets ./cmd/verify-public-assets
 RUN CGO_ENABLED=0 go build -trimpath -o /verify-licenses ./cmd/verify-licenses
+RUN CGO_ENABLED=0 go build -trimpath -o /verify-sbom-inputs ./cmd/verify-sbom-inputs
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /draft-image-worker ./cmd/draft-image-worker
 
 # サーバーモードでビルド（-tags server）
@@ -125,14 +127,19 @@ COPY --from=backend-builder /usr/local/share/licenses/sqlcipher/LICENSE.md ./lic
 COPY scripts/record-image-licenses.sh /app/record-image-licenses.sh
 
 # DB、WAL、復元用backup、snapshotはすべてこの永続directory配下へ保存する。
+# 最後に、SBOM 生成器（buildkit-syft-scanner）が読む最終 image の中身に ar
+# アーカイブ（.deb / .ipk ほか）が無いことを確かめる。修正版の無い
+# blakesmith/ar（#611）へ入力を届かせないため、見つかればビルドを失敗させる。
 RUN --mount=type=bind,from=backend-builder,source=/verify-public-assets,target=/tmp/verify-public-assets,ro \
+    --mount=type=bind,from=backend-builder,source=/verify-sbom-inputs,target=/tmp/verify-sbom-inputs,ro \
     --mount=type=bind,from=backend-builder,source=/verify-licenses,target=/tmp/verify-licenses,ro \
     --mount=type=bind,from=frontend-builder,source=/app/licenses/build/server-linux-${TARGETARCH}/manifest.json,target=/tmp/license-manifest.json,ro \
     /tmp/verify-licenses "server-linux-${TARGETARCH}" && \
     sh /app/record-image-licenses.sh /app/licenses && \
     rm /app/record-image-licenses.sh && \
     /tmp/verify-public-assets /app/frontend/dist /app/frontend/public-assets-manifest.json && \
-    mkdir -p /app/data /run/secrets && chown -R omni:omni /app
+    mkdir -p /app/data /run/secrets && chown -R omni:omni /app && \
+    /tmp/verify-sbom-inputs /
 
 USER omni
 
