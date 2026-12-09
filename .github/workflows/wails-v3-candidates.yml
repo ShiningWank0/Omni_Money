@@ -12,7 +12,7 @@ jobs:
     if: github.repository == 'ShiningWank0/Omni_Money'
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:c5cc269d8a8c44832c022bce56258e9434a49665246ec2b467753c7205bec752
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:f93eb5df105e3297ec979dea176aa6cf74c1fa63b1010c0a2729479df8996018
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
@@ -50,7 +50,7 @@ jobs:
       - name: Install locked frontend inputs for notice review
         working-directory: frontend
         run: |
-          npm ci --ignore-scripts
+          node "$GITHUB_WORKSPACE/scripts/npm-ci-verified.mjs" --ignore-scripts
           npm run build
       - name: Generate license review candidates without approving them
         run: node scripts/oss-notices.mjs review

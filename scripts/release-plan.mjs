@@ -11,7 +11,7 @@ export function releasePlan(event, paths, rehearsal = false) {
     docker: paths.some(path => path === 'VERSION' || path === '.github/workflows/release-docker.yml'),
   }
   if (event !== 'pull_request') throw new Error(`Unexpected pipeline event ${event}`)
-  const shared = path => /^(licenses\/|scripts\/(oss-|setup-fixed-)|frontend\/|build\/locks\/|\.github\/(workflows|actions)\/)/.test(path) || ['go.mod', 'go.sum', '.node-version', '.go-version', 'LICENSE', 'VERSION', 'scripts/release-plan.mjs'].includes(path)
+  const shared = path => /^(licenses\/|scripts\/(oss-|setup-fixed-)|frontend\/|build\/locks\/|\.github\/(workflows|actions)\/)/.test(path) || ['go.mod', 'go.sum', '.node-version', '.go-version', 'LICENSE', 'VERSION', 'scripts/release-plan.mjs', 'scripts/npm-ci-verified.mjs'].includes(path)
   return {
     desktop: paths.some(path => shared(path) || path.endsWith('.go') || path.startsWith('build/') || /^scripts\/(build-(sqlcipher|openssl)-|wails-(native|dev|macos|windows)-)/.test(path) || ['Taskfile.yml', 'build/config.yml'].includes(path) || /^scripts\/(install-wails-v3|build-wails-(v3|browser))/.test(path) || path.startsWith('frontend/bindings/')),
     docker: paths.some(path => shared(path) || path.startsWith('backend/') || path.startsWith('cmd/omni-money-server/') || ['Dockerfile', '.dockerignore', 'scripts/setup-fixed-docker.sh'].includes(path) || path.startsWith('scripts/build-sqlcipher-')),

@@ -37,17 +37,76 @@ for deb in "${target_debs[@]}"; do
     [[ "$(dpkg-query -W -f='${Status} ${Version}' "$name")" == "install ok installed $(dpkg-deb -f "$deb" Version)" ]]
 done
 cp -r /backports/sources "$inventory/backport-sources"
-cp "$inputs/"{*.patch,sources.tsv} "$inventory/backport-sources/"
-# Use the official Noble security update for every installed binutils binary package.
-binutils_packages=$(awk '$1 == "installed" && $2 == "binutils" {print $3, $4}' /tmp/noble-installed.tsv)
-[[ -n "$binutils_packages" ]] || { echo "No installed Noble binutils packages" >&2; exit 1; }
-while read -r package version; do
-    dpkg --compare-versions "$version" ge '2.42-4ubuntu2.11' || {
-        echo "Official Noble binutils fix is missing from $package ($version)" >&2
+cp "$inputs/sources.tsv" "$inventory/backport-sources/"
+for patch in "$inputs"/*.patch; do
+    if [[ -e "$patch" ]]; then cp "$patch" "$inventory/backport-sources/"; fi
+done
+# Use the official Noble security updates for every installed binary package from these sources.
+while read -r source min_version; do
+    [[ -n "$source" ]] || continue
+    packages=$(awk -v src="$source" '$1 == "installed" && $2 == src {print $3, $4, $5}' /tmp/noble-installed.tsv)
+    [[ -n "$packages" ]] || { echo "No installed Noble $source packages" >&2; exit 1; }
+    while read -r package version source_version; do
+        dpkg --compare-versions "$source_version" ge "$min_version" || {
+            echo "Official Noble $source fix is missing from $package ($version, source $source_version)" >&2
+            exit 1
+        }
+    done <<< "$packages"
+done <<'EOF'
+binutils 2.42-4ubuntu2.11
+git 1:2.43.0-1ubuntu7.5
+util-linux 2.39.3-9ubuntu6.7
+sqlite3 3.45.1-1ubuntu2.12
+harfbuzz 8.3.0-2ubuntu0.1
+cyrus-sasl2 2.1.28+dfsg1-5ubuntu3.2
+icu 74.2-1ubuntu3.3
+openssl 3.0.13-0ubuntu3.18
+python3.12 3.12.3-1ubuntu0.18
+expat 2.6.1-2ubuntu0.9
+tiff 4.5.1+git230720-4ubuntu2.7
+jq 1.7.1-3ubuntu0.24.04.3
+alsa-lib 1.2.11-1ubuntu0.6
+gst-plugins-good1.0 1.24.2-1ubuntu1.10
+zip 3.0-13ubuntu0.3
+dbus 1.14.10-4ubuntu4.2
+glibc 2.39-0ubuntu8.13
+gst-plugins-base1.0 1.24.2-1ubuntu0.8
+libsndfile 1.2.2-1ubuntu5.24.04.3
+EOF
+rm /tmp/noble-installed.tsv
+
+# Verify the key official Noble binary packages directly as well.
+while read -r package min_version; do
+    [[ -n "$package" ]] || continue
+    version=$(dpkg-query -W -f='${Version}' "$package")
+    dpkg --compare-versions "$version" ge "$min_version" || {
+        echo "Official Noble fix is missing from $package ($version < $min_version)" >&2
         exit 1
     }
-done <<< "$binutils_packages"
-rm /tmp/noble-installed.tsv
+done <<'EOF'
+git 1:2.43.0-1ubuntu7.5
+util-linux 2.39.3-9ubuntu6.7
+libsqlite3-0 3.45.1-1ubuntu2.12
+libharfbuzz0b 8.3.0-2ubuntu0.1
+libsasl2-2 2.1.28+dfsg1-5ubuntu3.2
+libicu74 74.2-1ubuntu3.3
+libssl3t64 3.0.13-0ubuntu3.18
+python3.12 3.12.3-1ubuntu0.18
+libexpat1 2.6.1-2ubuntu0.9
+libtiff6 4.5.1+git230720-4ubuntu2.7
+libtiff-dev 4.5.1+git230720-4ubuntu2.7
+jq 1.7.1-3ubuntu0.24.04.3
+libasound2t64 1.2.11-1ubuntu0.6
+gstreamer1.0-plugins-good 1.24.2-1ubuntu1.10
+zip 3.0-13ubuntu0.3
+dbus-daemon 1.14.10-4ubuntu4.2
+libdbus-1-3 1.14.10-4ubuntu4.2
+libc6 2.39-0ubuntu8.13
+libc-bin 2.39-0ubuntu8.13
+libgstreamer-plugins-base1.0-0 1.24.2-1ubuntu0.8
+libsndfile1 1.2.2-1ubuntu5.24.04.3
+EOF
+
 pkg-config --modversion xi xtst harfbuzz sqlite3 > "$inventory/backport-sources/pkg-config-versions.txt"
 python3 - <<'PY'
 import ctypes
@@ -67,11 +126,6 @@ PY
 dbus-run-session -- dbus-send --session --print-reply --dest=org.freedesktop.DBus \
     /org/freedesktop/DBus org.freedesktop.DBus.ListNames > "$inventory/backport-sources/dbus-session.txt"
 findmnt --list --noheadings --target / > "$inventory/backport-sources/root-mount.txt"
-
-# Noble's official TIFF update includes both CVE-2026-12912 and CVE-2026-4775.
-for package in libtiff6 libtiff-dev; do
-    dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge '4.5.1+git230720-4ubuntu2.6'
-done
 
 # Check both DWARF section layouts with ordinary compiler-generated debug info.
 probe_dir=$(mktemp -d)

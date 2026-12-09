@@ -77,9 +77,10 @@ export function inventory(directory = root) {
   }
   for (const [arch, set] of Object.entries(docker.platforms)) {
     assert.deepEqual(Object.keys(set).sort(), ['buildx', 'compose', 'engine'], 'new Docker tools need vulnerability coverage')
-    for (const name of ['buildx', 'compose']) archive(`${name}/${arch}`, set[name])
-    if (set.engine.artifact) fixedArchive('engine', arch, set.engine)
-    else archive(`engine/${arch}`, set.engine)
+    for (const name of ['buildx', 'compose', 'engine']) {
+      if (set[name].artifact) fixedArchive(name, arch, set[name])
+      else archive(`${name}/${arch}`, set[name])
+    }
   }
   for (const [arch, item] of Object.entries(json('gh').platforms)) archive(`gh/${arch}`, item)
   const trivy = json('trivy', 2), trivySource = json('trivy-source')
@@ -100,7 +101,9 @@ export function inventory(directory = root) {
     properties: [{ name: 'syft:location:0:path', value: `native/${name}` }] })
   const openssl = scriptVersion('openssl', ['darwin', 'windows'])
   const sqlcipher = scriptVersion('sqlcipher', ['linux', 'darwin', 'windows'])
-  const mac = json('macos', 2), gh = json('gh')
+  const mac = json('macos', 3), gh = json('gh')
+  // Components are named by artifact CPU; the toolchain host is recorded separately.
+  for (const target of ['amd64', 'arm64']) assert.match(mac.xcode[target]?.host || '', /^(amd64|arm64)$/)
   const native = [component('openssl', openssl, 'openssl:openssl'),
     component('node', content.get('.node-version').trim().replace(/^v/, ''), 'nodejs:node.js'),
     component('tcl', mac.tcl.version, 'tcl:tcl\\/tk'), component('xcode', mac.xcode.amd64.version, 'apple:xcode'),

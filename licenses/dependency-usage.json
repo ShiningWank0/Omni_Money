@@ -1909,7 +1909,7 @@
     {
       "id": "go:golang.org/x/crypto",
       "name": "golang.org/x/crypto",
-      "version": "v0.59.0",
+      "version": "v0.60.0",
       "dependencyType": "direct",
       "distribution": "included",
       "targets": [
@@ -1985,7 +1985,7 @@
     {
       "id": "go:golang.org/x/net",
       "name": "golang.org/x/net",
-      "version": "v0.62.0",
+      "version": "v0.64.0",
       "dependencyType": "indirect",
       "distribution": "excluded",
       "targets": [],
@@ -2221,7 +2221,7 @@
     {
       "id": "native:go",
       "name": "Go runtime and standard library",
-      "version": "1.27.4",
+      "version": "1.27.5",
       "dependencyType": "native",
       "distribution": "included",
       "targets": [

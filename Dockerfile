@@ -35,7 +35,11 @@ RUN rm -rf /usr/local/lib/node_modules/npm \
 WORKDIR /app/frontend
 COPY frontend/package*.json ./
 COPY frontend/vendor/picomatch/ ./vendor/picomatch/
-RUN npm ci --include=dev --ignore-scripts
+# npm's bundled tar 7 has extraction advisories fixed only in tar 8, which npm
+# cannot use. Verify every lockfile tarball in full first, then install offline
+# from those bytes so tar never parses unverified input.
+COPY scripts/npm-ci-verified.mjs /app/scripts/npm-ci-verified.mjs
+RUN node /app/scripts/npm-ci-verified.mjs --include=dev --ignore-scripts
 COPY frontend/ ./
 COPY LICENSE /app/LICENSE
 COPY licenses/approved.json /app/licenses/approved.json
@@ -47,8 +51,8 @@ RUN VITE_APP_VERSION="$VERSION" VITE_OSS_TARGET="server-linux-${TARGETARCH}" npm
 RUN node /app/scripts/oss-notices.mjs package "server-linux-${TARGETARCH}"
 
 # ===== Stage 2: バックエンドのビルド =====
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS go-toolchain
-FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:8469df90f8e4c65d701b5aa6b224a3f2fa44383c348f0064cbc1bbda50a5b60b AS backend-builder
+FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS go-toolchain
+FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:88b5cdfed1855c078707b464dd2069454acf8b84a684f3afee972a8ded3510c6 AS backend-builder
 
 # Go updates remain independent of the frozen OS/package environment.
 RUN rm -rf /usr/local/go
@@ -75,8 +79,10 @@ COPY cmd/omni-money-server/ ./cmd/omni-money-server/
 COPY cmd/draft-image-worker/ ./cmd/draft-image-worker/
 COPY cmd/verify-public-assets/ ./cmd/verify-public-assets/
 COPY cmd/verify-licenses/ ./cmd/verify-licenses/
+COPY cmd/verify-sbom-inputs/ ./cmd/verify-sbom-inputs/
 RUN CGO_ENABLED=0 go build -trimpath -o /verify-public-assets ./cmd/verify-public-assets
 RUN CGO_ENABLED=0 go build -trimpath -o /verify-licenses ./cmd/verify-licenses
+RUN CGO_ENABLED=0 go build -trimpath -o /verify-sbom-inputs ./cmd/verify-sbom-inputs
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /draft-image-worker ./cmd/draft-image-worker
 
 # サーバーモードでビルド（-tags server）
@@ -91,7 +97,7 @@ RUN CGO_ENABLED=1 \
     LD_LIBRARY_PATH=/usr/local/lib /omni_money_server 2>&1 | grep -q "CONTROL_DB_PATH is required"
 
 # ===== Stage 3: 軽量ランタイム =====
-FROM ghcr.io/shiningwank0/omni_money-build-alpine-runtime@sha256:14f399a43f56b9475db17f7814862348086b43f7753c65cbc7a913bc60174765
+FROM ghcr.io/shiningwank0/omni_money-build-alpine-runtime@sha256:857fcc2e131f4e8f76b8397cc5af0bae08bbce2051d9a5db7c12651036a0405e
 
 # バージョン情報を実行時環境変数として参照可能にする（§8.3準拠）
 ARG VERSION
@@ -125,14 +131,19 @@ COPY --from=backend-builder /usr/local/share/licenses/sqlcipher/LICENSE.md ./lic
 COPY scripts/record-image-licenses.sh /app/record-image-licenses.sh
 
 # DB、WAL、復元用backup、snapshotはすべてこの永続directory配下へ保存する。
+# 最後に、SBOM 生成器（buildkit-syft-scanner）が読む最終 image の中身に ar
+# アーカイブ（.deb / .ipk ほか）が無いことを確かめる。修正版の無い
+# blakesmith/ar（#611）へ入力を届かせないため、見つかればビルドを失敗させる。
 RUN --mount=type=bind,from=backend-builder,source=/verify-public-assets,target=/tmp/verify-public-assets,ro \
+    --mount=type=bind,from=backend-builder,source=/verify-sbom-inputs,target=/tmp/verify-sbom-inputs,ro \
     --mount=type=bind,from=backend-builder,source=/verify-licenses,target=/tmp/verify-licenses,ro \
     --mount=type=bind,from=frontend-builder,source=/app/licenses/build/server-linux-${TARGETARCH}/manifest.json,target=/tmp/license-manifest.json,ro \
     /tmp/verify-licenses "server-linux-${TARGETARCH}" && \
     sh /app/record-image-licenses.sh /app/licenses && \
     rm /app/record-image-licenses.sh && \
     /tmp/verify-public-assets /app/frontend/dist /app/frontend/public-assets-manifest.json && \
-    mkdir -p /app/data /run/secrets && chown -R omni:omni /app
+    mkdir -p /app/data /run/secrets && chown -R omni:omni /app && \
+    /tmp/verify-sbom-inputs /
 
 USER omni
 

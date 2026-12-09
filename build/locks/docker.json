@@ -3,51 +3,71 @@
   "engineVersion": "29.10.1",
   "buildxVersion": "0.39.1",
   "composeVersion": "5.8.1",
-  "buildkitImage": "ghcr.io/shiningwank0/omni_money-build-buildkit@sha256:2e511b48e4251272883c43a1a6d28956e07045f5bbcafc48b0e7cff907bcc850",
+  "buildkitImage": "ghcr.io/shiningwank0/omni_money-build-buildkit@sha256:9a5cc1cb33106e22a7a2b2e79ef9bd006044cfd5c635359359ae24e879143f4e",
   "sbomImage": "docker/buildkit-syft-scanner:1.13.0@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430",
   "platforms": {
     "x86_64": {
       "engine": {
-        "artifact": "ghcr.io/shiningwank0/omni_money-ci-engine@sha256:5b57ba20456df70cd99575ddea3c04cd0c5067b30fc71e396f79a30017ca4083",
-        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-engine/blobs/sha256:8e83251f38894dede3d05e1a9514c895c57014a90087ff0fe43b2ee462cf1f97",
-        "sha256": "8e83251f38894dede3d05e1a9514c895c57014a90087ff0fe43b2ee462cf1f97",
+        "artifact": "ghcr.io/shiningwank0/omni_money-ci-engine@sha256:c632a2903a418dbdf8786346d93e097a97a41822467add8e9f1dda3f5c4247c9",
+        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-engine/blobs/sha256:cd00877369cbda209f55a929c9dff3833c5e64d79e8c520dc88582afed9346ba",
+        "sha256": "cd00877369cbda209f55a929c9dff3833c5e64d79e8c520dc88582afed9346ba",
         "arch": "amd64",
-        "goVersion": "1.27.4",
-        "sourceCommit": "e89644a04c689f061bb8035c075a0e3538facbf3",
-        "runId": "46075142175"
+        "goVersion": "1.27.5",
+        "sourceCommit": "fc361090ba95379c0a89ea83b4a4c824924311e4",
+        "runId": "48259773593"
       },
       "buildx": {
-        "url": "https://github.com/docker/buildx/releases/download/v0.39.1/buildx-v0.39.1.linux-amd64",
-        "sha256": "903090816da68f8bc1a2ff5346dd163a5adacfce4548d003c75df42cd47a9bf4"
+        "artifact": "ghcr.io/shiningwank0/omni_money-ci-buildx@sha256:1310380576bf97314d3844a19c3dedda82943b7a722146df6282d685bc94c31a",
+        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-buildx/blobs/sha256:ecc90d817ea4e4c52fcc835fa770000646a2c2af7bc8a04338ad0a11b2ac789d",
+        "sha256": "ecc90d817ea4e4c52fcc835fa770000646a2c2af7bc8a04338ad0a11b2ac789d",
+        "arch": "amd64",
+        "goVersion": "1.27.5",
+        "sourceCommit": "fc361090ba95379c0a89ea83b4a4c824924311e4",
+        "runId": "48259768766"
       },
       "compose": {
-        "url": "https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-x86_64",
-        "sha256": "cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359"
+        "artifact": "ghcr.io/shiningwank0/omni_money-ci-compose@sha256:3947b9fd5bd01246e57316998f41a3fce8258382f3ca5c08210b9f2535cbbe7a",
+        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-compose/blobs/sha256:543ea2f303bba3f31dd003f934e79b0fd59a7e5462d69a29a67a51d194bcc77e",
+        "sha256": "543ea2f303bba3f31dd003f934e79b0fd59a7e5462d69a29a67a51d194bcc77e",
+        "arch": "amd64",
+        "goVersion": "1.27.5",
+        "sourceCommit": "fc361090ba95379c0a89ea83b4a4c824924311e4",
+        "runId": "48259768766"
       }
     },
     "aarch64": {
       "engine": {
-        "artifact": "ghcr.io/shiningwank0/omni_money-ci-engine@sha256:522c031a93fa9578717b16b584d1c46de2ad78448dcade9176caca0305dc7130",
-        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-engine/blobs/sha256:e60e77969a8c42b3dba0e39514382d29b8eefd1e758e21f463fb93ea81ad4235",
-        "sha256": "e60e77969a8c42b3dba0e39514382d29b8eefd1e758e21f463fb93ea81ad4235",
+        "artifact": "ghcr.io/shiningwank0/omni_money-ci-engine@sha256:79f8b8ff07157affd48f2f480190228dba0ccc218374ddb2953002bdaaa15a15",
+        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-engine/blobs/sha256:50a0813e1e40ebd2b6a78d379442f450bc034f78f71ccd5d3cc01eb34e7e8974",
+        "sha256": "50a0813e1e40ebd2b6a78d379442f450bc034f78f71ccd5d3cc01eb34e7e8974",
         "arch": "arm64",
-        "goVersion": "1.27.4",
-        "sourceCommit": "e89644a04c689f061bb8035c075a0e3538facbf3",
-        "runId": "46075142175"
+        "goVersion": "1.27.5",
+        "sourceCommit": "fc361090ba95379c0a89ea83b4a4c824924311e4",
+        "runId": "48259773593"
       },
       "buildx": {
-        "url": "https://github.com/docker/buildx/releases/download/v0.39.1/buildx-v0.39.1.linux-arm64",
-        "sha256": "05c88e0f9152825e609a1cdb391faf14d5f94d23d071eaecb87bae69d98da8b8"
+        "artifact": "ghcr.io/shiningwank0/omni_money-ci-buildx@sha256:67630edd9cdc7186853b5bb3d90c599f09c3c36527115f5636decbeba1919220",
+        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-buildx/blobs/sha256:8da23e66bbeca74c96222665d4471d3be125282be5928f207906326327c184e6",
+        "sha256": "8da23e66bbeca74c96222665d4471d3be125282be5928f207906326327c184e6",
+        "arch": "arm64",
+        "goVersion": "1.27.5",
+        "sourceCommit": "fc361090ba95379c0a89ea83b4a4c824924311e4",
+        "runId": "48259768766"
       },
       "compose": {
-        "url": "https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-aarch64",
-        "sha256": "e169103deb35aa6633a78eca0a2a0658275d573dd689a33c839c71badfa00cce"
+        "artifact": "ghcr.io/shiningwank0/omni_money-ci-compose@sha256:36a90f70c2dfaaba3f58ad2daf9986391d8ed4c9810270962201f28c387409d5",
+        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-compose/blobs/sha256:9634d98fa422b273a15a96686d937ecd29487e6a7aaca12e6c95693546422218",
+        "sha256": "9634d98fa422b273a15a96686d937ecd29487e6a7aaca12e6c95693546422218",
+        "arch": "arm64",
+        "goVersion": "1.27.5",
+        "sourceCommit": "fc361090ba95379c0a89ea83b4a4c824924311e4",
+        "runId": "48259768766"
       }
     }
   },
   "buildkitCapture": {
-    "sourceCommit": "a93ae7f2eb2a5ada06a13e41aa790a5b493a61ca",
-    "runId": "46073665845",
+    "sourceCommit": "07115edb179be09f326b39c21b41a345536b1fa9",
+    "runId": "48260537344",
     "platforms": [
       "linux/amd64",
       "linux/arm64"
