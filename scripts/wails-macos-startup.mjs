@@ -23,6 +23,17 @@ export function hasOwnedWindow(rows, pid) {
   return rows.some(row => row.layer === 0 && row.width > 0 && row.height > 0)
 }
 
+// The release target, not the host CPU, decides the expected Go architecture.
+// An x86_64 artifact built on Apple silicon is launched through Rosetta 2.
+export function macStartupTarget(env, hostArch) {
+  const target = { 'darwin/amd64': 'amd64', 'darwin/arm64': 'arm64' }[env.BUILD_PLATFORM]
+  assert.ok(target, 'BUILD_PLATFORM must name a macOS release target')
+  const host = { x64: 'amd64', arm64: 'arm64' }[hostArch]
+  assert.ok(host, 'Unsupported macOS host CPU')
+  assert.ok(target === host || (host === 'arm64' && target === 'amd64'), 'This host cannot run the release target')
+  return { target, host, execution: target === host ? 'native' : 'rosetta2' }
+}
+
 export function verifyMacBuild(info, version, arch) {
   assert.doesNotMatch(info, /^\s*=>/m, 'Replaced native dependencies are not allowed')
   assert.equal([...info.matchAll(/^\s*dep\s+github\.com\/wailsapp\/wails\/v3\s+(\S+)/gm)].map(x => x[1]).join(','), version)
@@ -64,7 +75,8 @@ export async function runMacStartup(argument) {
   const version = command('go', ['list', '-mod=readonly', '-m', '-f', '{{.Version}}{{if .Replace}} replaced{{end}}', 'github.com/wailsapp/wails/v3']).trim()
   assert.match(version, /^v3\.\d+\.\d+$/)
   const info = command('go', ['version', '-m', binary])
-  verifyMacBuild(info, version, process.arch === 'x64' ? 'amd64' : process.arch)
+  const platform = macStartupTarget(process.env, process.arch)
+  verifyMacBuild(info, version, platform.target)
   const digest = () => createHash('sha256').update(readFileSync(binary)).digest('hex')
   const before = digest()
   const directory = mkdtempSync(join(process.env.RUNNER_TEMP, 'omni-wails-macos-'))
@@ -115,7 +127,11 @@ export async function runMacStartup(argument) {
     writeFileSync(join(output, 'result.json'), JSON.stringify({ passed: !failure, wails: version, binarySHA256: before,
       windowCreated, stableAfterWindowCreation: stable, ownedProcessStopped: !!termination, ownedWindowRemoved,
       termination, isolatedDataRemoved: !existsSync(directory),
-      coverage: 'native startup smoke; full macOS UI interaction is not covered', error: failure?.message || null }, null, 2) + '\n')
+      target: platform.target, host: platform.host, execution: platform.execution,
+      coverage: platform.execution === 'native'
+        ? 'native startup smoke; full macOS UI interaction is not covered'
+        : 'x86_64 startup smoke under Rosetta 2 on Apple silicon; Intel hardware and full macOS UI interaction are not covered',
+      error: failure?.message || null }, null, 2) + '\n')
   }
   if (failure) throw failure
   console.log('Packaged macOS app created a native window and survived startup without a crash')

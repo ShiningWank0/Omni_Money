@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import test from 'node:test'
-import { hasOwnedWindow, requireMacCI, stopOwnedMacApplication, verifyMacBuild, verifyMacTeardown } from './wails-macos-startup.mjs'
+import { hasOwnedWindow, macStartupTarget, requireMacCI, stopOwnedMacApplication, verifyMacBuild, verifyMacTeardown } from './wails-macos-startup.mjs'
 import { bounded, watchExit } from './wails-dev-integration.mjs'
 
 test('a native crash or nonzero exit can never be accepted as macOS teardown', () => {
@@ -69,5 +69,15 @@ test('macOS startup rejects dev hosts, another CPU, replaced modules and stale W
   for (const bad of [info.replace('production', 'dev'), info.replace('GOARCH=arm64', 'GOARCH=amd64'),
     info.replace('v3.1.0', 'v3.0.0'), info + ' => local-replacement\n', info.replace('desktop,', 'omni_wails_browser,')]) {
     assert.throws(() => verifyMacBuild(bad, 'v3.1.0', 'arm64'))
+  }
+})
+
+test('the expected macOS CPU comes from the release target and translation is recorded', () => {
+  assert.deepEqual(macStartupTarget({ BUILD_PLATFORM: 'darwin/arm64' }, 'arm64'), { target: 'arm64', host: 'arm64', execution: 'native' })
+  assert.deepEqual(macStartupTarget({ BUILD_PLATFORM: 'darwin/amd64' }, 'arm64'), { target: 'amd64', host: 'arm64', execution: 'rosetta2' })
+  assert.deepEqual(macStartupTarget({ BUILD_PLATFORM: 'darwin/amd64' }, 'x64'), { target: 'amd64', host: 'amd64', execution: 'native' })
+  for (const [env, arch] of [[{ BUILD_PLATFORM: 'darwin/arm64' }, 'x64'], [{}, 'arm64'], [{ BUILD_PLATFORM: 'linux/amd64' }, 'arm64'],
+    [{ BUILD_PLATFORM: 'darwin/amd64' }, 'ia32']]) {
+    assert.throws(() => macStartupTarget(env, arch))
   }
 })
