@@ -152,22 +152,22 @@
       "sha256": "d3cb1db2abbc2407835d70bf69fe62f06e3b6759967fa0ea1b35f3c60b77cbf0"
     },
     "npm:@vue/reactivity": {
-      "version": "3.5.46",
+      "version": "3.5.47",
       "license": "MIT",
       "sha256": "28514ee18ef16f866ddc0c869aaef1dc39e3d37b92c94df606858b23dc856c8c"
     },
     "npm:@vue/runtime-core": {
-      "version": "3.5.46",
+      "version": "3.5.47",
       "license": "MIT",
       "sha256": "28514ee18ef16f866ddc0c869aaef1dc39e3d37b92c94df606858b23dc856c8c"
     },
     "npm:@vue/runtime-dom": {
-      "version": "3.5.46",
+      "version": "3.5.47",
       "license": "MIT",
       "sha256": "28514ee18ef16f866ddc0c869aaef1dc39e3d37b92c94df606858b23dc856c8c"
     },
     "npm:@vue/shared": {
-      "version": "3.5.46",
+      "version": "3.5.47",
       "license": "MIT",
       "sha256": "28514ee18ef16f866ddc0c869aaef1dc39e3d37b92c94df606858b23dc856c8c"
     },
@@ -182,7 +182,7 @@
       "sha256": "9ef601416fdec1277f6246cdfe8c0c93cd5822ab66a4c5a89446608344653ebe"
     },
     "npm:vite": {
-      "version": "8.4.0",
+      "version": "8.4.1",
       "license": "MIT",
       "sha256": "614c975ac994720a48b213a04d4aa19e1913122e9c89f83d5c9f2a29429b1cfe"
     },
