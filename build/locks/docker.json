@@ -8,60 +8,60 @@
   "platforms": {
     "x86_64": {
       "engine": {
-        "artifact": "ghcr.io/shiningwank0/omni_money-ci-engine@sha256:ab9961fc13a97b461386232127d4aa32a31e22e9bc9b24b1c00bd3c888f05533",
-        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-engine/blobs/sha256:3d9bed5eca7fd75dc264d2d64ba20665cf13bcac840f0fda6bde60360203ccd9",
-        "sha256": "3d9bed5eca7fd75dc264d2d64ba20665cf13bcac840f0fda6bde60360203ccd9",
+        "artifact": "ghcr.io/shiningwank0/omni_money-ci-engine@sha256:c632a2903a418dbdf8786346d93e097a97a41822467add8e9f1dda3f5c4247c9",
+        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-engine/blobs/sha256:cd00877369cbda209f55a929c9dff3833c5e64d79e8c520dc88582afed9346ba",
+        "sha256": "cd00877369cbda209f55a929c9dff3833c5e64d79e8c520dc88582afed9346ba",
         "arch": "amd64",
-        "goVersion": "1.27.4",
-        "sourceCommit": "22ef133972d46488b03993b279f5de7cc08eced6",
-        "runId": "47970665956"
+        "goVersion": "1.27.5",
+        "sourceCommit": "fc361090ba95379c0a89ea83b4a4c824924311e4",
+        "runId": "48259773593"
       },
       "buildx": {
-        "artifact": "ghcr.io/shiningwank0/omni_money-ci-buildx@sha256:b9213d1b09d0691003ef47272584b44e2bc3a8747639245aa59f5aa1c0dc706d",
-        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-buildx/blobs/sha256:0b752fbcdae9443ff4fc00d54971c200b8635254970e8cadbd4a34622a16c0b9",
-        "sha256": "0b752fbcdae9443ff4fc00d54971c200b8635254970e8cadbd4a34622a16c0b9",
+        "artifact": "ghcr.io/shiningwank0/omni_money-ci-buildx@sha256:1310380576bf97314d3844a19c3dedda82943b7a722146df6282d685bc94c31a",
+        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-buildx/blobs/sha256:ecc90d817ea4e4c52fcc835fa770000646a2c2af7bc8a04338ad0a11b2ac789d",
+        "sha256": "ecc90d817ea4e4c52fcc835fa770000646a2c2af7bc8a04338ad0a11b2ac789d",
         "arch": "amd64",
-        "goVersion": "1.27.4",
-        "sourceCommit": "b0bf715925a68cb4b1ae1ed5f92562eba5563a76",
-        "runId": "47974040796"
+        "goVersion": "1.27.5",
+        "sourceCommit": "fc361090ba95379c0a89ea83b4a4c824924311e4",
+        "runId": "48259768766"
       },
       "compose": {
-        "artifact": "ghcr.io/shiningwank0/omni_money-ci-compose@sha256:2829b451be2fbe64697d3b24253d0efe1530bfbbc37370e00a4608552cda976c",
-        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-compose/blobs/sha256:4a4a769b5cf79576a7fac1384c92bced771fd2a84f3a3a8fa8575ffa0cde8655",
-        "sha256": "4a4a769b5cf79576a7fac1384c92bced771fd2a84f3a3a8fa8575ffa0cde8655",
+        "artifact": "ghcr.io/shiningwank0/omni_money-ci-compose@sha256:3947b9fd5bd01246e57316998f41a3fce8258382f3ca5c08210b9f2535cbbe7a",
+        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-compose/blobs/sha256:543ea2f303bba3f31dd003f934e79b0fd59a7e5462d69a29a67a51d194bcc77e",
+        "sha256": "543ea2f303bba3f31dd003f934e79b0fd59a7e5462d69a29a67a51d194bcc77e",
         "arch": "amd64",
-        "goVersion": "1.27.4",
-        "sourceCommit": "b0bf715925a68cb4b1ae1ed5f92562eba5563a76",
-        "runId": "47974040796"
+        "goVersion": "1.27.5",
+        "sourceCommit": "fc361090ba95379c0a89ea83b4a4c824924311e4",
+        "runId": "48259768766"
       }
     },
     "aarch64": {
       "engine": {
-        "artifact": "ghcr.io/shiningwank0/omni_money-ci-engine@sha256:1600b4afa7cc4688390b06df5645e121684b1feecebfaca6212ba14af404f1ec",
-        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-engine/blobs/sha256:456d24f981bd1247aed5d7f5d9a89b7d459b0c17a6a2e51f602a47a120f08b95",
-        "sha256": "456d24f981bd1247aed5d7f5d9a89b7d459b0c17a6a2e51f602a47a120f08b95",
+        "artifact": "ghcr.io/shiningwank0/omni_money-ci-engine@sha256:79f8b8ff07157affd48f2f480190228dba0ccc218374ddb2953002bdaaa15a15",
+        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-engine/blobs/sha256:50a0813e1e40ebd2b6a78d379442f450bc034f78f71ccd5d3cc01eb34e7e8974",
+        "sha256": "50a0813e1e40ebd2b6a78d379442f450bc034f78f71ccd5d3cc01eb34e7e8974",
         "arch": "arm64",
-        "goVersion": "1.27.4",
-        "sourceCommit": "22ef133972d46488b03993b279f5de7cc08eced6",
-        "runId": "47970665956"
+        "goVersion": "1.27.5",
+        "sourceCommit": "fc361090ba95379c0a89ea83b4a4c824924311e4",
+        "runId": "48259773593"
       },
       "buildx": {
-        "artifact": "ghcr.io/shiningwank0/omni_money-ci-buildx@sha256:cb1464afc302ad32fccd556172350a4a979b12623da2491a5aec8968a1222e7a",
-        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-buildx/blobs/sha256:3adfdd468ca9cdfa2d7efa0b03b0ecff466ce437c3608297476e13c5e077f44c",
-        "sha256": "3adfdd468ca9cdfa2d7efa0b03b0ecff466ce437c3608297476e13c5e077f44c",
+        "artifact": "ghcr.io/shiningwank0/omni_money-ci-buildx@sha256:67630edd9cdc7186853b5bb3d90c599f09c3c36527115f5636decbeba1919220",
+        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-buildx/blobs/sha256:8da23e66bbeca74c96222665d4471d3be125282be5928f207906326327c184e6",
+        "sha256": "8da23e66bbeca74c96222665d4471d3be125282be5928f207906326327c184e6",
         "arch": "arm64",
-        "goVersion": "1.27.4",
-        "sourceCommit": "b0bf715925a68cb4b1ae1ed5f92562eba5563a76",
-        "runId": "47974040796"
+        "goVersion": "1.27.5",
+        "sourceCommit": "fc361090ba95379c0a89ea83b4a4c824924311e4",
+        "runId": "48259768766"
       },
       "compose": {
-        "artifact": "ghcr.io/shiningwank0/omni_money-ci-compose@sha256:68ffeb4b86b034ae4cca093886ec45d84162afab65aab85d8972ec5a313bc41f",
-        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-compose/blobs/sha256:7397e7e25d3d035389203465bc52b973193e4efa9097e3bbace2a30ea0dd25d7",
-        "sha256": "7397e7e25d3d035389203465bc52b973193e4efa9097e3bbace2a30ea0dd25d7",
+        "artifact": "ghcr.io/shiningwank0/omni_money-ci-compose@sha256:36a90f70c2dfaaba3f58ad2daf9986391d8ed4c9810270962201f28c387409d5",
+        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-compose/blobs/sha256:9634d98fa422b273a15a96686d937ecd29487e6a7aaca12e6c95693546422218",
+        "sha256": "9634d98fa422b273a15a96686d937ecd29487e6a7aaca12e6c95693546422218",
         "arch": "arm64",
-        "goVersion": "1.27.4",
-        "sourceCommit": "b0bf715925a68cb4b1ae1ed5f92562eba5563a76",
-        "runId": "47974040796"
+        "goVersion": "1.27.5",
+        "sourceCommit": "fc361090ba95379c0a89ea83b4a4c824924311e4",
+        "runId": "48259768766"
       }
     }
   },

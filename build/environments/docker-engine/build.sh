@@ -24,6 +24,7 @@ unpack() {
 unpack ".upstreamArchives.$arch" payload/docker
 for package in containerd runc libseccomp gperf; do unpack ".$package" "$package"; done
 (cd containerd && patch --fuzz=0 -p1 < "$recipe/containerd.patch")
+(cd runc && patch --fuzz=0 -p1 < "$recipe/runc.patch")
 
 # Same static seccomp version as the Docker release. Keep its generator fixed too.
 export PATH="$work/prefix/bin:$PATH" PKG_CONFIG_PATH="$work/prefix/lib/pkgconfig"
@@ -74,6 +75,10 @@ for command in containerd ctr containerd-shim-runc-v2 runc; do
 done
 for command in containerd ctr containerd-shim-runc-v2; do
   awk '$1 == "dep" && $2 == "github.com/cilium/ebpf" && $3 == "v0.22.0" {found=1} END {exit !found}' "$output/$command.txt"
+done
+# Reviewed golang.org/x/net security update for every rebuilt Go binary that links it.
+for command in containerd ctr containerd-shim-runc-v2 runc; do
+  awk '$1 == "dep" && $2 == "golang.org/x/net" && $3 == "v0.64.0" {found=1} END {exit !found}' "$output/$command.txt"
 done
 awk '$1 == "dep" && $2 == "github.com/moby/sys/user" && $3 == "v0.5.1" {found=1} END {exit !found}' "$output/runc.txt"
 if grep -Fq 'github.com/cilium/ebpf' "$output/runc.txt"; then exit 1; fi
