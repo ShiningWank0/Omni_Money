@@ -53,7 +53,7 @@ UbuntuのOpenSSLはWindows/macOSのupstream 3.5.9とは別のvendor buildであ�
 
 | 対象 | 現状と更新方法 |
 | --- | --- |
-| Go / Node | 1.27.4 / 26.13.1。今回の対象では既に選択されている版を揃える。Goは最低要件と配布版を区別し、Docker・toolchain・.go-versionを検査する |
+| Go / Node | 1.27.5 / 26.14.0（2026-12-09時点）。今回の対象では既に選択されている版を揃える。Goは最低要件と配布版を区別し、Docker・toolchain・.go-versionを検査する |
 | npm依存・Playwright browser | npm ciでpackage-lock.jsonを使用する。package.jsonの範囲指定だけでは判定しない。browser revisionもlockに対応する版を使用する |
 | Go依存 | go.mod/sum、scanner・Wails CLIの専用moduleを確認する。通常buildでtidyやlatest解決をしない |
 | Actions | 外部Actionはfull SHA、repository-local Actionはcheckoutのcommit。Composite内の外部Actionも検査する |
