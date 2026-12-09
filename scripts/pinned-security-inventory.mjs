@@ -101,7 +101,9 @@ export function inventory(directory = root) {
     properties: [{ name: 'syft:location:0:path', value: `native/${name}` }] })
   const openssl = scriptVersion('openssl', ['darwin', 'windows'])
   const sqlcipher = scriptVersion('sqlcipher', ['linux', 'darwin', 'windows'])
-  const mac = json('macos', 2), gh = json('gh')
+  const mac = json('macos', 3), gh = json('gh')
+  // Components are named by artifact CPU; the toolchain host is recorded separately.
+  for (const target of ['amd64', 'arm64']) assert.match(mac.xcode[target]?.host || '', /^(amd64|arm64)$/)
   const native = [component('openssl', openssl, 'openssl:openssl'),
     component('node', content.get('.node-version').trim().replace(/^v/, ''), 'nodejs:node.js'),
     component('tcl', mac.tcl.version, 'tcl:tcl\\/tk'), component('xcode', mac.xcode.amd64.version, 'apple:xcode'),
