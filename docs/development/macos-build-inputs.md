@@ -8,6 +8,8 @@ Intel 成果物では OpenSSL・SQLCipher・Go（`GOARCH=amd64`、CGO）に同�
 
 x86_64 の実行ファイルは、セットアップ時に Rosetta 2 で x86_64 を実行できることを確認してから作成する。SQLCipher の self-test と配布物の起動確認は Rosetta 2 上で実行し、起動確認の証跡に実行方式（`rosetta2`）を記録する。これは Intel 実機での動作確認ではない。Intel Mac 固有の CPU・GPU・OS の差異は CI の検証範囲外である。GitHub のイメージから Rosetta 2 が無くなった場合、Intel 成果物のビルドは失敗し、別の構成を選ぶ更新 PR が必要になる。
 
+Intel 成果物の作成と配布は v3 系までとし、v4.0.0 からやめる（2026-12-10 決定）。それまでは上記の方法でビルドと検査を続け、脆弱性対応の対象からも外さない。v4.0.0 の準備では、`release-desktop.yml` の Intel 用 matrix、`build/locks/macos.json` の Intel 用の値、クロスビルド用の分岐と検証、OSS 一覧の `desktop-darwin-amd64` を取り除く。
+
 SQLCipherのコード生成に必要なのはTcl interpreterであるため、Tcl 9.1.0のcoreだけを、同梱libtommathを使って構築する。TkやHomebrewの追加extensionは導入しない。Tclはbuild時だけ使用し、配布appへのruntime依存は追加しない。OpenSSL、SQLCipher、GoのCGO、Wailsにも同じ`DEVELOPER_DIR`とSDKを使用する。
 
 GitHub の xcode-27 ランナーのソフトウェア一覧で、Xcode のビルド番号と SDK、Rosetta の導入を照合する。Tcl の公式 source SHA256 は Homebrew の現行 formula とも照合する。Xcode や SDK の提供が終了したら更新 PR で次の組合せを選ぶ。[xcode-27 ランナー](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md)・[Xcode 27 リリースノート（Intel Deprecation）](https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes)・[Tcl の公式配布](https://www.tcl-lang.org/software/tcltk/download.html)

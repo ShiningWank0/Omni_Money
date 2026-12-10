@@ -18,6 +18,8 @@
 | 保存場所 | PC内の暗号化された保管庫 | サーバー上の、利用者ごとに分かれた暗号化保管庫 |
 | 始め方 | [Releases](https://github.com/ShiningWank0/Omni_Money/releases) から macOS・Windows・Linux 用アプリを選ぶ | [Docker / TrueNAS の導入手順](docs/operations/server-setup.md)に沿って最初の管理者を登録する |
 
+Intel 製 CPU の Mac 向けアプリは、v3 系までの提供です。v4.0.0 からは、macOS 版は Apple Silicon 向けだけになります。
+
 ## 家計簿でできること
 
 | やりたいこと | 操作 |

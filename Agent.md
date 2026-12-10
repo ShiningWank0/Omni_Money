@@ -264,6 +264,7 @@ CSV v3はこの受付queueと再送防止記録を含まない。現行schema 7�
 
 * **PR**: build設定・実行可能コードに関係するpathの変更時に、release workflowが4 artifactのbuild検証を行う。PR buildは配布Releaseやversion tagを作成しない。
 * **main**: `VERSION`またはrelease workflow自体の変更時に、`go.mod`指定版のWails・固定SQLCipher・固定tags/CGO設定でmacOS Intel (`darwin/amd64`)、macOS Apple Silicon (`darwin/arm64`)、Windows (`windows/amd64`)、Linux (`linux/amd64`) の4 artifactをbuildし、version releaseを公開する。
+* **macOS Intelの終了予定**: `darwin/amd64` はv3系までbuild・配布し、v4.0.0から対応外とする（2026-12-10決定）。それまではbuild・検査・脆弱性対応の対象から外さない。
 * **source of truth**: path filter、version埋め込み、固定action、重複release防止は `release-desktop.yml` を参照する。
 
 #### 8.2.2. コンテナ用構築（`release-docker.yml`）
