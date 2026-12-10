@@ -15,7 +15,7 @@ Wails Desktopアプリのアイコン・OS設定・installerテンプレート�
 
 ## 配布条件
 
-配布はmacOS Intel、macOS Apple Silicon、Windows amd64、Linux amd64の4構成です。Wails CLIは [go.mod](../go.mod) のモジュールと同じ固定版、Nodeは [.node-version](../.node-version)、SQLCipherは [scripts](../scripts) のOS別 `build-sqlcipher-*.sh` が固定する版を使用します。build tagsは `libsqlite3 sqlite_omit_load_extension`、CGO設定とOS別の静的リンク条件はworkflowを参照してください。通常SQLiteへのfallbackは許可しません。
+配布はmacOS Intel、macOS Apple Silicon、Windows amd64、Linux amd64の4構成です。macOS Intelはv2.8系までで、v2.9.0から配布をやめて3構成にします。Wails CLIは [go.mod](../go.mod) のモジュールと同じ固定版、Nodeは [.node-version](../.node-version)、SQLCipherは [scripts](../scripts) のOS別 `build-sqlcipher-*.sh` が固定する版を使用します。build tagsは `libsqlite3 sqlite_omit_load_extension`、CGO設定とOS別の静的リンク条件はworkflowを参照してください。通常SQLiteへのfallbackは許可しません。
 
 workflowはbuildした成果物を起動して暗号化DB、wrong-key拒否、平文header/canary不在、load extension無効化を確認してから配布します。関連pathのPRではbuild検証だけを行い、mainのVERSIONまたはrelease workflow変更時にversion Releaseを公開します。
 
