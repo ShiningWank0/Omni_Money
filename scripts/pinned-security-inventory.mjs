@@ -128,7 +128,7 @@ export function inventory(directory = root) {
   watch('gh', 'cli/cli', gh.version, '^v([0-9]+\\.[0-9]+\\.[0-9]+)$')
   for (const [name, repo, version] of [['buildx', 'docker/buildx', docker.buildxVersion], ['compose', 'docker/compose', docker.composeVersion],
     ['grype', 'anchore/grype', monitor.grype.version], ['oras', 'oras-project/oras', monitor.oras.version]]) watch(name, repo, version, '^v([0-9]+\\.[0-9]+\\.[0-9]+)$')
-  watch('engine', 'moby/moby', docker.engineVersion, '^v([0-9]+\\.[0-9]+\\.[0-9]+)$')
+  watch('engine', 'moby/moby', docker.engineVersion, '^docker-v([0-9]+\\.[0-9]+\\.[0-9]+)$')
   const buildkit = content.get('build/environments/buildkit.Dockerfile').match(/^FROM moby\/buildkit:v([0-9]+\.[0-9]+\.[0-9]+)@sha256:[a-f0-9]{64}$/m)
   assert.ok(buildkit); watch('buildkit', 'moby/buildkit', buildkit[1], '^v([0-9]+\\.[0-9]+\\.[0-9]+)$')
   const msys = json('msys2'); assert.match(msys.artifact, /^ghcr\.io\/shiningwank0\/omni_money-build-msys2@sha256:[a-f0-9]{64}$/)
