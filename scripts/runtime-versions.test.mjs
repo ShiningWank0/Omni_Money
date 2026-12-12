@@ -53,12 +53,12 @@ test('rejects missing digests and ambiguous builder stages', t => {
 
 test('Wails CLI metadata rejects stale modules, replacements and toolchains', async () => {
   const { verifyWailsCLI } = await import('./install-wails-v3.mjs')
-  const info = 'wails3: go1.27.4\n mod github.com/wailsapp/wails/v3 v3.1.0 h1:wails\n dep golang.org/x/tools v0.52.0 h1:tools\n dep golang.org/x/net v0.62.0 h1:net\n'
+  const info = 'wails3: go1.27.4\n mod github.com/wailsapp/wails/v3 v3.1.0 h1:wails\n dep golang.org/x/tools v0.52.0 h1:tools\n dep golang.org/x/net v0.64.0 h1:net\n'
   verifyWailsCLI(info, 'v3.1.0', '1.27.4')
   verifyWailsCLI(info.replaceAll('\n', '\r\n'), 'v3.1.0', '1.27.4')
   for (const changed of [info.replace('go1.27.4', 'go1.26.11'), info.replace('v3.1.0', 'v3.0.0'),
-    info.replace('v0.52.0', 'v0.49.0'), info.replace('v0.62.0', 'v0.61.0'),
-    info + ' => ../replaced\n', info + ' dep golang.org/x/net v0.62.0 h1:duplicate\n',
+    info.replace('v0.52.0', 'v0.49.0'), info.replace('v0.64.0', 'v0.63.0'),
+    info + ' => ../replaced\n', info + ' dep golang.org/x/net v0.64.0 h1:duplicate\n',
     info.split('\n').filter(line => !line.includes('x/tools')).join('\n')]) {
     assert.throws(() => verifyWailsCLI(changed, 'v3.1.0', '1.27.4'))
   }
