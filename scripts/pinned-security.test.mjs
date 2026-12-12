@@ -162,6 +162,14 @@ test('release notices preserve OpenSSL patch-series selection and distinguish ne
   assert.throws(() => releaseUpdates([], source), /empty/)
 })
 
+test('Docker Engine release notices follow moby/moby docker-v tags, not legacy v or module tags', () => {
+  const source = inventory().sources.find(x => x.name === 'engine')
+  const releases = [{ tag_name: 'v25.0.99' }, { tag_name: 'api/v1.99.0' }, { tag_name: 'client/v9.9.9' },
+    { tag_name: 'docker-v99.0.0-rc.1', prerelease: true }, { tag_name: `docker-v${source.version}` }, { tag_name: 'docker-v99.0.1' }]
+  assert.equal(releaseUpdates(releases, source)[0].latest, '99.0.1')
+  assert.deepEqual(releaseUpdates(releases.slice(0, 5), source), [])
+})
+
 test('a clean report cannot omit targets, findings, coverage gaps, reviews or input identity', () => {
   const input = inventory(), group = 'images'
   const report = { schema: 1, group, inputIdentity: input.identity, results: expectedNames(input, group).map(name => ({ name, status: 'clean', findings: [] })) }

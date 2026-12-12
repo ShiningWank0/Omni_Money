@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "engineVersion": "29.10.1",
+  "engineVersion": "29.10.2",
   "buildxVersion": "0.39.1",
   "composeVersion": "5.8.1",
   "buildkitImage": "ghcr.io/shiningwank0/omni_money-build-buildkit@sha256:930937513f14a90a10acbd0f804679e01bbe065b5585e67c5a2353d789b6a9bc",
@@ -8,13 +8,13 @@
   "platforms": {
     "x86_64": {
       "engine": {
-        "artifact": "ghcr.io/shiningwank0/omni_money-ci-engine@sha256:c632a2903a418dbdf8786346d93e097a97a41822467add8e9f1dda3f5c4247c9",
-        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-engine/blobs/sha256:cd00877369cbda209f55a929c9dff3833c5e64d79e8c520dc88582afed9346ba",
-        "sha256": "cd00877369cbda209f55a929c9dff3833c5e64d79e8c520dc88582afed9346ba",
+        "artifact": "ghcr.io/shiningwank0/omni_money-ci-engine@sha256:55c8f3a139c1fd6295002227ab22f7ff9612f792c171a1422aed265e60c6775a",
+        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-engine/blobs/sha256:297e4f674dc954f59f544a9a7955c6f27201b40b8cc768e883a45cb5865ceabf",
+        "sha256": "297e4f674dc954f59f544a9a7955c6f27201b40b8cc768e883a45cb5865ceabf",
         "arch": "amd64",
         "goVersion": "1.27.5",
-        "sourceCommit": "fc361090ba95379c0a89ea83b4a4c824924311e4",
-        "runId": "48259773593"
+        "sourceCommit": "a32ce5434916111fd23866ff1e328b44c6c68f8b",
+        "runId": "48903819305"
       },
       "buildx": {
         "artifact": "ghcr.io/shiningwank0/omni_money-ci-buildx@sha256:1310380576bf97314d3844a19c3dedda82943b7a722146df6282d685bc94c31a",
@@ -37,13 +37,13 @@
     },
     "aarch64": {
       "engine": {
-        "artifact": "ghcr.io/shiningwank0/omni_money-ci-engine@sha256:79f8b8ff07157affd48f2f480190228dba0ccc218374ddb2953002bdaaa15a15",
-        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-engine/blobs/sha256:50a0813e1e40ebd2b6a78d379442f450bc034f78f71ccd5d3cc01eb34e7e8974",
-        "sha256": "50a0813e1e40ebd2b6a78d379442f450bc034f78f71ccd5d3cc01eb34e7e8974",
+        "artifact": "ghcr.io/shiningwank0/omni_money-ci-engine@sha256:80f0b8f852ae3085771af1622f494bc29caa3e03c679648d679dfda0b0dce539",
+        "url": "https://ghcr.io/v2/shiningwank0/omni_money-ci-engine/blobs/sha256:1ddc373a9aae32ff77e74dbf307cc22e5ef146c0436e7a0cfeb12f9afe7deda2",
+        "sha256": "1ddc373a9aae32ff77e74dbf307cc22e5ef146c0436e7a0cfeb12f9afe7deda2",
         "arch": "arm64",
         "goVersion": "1.27.5",
-        "sourceCommit": "fc361090ba95379c0a89ea83b4a4c824924311e4",
-        "runId": "48259773593"
+        "sourceCommit": "a32ce5434916111fd23866ff1e328b44c6c68f8b",
+        "runId": "48903819305"
       },
       "buildx": {
         "artifact": "ghcr.io/shiningwank0/omni_money-ci-buildx@sha256:67630edd9cdc7186853b5bb3d90c599f09c3c36527115f5636decbeba1919220",
