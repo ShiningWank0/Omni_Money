@@ -1,8 +1,8 @@
 ARG TARGETARCH
 FROM scratch AS reviewed-modules
 COPY <<'SUM' /go.sum
-github.com/moby/buildkit v0.35.1 h1:5eMfbpfMFsznXL18kdc8JgxbnHtZsXptuRjzgTvyk3A=
-github.com/moby/buildkit v0.35.1/go.mod h1:i872EpyI/+sYyZywXAp+fWr1DK6qFDdWVxhoAMG1B6Q=
+github.com/moby/buildkit v0.35.2 h1:eMil03heAXfbIRLCBaQaQmEYhNoZJANvYBFvxp/fMQY=
+github.com/moby/buildkit v0.35.2/go.mod h1:BVVFip0TBXmFeO4Ce+VqbktWMCY+Wzj44tprYD34wD0=
 github.com/moby/go-archive v0.3.3 h1:OxxR9paxsluYi+zDUEXTTaIxtkK3viymW+Ka7vRhhME=
 github.com/moby/go-archive v0.3.3/go.mod h1:Npdv43fFqlhZW7Xo8fbm3ZMYFvAGNviUPqX21VERbcE=
 github.com/moby/sys/user v0.5.1 h1:IMM/21OvpU2icUZczWBwLMf8iBEx1bOoiCQqcy1eKu0=
@@ -29,14 +29,14 @@ RUN mkdir -p /out/bin /out/inventory && go version | grep -F 'go1.27.5 '
 
 FROM compiler AS daemon
 WORKDIR /src
-ADD --checksum=sha256:dce31a3f405045af3406a626b6888dd347103222764c2bf11bbf4286aafed9b8 https://codeload.github.com/moby/buildkit/tar.gz/412cc86ad3c4252b82e929f9b1b1ad167376ded8 /tmp/buildkit.tar.gz
+ADD --checksum=sha256:0827665ca1560fa68978d53f9c2b7ea8b4c952f2c1a22d794bd749cd39af7483 https://codeload.github.com/moby/buildkit/tar.gz/44bd8481ac316b532d5514834d7796cfcd1f4ec6 /tmp/buildkit.tar.gz
 RUN tar -xzf /tmp/buildkit.tar.gz --strip-components=1
 RUN --mount=type=bind,from=reviewed-modules,source=/go.sum,target=/tmp/reviewed.sum <<'SH'
 set -eu
 pkg=github.com/moby/buildkit
-revision=412cc86ad3c4252b82e929f9b1b1ad167376ded8
+revision=44bd8481ac316b532d5514834d7796cfcd1f4ec6
 # Build versioned commands so future SBOMs retain the main module version.
-go mod edit -module=omni.local/build-input -require="${pkg}@v0.35.1" \
+go mod edit -module=omni.local/build-input -require="${pkg}@v0.35.2" \
   -require=github.com/moby/go-archive@v0.3.3 -require=github.com/moby/sys/user@v0.5.1 \
   -require=golang.org/x/crypto@v0.60.0 -require=golang.org/x/net@v0.64.0 \
   -require=golang.org/x/text@v0.44.0 -require=golang.org/x/term@v0.48.0
@@ -45,11 +45,11 @@ for cmd in buildkitd buildctl; do
   tags=grpcnotrace
   if [ "$cmd" = buildkitd ]; then tags='osusergo netgo static_build seccomp grpcnotrace'; fi
   go build -mod=readonly -trimpath -tags "$tags" \
-    -ldflags "-X ${pkg}/version.Version=v0.35.1 -X ${pkg}/version.Revision=${revision} -X ${pkg}/version.Package=${pkg} -extldflags '-static'" \
+    -ldflags "-X ${pkg}/version.Version=v0.35.2 -X ${pkg}/version.Revision=${revision} -X ${pkg}/version.Package=${pkg} -extldflags '-static'" \
     -o "/out/bin/$cmd" "${pkg}/cmd/$cmd"
   "/out/bin/$cmd" --version | grep -F "$revision"
   go version -m "/out/bin/$cmd" > "/out/inventory/$cmd.txt"
-  awk -v pkg="$pkg" '$1 == "mod" && $2 == pkg && $3 == "v0.35.1" {found=1} END {exit !found}' "/out/inventory/$cmd.txt"
+  awk -v pkg="$pkg" '$1 == "mod" && $2 == pkg && $3 == "v0.35.2" {found=1} END {exit !found}' "/out/inventory/$cmd.txt"
   awk '$1 == "dep" && $2 == "golang.org/x/crypto" && $3 == "v0.60.0" {found=1} END {exit !found}' "/out/inventory/$cmd.txt"
   awk '$1 == "dep" && $2 == "golang.org/x/net" && $3 == "v0.64.0" {found=1} END {exit !found}' "/out/inventory/$cmd.txt"
 done
@@ -151,7 +151,7 @@ if grep -Fq 'github.com/cilium/ebpf' /out/inventory/buildkit-runc.txt; then exit
 cp LICENSE /out/inventory/runc.LICENSE
 SH
 
-FROM moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+FROM moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
 COPY --from=daemon /out/bin/ /usr/bin/
 COPY --from=runc /out/bin/ /usr/bin/
 COPY --from=runc /out/inventory/ /opt/omni-environment/

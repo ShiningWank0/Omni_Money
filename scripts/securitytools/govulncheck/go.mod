@@ -15,3 +15,6 @@ tool golang.org/x/vuln/cmd/govulncheck
 
 // Exclude the unused x/tools documentation dependency affected by GO-2026-5320.
 exclude github.com/yuin/goldmark v1.4.13
+
+// Keep the unused x/net version affected by GO-2026-7051 and GO-2026-7052 out of the tool module graph.
+exclude golang.org/x/net v0.63.0
