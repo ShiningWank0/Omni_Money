@@ -25,11 +25,11 @@ publisherが出力する`candidate-lock-*`には実際のimage/artifact digest�
 
 ## Ubuntu 24.04 のセキュリティ修正
 
-環境採取時に libXi と libXtst を各 CPU の Noble ツールチェーンでビルドする。どちらも Ubuntu アーカイブの修正済みソースリリースを使う。入力の版とソース記述子の SHA-256 は `build/environments/noble-backports/sources.tsv` に記録する。ローカルパッチを追加する場合は、出典を各ファイルの `Origin` に記録する。ビルド用ステージだけがソースを展開し、最終イメージには既存環境で使うバイナリパッケージだけを導入する。
+環境採取時に libXtst を各 CPU の Noble ツールチェーンでビルドする。Ubuntu アーカイブの修正済みソースリリースを使う。入力の版とソース記述子の SHA-256 は `build/environments/noble-backports/sources.tsv` に記録する。ローカルパッチを追加する場合は、出典を各ファイルの `Origin` に記録する。ビルド用ステージだけがソースを展開し、最終イメージには既存環境で使うバイナリパッケージだけを導入する。
 
 採取では対象ソース由来の全導入パッケージの版、CPU、依存の整合、共有ライブラリのロード、SQLite のインメモリ全文検索、D-Bus セッションへの問い合わせ、マウント情報の取得を確認する。ソース記述子とパッチはイメージ内の `/opt/omni-environment/backport-sources/` に保存する。Noble の配布版が変わると採取が停止する。公式修正を確認したら対応する行と不要になったパッチを削除し、両 CPU の候補を取り直して固定先を更新する。Ubuntu だけを取り直すときは `capture-build-environments.yml` の `ubuntu_only` を有効にする。
 
-Git の側帯メッセージは通常のローカル push で表示を確認する。binutils、Git、util-linux、SQLite、HarfBuzz、cyrus-sasl2、ICU、OpenSSL、Python 3.12、Expat、TIFF、jq、alsa-lib、gst-plugins-good1.0、zip、D-Bus、glibc、gst-plugins-base1.0、libsndfile については、修正済みの Noble 公式版以降を同じソース由来の全導入パッケージに要求する。通常の C ソースから生成した DWARF 4 と 5 の型情報を両 CPU で readelf と objdump で確認する。
+Git の側帯メッセージは通常のローカル push で表示を確認する。binutils、Git、util-linux、SQLite、HarfBuzz、cyrus-sasl2、ICU、OpenSSL、Python 3.12、Expat、TIFF、jq、alsa-lib、gst-plugins-good1.0、zip、D-Bus、glibc、gst-plugins-base1.0、libsndfile、gcc-13、gcc-14、libXi、CUPS、libheif、tar、patch については、修正済みの Noble 公式版以降を同じソース由来の全導入パッケージに要求する。通常の C ソースから生成した DWARF 4 と 5 の型情報を両 CPU で readelf と objdump で確認する。
 
 ## Docker ビルドで使用する BuildKit
 

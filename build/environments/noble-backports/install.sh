@@ -72,6 +72,13 @@ dbus 1.14.10-4ubuntu4.2
 glibc 2.39-0ubuntu8.13
 gst-plugins-base1.0 1.24.2-1ubuntu0.8
 libsndfile 1.2.2-1ubuntu5.24.04.3
+gcc-13 13.3.0-6ubuntu2~24.04.2
+gcc-14 14.2.0-4ubuntu2~24.04.2
+libxi 2:1.8.1-1ubuntu0.2
+cups 2.4.7-1.2ubuntu7.17
+libheif 1.17.6-1ubuntu4.11
+tar 1.35+dfsg-3ubuntu0.5
+patch 2.7.6-7ubuntu0.24.04.1
 EOF
 rm /tmp/noble-installed.tsv
 
@@ -105,6 +112,19 @@ libc6 2.39-0ubuntu8.13
 libc-bin 2.39-0ubuntu8.13
 libgstreamer-plugins-base1.0-0 1.24.2-1ubuntu0.8
 libsndfile1 1.2.2-1ubuntu5.24.04.3
+gcc-13 13.3.0-6ubuntu2~24.04.2
+g++-13 13.3.0-6ubuntu2~24.04.2
+cpp-13 13.3.0-6ubuntu2~24.04.2
+libgcc-13-dev 13.3.0-6ubuntu2~24.04.2
+libstdc++-13-dev 13.3.0-6ubuntu2~24.04.2
+libgcc-s1 14.2.0-4ubuntu2~24.04.2
+libstdc++6 14.2.0-4ubuntu2~24.04.2
+libxi6 2:1.8.1-1ubuntu0.2
+libxi-dev 2:1.8.1-1ubuntu0.2
+libcups2t64 2.4.7-1.2ubuntu7.17
+libheif1 1.17.6-1ubuntu4.11
+tar 1.35+dfsg-3ubuntu0.5
+patch 2.7.6-7ubuntu0.24.04.1
 EOF
 
 pkg-config --modversion xi xtst harfbuzz sqlite3 > "$inventory/backport-sources/pkg-config-versions.txt"
