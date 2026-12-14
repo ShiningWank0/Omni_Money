@@ -16,18 +16,18 @@
     "preview": "node ../scripts/verify-picomatch-patch.mjs && vite preview"
   },
   "dependencies": {
-    "chart.js": "^4.6.2",
+    "chart.js": "^4.6.3",
     "pinia": "^4.1.0",
     "vue": "^3.5.47",
     "vue-chartjs": "^5.3.7"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vue/test-utils": "^2.6.0",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.2.0",
     "postcss": "^8.5.34",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2",
     "picomatch": "file:vendor/picomatch",
     "fill-range": "7.1.1"
