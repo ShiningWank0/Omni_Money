@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "version": "2.106.1",
+  "version": "2.107.0",
   "platforms": {
     "x86_64": {
-      "url": "https://github.com/cli/cli/releases/download/v2.106.1/gh_2.106.1_linux_amd64.tar.gz",
-      "sha256": "1bbab1a7006c882dcfb729ea48dd592958b0a681b38da26692018f941955266d",
-      "root": "gh_2.106.1_linux_amd64"
+      "url": "https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_linux_amd64.tar.gz",
+      "sha256": "3ff57ee1d323cf8ccb836f8fa4e59b9490aec0ebf596478e90f2ddd796bbb270",
+      "root": "gh_2.107.0_linux_amd64"
     },
     "aarch64": {
-      "url": "https://github.com/cli/cli/releases/download/v2.106.1/gh_2.106.1_linux_arm64.tar.gz",
-      "sha256": "b661012cb007e5bb27ddc95946c1a4280d266f93af0c99cae7623b7480b72024",
-      "root": "gh_2.106.1_linux_arm64"
+      "url": "https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_linux_arm64.tar.gz",
+      "sha256": "2aa49071b5cc4665ae6f3af7d513f874fa9a648daf0aa4107f0630444ffbca1f",
+      "root": "gh_2.107.0_linux_arm64"
     }
   }
 }

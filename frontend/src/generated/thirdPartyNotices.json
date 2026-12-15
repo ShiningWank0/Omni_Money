@@ -679,9 +679,9 @@
     {
       "id": "npm:chart.js",
       "name": "chart.js",
-      "version": "4.6.2",
+      "version": "4.6.3",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/chart.js/v/4.6.2",
+      "url": "https://www.npmjs.com/package/chart.js/v/4.6.3",
       "targets": [
         "desktop-darwin-amd64",
         "desktop-darwin-arm64",
@@ -721,9 +721,9 @@
     {
       "id": "npm:vite",
       "name": "vite",
-      "version": "8.4.1",
+      "version": "8.4.2",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/vite/v/8.4.1",
+      "url": "https://www.npmjs.com/package/vite/v/8.4.2",
       "targets": [
         "desktop-darwin-amd64",
         "desktop-darwin-arm64",
