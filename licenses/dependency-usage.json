@@ -1341,7 +1341,7 @@
     {
       "id": "go:github.com/modelcontextprotocol/go-sdk",
       "name": "github.com/modelcontextprotocol/go-sdk",
-      "version": "v1.9.0",
+      "version": "v1.9.1",
       "dependencyType": "direct",
       "distribution": "included",
       "targets": [
@@ -1909,7 +1909,7 @@
     {
       "id": "go:golang.org/x/crypto",
       "name": "golang.org/x/crypto",
-      "version": "v0.60.0",
+      "version": "v0.61.0",
       "dependencyType": "direct",
       "distribution": "included",
       "targets": [
@@ -1947,7 +1947,7 @@
     {
       "id": "go:golang.org/x/image",
       "name": "golang.org/x/image",
-      "version": "v0.48.0",
+      "version": "v0.49.0",
       "dependencyType": "direct",
       "distribution": "included",
       "targets": [
@@ -1973,7 +1973,7 @@
     {
       "id": "go:golang.org/x/mod",
       "name": "golang.org/x/mod",
-      "version": "v0.42.0",
+      "version": "v0.43.0",
       "dependencyType": "indirect",
       "distribution": "excluded",
       "targets": [],
@@ -2033,7 +2033,7 @@
     {
       "id": "go:golang.org/x/sys",
       "name": "golang.org/x/sys",
-      "version": "v0.50.0",
+      "version": "v0.51.0",
       "dependencyType": "direct",
       "distribution": "included",
       "targets": [
@@ -2059,7 +2059,7 @@
     {
       "id": "go:golang.org/x/term",
       "name": "golang.org/x/term",
-      "version": "v0.48.0",
+      "version": "v0.49.0",
       "dependencyType": "indirect",
       "distribution": "excluded",
       "targets": [],
@@ -2071,7 +2071,7 @@
     {
       "id": "go:golang.org/x/text",
       "name": "golang.org/x/text",
-      "version": "v0.44.0",
+      "version": "v0.45.0",
       "dependencyType": "indirect",
       "distribution": "excluded",
       "targets": [],
@@ -2101,7 +2101,7 @@
     {
       "id": "go:golang.org/x/tools",
       "name": "golang.org/x/tools",
-      "version": "v0.52.0",
+      "version": "v0.53.0",
       "dependencyType": "indirect",
       "distribution": "excluded",
       "targets": [],
