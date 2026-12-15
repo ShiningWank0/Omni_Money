@@ -1341,7 +1341,7 @@
     {
       "id": "go:github.com/modelcontextprotocol/go-sdk",
       "name": "github.com/modelcontextprotocol/go-sdk",
-      "version": "v1.9.0",
+      "version": "v1.9.1",
       "dependencyType": "direct",
       "distribution": "included",
       "targets": [
@@ -1909,7 +1909,7 @@
     {
       "id": "go:golang.org/x/crypto",
       "name": "golang.org/x/crypto",
-      "version": "v0.60.0",
+      "version": "v0.61.0",
       "dependencyType": "direct",
       "distribution": "included",
       "targets": [
@@ -1947,7 +1947,7 @@
     {
       "id": "go:golang.org/x/image",
       "name": "golang.org/x/image",
-      "version": "v0.48.0",
+      "version": "v0.49.0",
       "dependencyType": "direct",
       "distribution": "included",
       "targets": [
@@ -1973,7 +1973,7 @@
     {
       "id": "go:golang.org/x/mod",
       "name": "golang.org/x/mod",
-      "version": "v0.42.0",
+      "version": "v0.43.0",
       "dependencyType": "indirect",
       "distribution": "excluded",
       "targets": [],
@@ -2033,7 +2033,7 @@
     {
       "id": "go:golang.org/x/sys",
       "name": "golang.org/x/sys",
-      "version": "v0.50.0",
+      "version": "v0.51.0",
       "dependencyType": "direct",
       "distribution": "included",
       "targets": [
@@ -2059,7 +2059,7 @@
     {
       "id": "go:golang.org/x/term",
       "name": "golang.org/x/term",
-      "version": "v0.48.0",
+      "version": "v0.49.0",
       "dependencyType": "indirect",
       "distribution": "excluded",
       "targets": [],
@@ -2071,7 +2071,7 @@
     {
       "id": "go:golang.org/x/text",
       "name": "golang.org/x/text",
-      "version": "v0.44.0",
+      "version": "v0.45.0",
       "dependencyType": "indirect",
       "distribution": "excluded",
       "targets": [],
@@ -2101,7 +2101,7 @@
     {
       "id": "go:golang.org/x/tools",
       "name": "golang.org/x/tools",
-      "version": "v0.52.0",
+      "version": "v0.53.0",
       "dependencyType": "indirect",
       "distribution": "excluded",
       "targets": [],
@@ -2472,7 +2472,7 @@
     {
       "id": "npm:@oxc-project/types",
       "name": "@oxc-project/types",
-      "version": "0.160.0",
+      "version": "0.161.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2484,7 +2484,7 @@
     {
       "id": "npm:@playwright/test",
       "name": "@playwright/test",
-      "version": "1.65.2",
+      "version": "1.66.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2496,7 +2496,7 @@
     {
       "id": "npm:@rolldown/binding-android-arm-eabi",
       "name": "@rolldown/binding-android-arm-eabi",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2508,7 +2508,7 @@
     {
       "id": "npm:@rolldown/binding-android-arm64",
       "name": "@rolldown/binding-android-arm64",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2520,7 +2520,7 @@
     {
       "id": "npm:@rolldown/binding-darwin-arm64",
       "name": "@rolldown/binding-darwin-arm64",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2532,7 +2532,7 @@
     {
       "id": "npm:@rolldown/binding-darwin-x64",
       "name": "@rolldown/binding-darwin-x64",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2544,7 +2544,7 @@
     {
       "id": "npm:@rolldown/binding-freebsd-x64",
       "name": "@rolldown/binding-freebsd-x64",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2556,7 +2556,7 @@
     {
       "id": "npm:@rolldown/binding-linux-arm-gnueabihf",
       "name": "@rolldown/binding-linux-arm-gnueabihf",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2568,7 +2568,7 @@
     {
       "id": "npm:@rolldown/binding-linux-arm64-gnu",
       "name": "@rolldown/binding-linux-arm64-gnu",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2580,7 +2580,7 @@
     {
       "id": "npm:@rolldown/binding-linux-arm64-musl",
       "name": "@rolldown/binding-linux-arm64-musl",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2592,7 +2592,7 @@
     {
       "id": "npm:@rolldown/binding-linux-ppc64-gnu",
       "name": "@rolldown/binding-linux-ppc64-gnu",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2604,7 +2604,7 @@
     {
       "id": "npm:@rolldown/binding-linux-s390x-gnu",
       "name": "@rolldown/binding-linux-s390x-gnu",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2616,7 +2616,7 @@
     {
       "id": "npm:@rolldown/binding-linux-x64-gnu",
       "name": "@rolldown/binding-linux-x64-gnu",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2628,7 +2628,7 @@
     {
       "id": "npm:@rolldown/binding-linux-x64-musl",
       "name": "@rolldown/binding-linux-x64-musl",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2640,7 +2640,7 @@
     {
       "id": "npm:@rolldown/binding-openharmony-arm64",
       "name": "@rolldown/binding-openharmony-arm64",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2652,7 +2652,7 @@
     {
       "id": "npm:@rolldown/binding-wasm32-wasi",
       "name": "@rolldown/binding-wasm32-wasi",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2664,7 +2664,7 @@
     {
       "id": "npm:@rolldown/binding-win32-arm64-msvc",
       "name": "@rolldown/binding-win32-arm64-msvc",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -2676,7 +2676,7 @@
     {
       "id": "npm:@rolldown/binding-win32-x64-msvc",
       "name": "@rolldown/binding-win32-x64-msvc",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -3020,7 +3020,7 @@
     {
       "id": "npm:bcp-47",
       "name": "bcp-47",
-      "version": "2.1.2",
+      "version": "3.0.1",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -3032,7 +3032,7 @@
     {
       "id": "npm:bcp-47-match",
       "name": "bcp-47-match",
-      "version": "2.0.3",
+      "version": "3.0.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -3080,7 +3080,7 @@
     {
       "id": "npm:chart.js",
       "name": "chart.js",
-      "version": "4.6.2",
+      "version": "4.6.3",
       "dependencyType": "runtime",
       "distribution": "included",
       "targets": [
@@ -3430,7 +3430,7 @@
     {
       "id": "npm:jsdom",
       "name": "jsdom",
-      "version": "31.0.1",
+      "version": "31.2.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -3586,7 +3586,7 @@
     {
       "id": "npm:lru-cache",
       "name": "lru-cache",
-      "version": "11.5.3",
+      "version": "11.6.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -3718,7 +3718,7 @@
     {
       "id": "npm:parse5",
       "name": "parse5",
-      "version": "8.1.0",
+      "version": "8.1.1",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -3730,7 +3730,7 @@
     {
       "id": "npm:parse5-parser-stream",
       "name": "parse5-parser-stream",
-      "version": "8.1.0",
+      "version": "8.1.1",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -3817,7 +3817,7 @@
     {
       "id": "npm:playwright",
       "name": "playwright",
-      "version": "1.65.2",
+      "version": "1.66.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -3829,7 +3829,7 @@
     {
       "id": "npm:playwright-core",
       "name": "playwright-core",
-      "version": "1.65.2",
+      "version": "1.66.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -3877,7 +3877,7 @@
     {
       "id": "npm:rolldown",
       "name": "rolldown",
-      "version": "1.3.4",
+      "version": "1.4.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -3973,7 +3973,7 @@
     {
       "id": "npm:tldts",
       "name": "tldts",
-      "version": "7.4.11",
+      "version": "7.6.6",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -3985,7 +3985,7 @@
     {
       "id": "npm:tldts-core",
       "name": "tldts-core",
-      "version": "7.4.11",
+      "version": "7.6.6",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -4009,7 +4009,7 @@
     {
       "id": "npm:tough-cookie",
       "name": "tough-cookie",
-      "version": "6.0.2",
+      "version": "6.1.0",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -4033,7 +4033,7 @@
     {
       "id": "npm:undici",
       "name": "undici",
-      "version": "8.12.4",
+      "version": "8.14.1",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
@@ -4045,7 +4045,7 @@
     {
       "id": "npm:vite",
       "name": "vite",
-      "version": "8.4.1",
+      "version": "8.4.2",
       "dependencyType": "development",
       "distribution": "included",
       "targets": [
@@ -4169,7 +4169,7 @@
     {
       "id": "npm:whatwg-url",
       "name": "whatwg-url",
-      "version": "17.3.0",
+      "version": "17.3.1",
       "dependencyType": "development",
       "distribution": "excluded",
       "targets": [],
