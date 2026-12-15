@@ -53,7 +53,7 @@ while read -r source min_version; do
         }
     done <<< "$packages"
 done <<'EOF'
-binutils 2.42-4ubuntu2.11
+binutils 2.42-4ubuntu2.12
 git 1:2.43.0-1ubuntu7.5
 util-linux 2.39.3-9ubuntu6.7
 sqlite3 3.45.1-1ubuntu2.12
@@ -79,6 +79,8 @@ cups 2.4.7-1.2ubuntu7.17
 libheif 1.17.6-1ubuntu4.11
 tar 1.35+dfsg-3ubuntu0.5
 patch 2.7.6-7ubuntu0.24.04.1
+pango1.0 1.52.1+ds-1ubuntu0.24.04.1
+sudo 1.9.15p5-3ubuntu5.24.04.5
 EOF
 rm /tmp/noble-installed.tsv
 
@@ -125,6 +127,17 @@ libcups2t64 2.4.7-1.2ubuntu7.17
 libheif1 1.17.6-1ubuntu4.11
 tar 1.35+dfsg-3ubuntu0.5
 patch 2.7.6-7ubuntu0.24.04.1
+libpango-1.0-0 1.52.1+ds-1ubuntu0.24.04.1
+libpangocairo-1.0-0 1.52.1+ds-1ubuntu0.24.04.1
+libpangoft2-1.0-0 1.52.1+ds-1ubuntu0.24.04.1
+libpangoxft-1.0-0 1.52.1+ds-1ubuntu0.24.04.1
+libpango1.0-dev 1.52.1+ds-1ubuntu0.24.04.1
+gir1.2-pango-1.0 1.52.1+ds-1ubuntu0.24.04.1
+pango1.0-tools 1.52.1+ds-1ubuntu0.24.04.1
+binutils 2.42-4ubuntu2.12
+libbinutils 2.42-4ubuntu2.12
+libgprofng0 2.42-4ubuntu2.12
+sudo 1.9.15p5-3ubuntu5.24.04.5
 EOF
 
 pkg-config --modversion xi xtst harfbuzz sqlite3 > "$inventory/backport-sources/pkg-config-versions.txt"
