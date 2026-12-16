@@ -263,7 +263,7 @@
       @close="showGraph = false"
     />
 
-    <!-- タグ別分析円グラフ (Agent.md §6.6) -->
+    <!-- タグ別分析円グラフ (AGENT.md §6.6) -->
     <TagPieChart
       v-if="showTagChart"
       :credit-card-items="store.creditCardItems"

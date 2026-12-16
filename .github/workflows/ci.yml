@@ -397,7 +397,7 @@ jobs:
           # Keep the precise technical matrix in the specification; the product
           # README describes the same capabilities in the vocabulary of the UI.
           while IFS= read -r row; do
-            grep -Fqx -- "$row" Agent.md || { echo "missing capability: $row" >&2; exit 1; }
+            grep -Fqx -- "$row" AGENT.md || { echo "missing capability: $row" >&2; exit 1; }
           done <<'EOF'
           | Ledger / credential lifecycle | Wails、roleなしの単一 local vault、password/recovery、idle lock | Docker/headless、control DBとuser vault分離、Argon2id envelope、invite/reset、role、passkey、session/vault lease |
           | CSV v3 | transactions/images/tags/links/ledger settingsを含む平文full ledger | 同左。auth/control/key、snapshot、volume recoveryは含まない |
@@ -410,14 +410,14 @@ jobs:
           grep -Fq 'docs/README.md' README.md
           grep -Fq 'AIは家計簿を読めず' README.md
           grep -Fq 'サーバー全体のバックアップではありません' README.md
-          for file in Agent.md docs/operations/server-setup.md docs/development/server-multi-vault.md; do
+          for file in AGENT.md docs/operations/server-setup.md docs/development/server-multi-vault.md; do
             grep -Eq 'snapshot.*(DR|DR set)|DR.*snapshot' "$file"
           done
-          if grep -En '^\|.*(DB_PATH|AUTH_PASSWORD_HASH|AUTH_TOTP|AI_)' Agent.md README.md; then
+          if grep -En '^\|.*(DB_PATH|AUTH_PASSWORD_HASH|AUTH_TOTP|AI_)' AGENT.md README.md; then
             echo 'legacy environment names must not reappear as current documentation table rows' >&2
             exit 1
           fi
-          if grep -Enr 'wails@latest|go install .*wails.*@latest|(^|[[:space:]])wails (dev|build)([[:space:]]|$)' README.md Agent.md docs; then
+          if grep -Enr 'wails@latest|go install .*wails.*@latest|(^|[[:space:]])wails (dev|build)([[:space:]]|$)' README.md AGENT.md docs; then
             echo 'documentation must not prescribe an unpinned or bare Wails command' >&2
             exit 1
           fi

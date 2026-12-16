@@ -1459,7 +1459,7 @@ export async function restoreSnapshot(name) {
   await expectVoid(res, value => schema.object(value) && (value.success === true || typeof value.message === 'string'))
 }
 
-// --- 画像関連 (Agent.md §6.5) ---
+// --- 画像関連 (AGENT.md §6.5) ---
 
 /**
  * 取引に画像を追加
@@ -1534,7 +1534,7 @@ export async function deleteTransactionImage(transactionId, imageId) {
   await expectVoid(res, schema.message)
 }
 
-// --- タグ関連 (Agent.md §6.6) ---
+// --- タグ関連 (AGENT.md §6.6) ---
 
 /**
  * タグ一覧を取得（ツリー構造）
@@ -1698,7 +1698,7 @@ export async function getTagSummary(type = '', startDate = '', endDate = '') {
   return await expectList(res, schema.summary)
 }
 
-// --- 取引紐付け (Agent.md §6.2) ---
+// --- 取引紐付け (AGENT.md §6.2) ---
 
 export async function getCardReconciliation(bankId) {
   if (isWails) {

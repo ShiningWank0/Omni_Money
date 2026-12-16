@@ -91,7 +91,7 @@ func NewRouterWithError() (http.Handler, error) {
 	mux.HandleFunc("/api/", httpjson.NotFound)
 	mux.HandleFunc("/api", httpjson.NotFound)
 
-	// 認証API（Agent.md §6.4.1）
+	// 認証API（AGENT.md §6.4.1）
 	mux.HandleFunc("/api/auth/login", handleAuthLogin(authManager))
 	mux.HandleFunc("/api/auth/logout", handleAuthLogout(authManager))
 	mux.HandleFunc("/api/auth/logout-all", handleAuthLogoutAll(authManager))
@@ -1033,7 +1033,7 @@ func jsonSafeError(w http.ResponseWriter, message string, status int) {
 	jsonSafeResponse(w, map[string]string{"error": message}, status)
 }
 
-// --- 画像API ハンドラー (Agent.md §6.5) ---
+// --- 画像API ハンドラー (AGENT.md §6.5) ---
 
 func handleTransactionImages(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodPost && r.Method != http.MethodDelete {
@@ -1125,7 +1125,7 @@ func handleImageStorageUsage(w http.ResponseWriter, r *http.Request) {
 	jsonResponse(w, usage, http.StatusOK)
 }
 
-// --- タグAPI ハンドラー (Agent.md §6.6) ---
+// --- タグAPI ハンドラー (AGENT.md §6.6) ---
 
 func handleTags(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodPost {
@@ -1340,7 +1340,7 @@ func handleTransactionTagsAPI(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// --- 取引紐付けAPI ハンドラー (Agent.md §6.2) ---
+// --- 取引紐付けAPI ハンドラー (AGENT.md §6.2) ---
 
 func handleTransactionLinksAPI(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodPost && r.Method != http.MethodDelete {
@@ -1416,7 +1416,7 @@ func handleTransactionLinksAPI(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// --- AI分析API ハンドラー (Agent.md §6.3) ---
+// --- AI分析API ハンドラー (AGENT.md §6.3) ---
 
 const aiAnalysisTimeout = 10 * time.Second
 

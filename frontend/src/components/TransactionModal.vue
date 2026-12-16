@@ -70,7 +70,7 @@
             <input :id="`${editorID}-memo`" type="text" v-model="form.memo" placeholder="メモを入力">
           </div>
 
-          <!-- タグ選択 (Agent.md §6.6) -->
+          <!-- タグ選択 (AGENT.md §6.6) -->
           <div v-if="!draftReview" class="form-row">
             <label>タグ:</label>
             <div class="tag-selector">
@@ -102,7 +102,7 @@
             </div>
           </div>
 
-          <!-- 取引紐付け (Agent.md §6.2) - カード支払いと銀行引き落としのみ -->
+          <!-- 取引紐付け (AGENT.md §6.2) - カード支払いと銀行引き落としのみ -->
           <div v-if="showLinkSection" class="form-row">
             <label>紐付け:</label>
             <div class="link-section">
@@ -420,7 +420,7 @@ async function loadTags() {
   }
 }
 
-// --- 取引紐付け (Agent.md §6.2) ---
+// --- 取引紐付け (AGENT.md §6.2) ---
 const linkedTransactions = ref([])
 const pendingLinkAddIDs = ref([])
 const pendingLinkRemoveIDs = ref([])
@@ -1168,7 +1168,7 @@ onBeforeUnmount(() => {
   margin-bottom: 8px;
 }
 
-/* 取引紐付け (Agent.md §6.2) */
+/* 取引紐付け (AGENT.md §6.2) */
 .link-conflict { color: #845e17; font-size: .85rem; margin: .35rem 0; }
 .link-section {
   display: flex;
