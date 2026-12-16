@@ -74,7 +74,7 @@ type CardReconciliationResponse struct {
 	HasConflicts    bool                        `json:"has_conflicts"`
 }
 
-// TransactionImage は取引画像の構造体（Agent.md §6.5）
+// TransactionImage は取引画像の構造体（AGENT.md §6.5）
 type TransactionImage struct {
 	ID            int64     `json:"id"`
 	TransactionID int64     `json:"transaction_id"`
@@ -129,7 +129,7 @@ type ImageStorageUsage struct {
 	Accounts                []AccountImageStorageUsage `json:"accounts"`
 }
 
-// Tag はタグの構造体（Agent.md §6.6: 3階層タグシステム）
+// Tag はタグの構造体（AGENT.md §6.6: 3階層タグシステム）
 type Tag struct {
 	ID       int64  `json:"id"`
 	Name     string `json:"name"`
@@ -226,7 +226,7 @@ type BalanceHistoryResponse struct {
 	BalancesExact map[string][]string `json:"balances_exact"`
 }
 
-// AnalysisRequest はAI分析リクエストの構造体（Agent.md §6.3）
+// AnalysisRequest はAI分析リクエストの構造体（AGENT.md §6.3）
 type AnalysisRequest struct {
 	StartDate           string  `json:"start_date,omitempty"` // YYYY-MM-DD
 	EndDate             string  `json:"end_date,omitempty"`   // YYYY-MM-DD

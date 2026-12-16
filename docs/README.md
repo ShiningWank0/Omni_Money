@@ -20,7 +20,7 @@
 
 | 知りたいこと | 資料 |
 | --- | --- |
-| 構造と開発手順 | [現行仕様とモード別機能](../Agent.md)、[開発時の作業手順](development/agent-workflow.md)、[ソースビルド](development/build-from-source.md)、[フロントエンド](../frontend/README.md) |
+| 構造と開発手順 | [現行仕様とモード別機能](../AGENT.md)、[開発時の作業手順](development/agent-workflow.md)、[ソースビルド](development/build-from-source.md)、[フロントエンド](../frontend/README.md) |
 | データとAPI | [サーバーの利用者・保管庫の分離](development/server-multi-vault.md)、[APIエラーと取引保存受付](development/api-errors.md)、[SQLiteの書き込み競合](development/sqlite-write-concurrency.md) |
 | 依存と配布 | [依存の更新](development/dependency-updates.md)、[OSSライセンスの表示・同梱](development/oss-licenses.md)、[Wails 3のビルドとバインディング](development/wails-v3-migration.md)、[デスクトップ配布資材](../build/README.md) |
 | ビルドの再現性 | [取得物の固定](development/build-inputs.md)、[固定バージョンの一覧](development/source-version-inventory.md)、[環境の保存と再利用](development/environment-snapshots.md) |

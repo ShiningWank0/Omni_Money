@@ -565,7 +565,7 @@ func createTablesOnContext(ctx context.Context, target *sql.DB) error {
 			FOREIGN KEY (parent_id) REFERENCES transactions(id) ON DELETE CASCADE,
 			FOREIGN KEY (child_id) REFERENCES transactions(id) ON DELETE CASCADE
 		)`,
-		// 取引画像テーブル（Agent.md §6.5）
+		// 取引画像テーブル（AGENT.md §6.5）
 		`CREATE TABLE IF NOT EXISTS transaction_images (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			transaction_id INTEGER NOT NULL,
@@ -584,7 +584,7 @@ func createTablesOnContext(ctx context.Context, target *sql.DB) error {
 			FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE CASCADE
 		)`, validation.MaxTransactionAmount),
 		archiveImageTableSQL,
-		// タグテーブル（Agent.md §6.6: 3階層タグシステム）
+		// タグテーブル（AGENT.md §6.6: 3階層タグシステム）
 		`CREATE TABLE IF NOT EXISTS tags (
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			name TEXT NOT NULL,
@@ -2281,7 +2281,7 @@ func validateRootTagIndexContext(ctx context.Context, target schemaQueryer) erro
 	return nil
 }
 
-// --- スナップショット機能 (Agent.md §6.2) ---
+// --- スナップショット機能 (AGENT.md §6.2) ---
 
 // getSnapshotDir はDBパスと同じディレクトリ配下の snapshots/ を返す。
 // ユーザーが保存場所を意識しなくて済むようにアプリデータ内に格納する。

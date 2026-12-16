@@ -1780,7 +1780,7 @@ func buildBalanceHistory(rows interface {
 	}, nil
 }
 
-// --- 画像管理 (Agent.md §6.5) ---
+// --- 画像管理 (AGENT.md §6.5) ---
 
 // AddTransactionImage は取引に画像を追加する
 func (s *Service) AddTransactionImage(transactionID int64, img models.TransactionImageRequest) (*models.TransactionImageResponse, error) {
@@ -2214,7 +2214,7 @@ func (s *Service) GetImageStorageUsage() (*models.ImageStorageUsage, error) {
 	return usage, nil
 }
 
-// --- タグ管理 (Agent.md §6.6) ---
+// --- タグ管理 (AGENT.md §6.6) ---
 
 // CreateTag は新しいタグを作成する
 func (s *Service) CreateTag(name string, parentID *int64) (*models.Tag, error) {
@@ -3143,7 +3143,7 @@ func (forest *tagSummaryForest) materialize(
 	return summaries, truncated, nil
 }
 
-// --- AI分析 (Agent.md §6.3) ---
+// --- AI分析 (AGENT.md §6.3) ---
 
 const (
 	defaultAIAnalysisLimit     = 100
@@ -3414,7 +3414,7 @@ func decodeAIAnalysisCursor(raw string) (aiAnalysisCursor, error) {
 	return cursor, nil
 }
 
-// --- 取引紐付け（リンク）機能 (Agent.md §6.2) ---
+// --- 取引紐付け（リンク）機能 (AGENT.md §6.2) ---
 
 // GetTransactionLinks は指定した取引に紐付いた取引の一覧を返す（親・子の双方向）
 func (s *Service) GetTransactionLinks(transactionID int64) ([]models.LinkedTransactionResponse, error) {

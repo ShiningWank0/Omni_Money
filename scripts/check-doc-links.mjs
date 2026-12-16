@@ -48,7 +48,7 @@ for (const page of pages) {
   }
   localLinks(page)
 }
-for (const file of ['README.md', 'Agent.md', 'frontend/README.md', 'build/README.md']) localLinks(file)
+for (const file of ['README.md', 'AGENT.md', 'frontend/README.md', 'build/README.md']) localLinks(file)
 if (errors.length) {
   console.error(errors.join('\n'))
   process.exitCode = 1

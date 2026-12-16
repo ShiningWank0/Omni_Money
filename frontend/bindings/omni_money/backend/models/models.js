@@ -390,7 +390,7 @@ export class MCPDraft {
 }
 
 /**
- * Tag はタグの構造体（Agent.md §6.6: 3階層タグシステム）
+ * Tag はタグの構造体（AGENT.md §6.6: 3階層タグシステム）
  */
 export class Tag {
     /**
