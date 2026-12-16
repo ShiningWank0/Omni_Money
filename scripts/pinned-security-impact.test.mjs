@@ -6,7 +6,7 @@ import test from 'node:test'
 import { expectedNames } from './pinned-security.mjs'
 import { inventory, root } from './pinned-security-inventory.mjs'
 import { absenceThreshold, aliasesFor, classify, environmentFor, headerOrDataDefect, individualEntry, isLegacyPinned, judge, ledgerPath,
-  loadLedger, loadProfiles, nextState, oldKey, publishSummaries, readState, renderImpact, renderSummary, reviewEntries, staleEvidence, summaryMarker,
+  loadLedger, loadProfiles, movedEvidence, nextState, oldKey, publishSummaries, readState, renderImpact, renderSummary, reviewEntries, staleEvidence, summaryMarker,
   usableFixed, validateLedger } from './pinned-security-impact.mjs'
 import { publish } from './security-issues.mjs'
 
@@ -68,6 +68,10 @@ test('ledger validation rejects claimed P4, missing evidence and ambiguous rules
   assert.equal(notices.length, ledger.environments.length + ledger.environments.reduce((n, env) => n + env.exceptions.length, 0))
   assert.match(notices[0].data.detail, /記録した記述が見つかりません/)
   assert.equal(staleEvidence(structuredClone(ledger), folder).size, ledger.environments.length + ledger.environments.reduce((n, env) => n + env.exceptions.length, 0))
+  const first = ledger.environments[0].evidence[0]
+  writeFileSync(join(folder, first.file), `inserted line\n${first.text}\n`)
+  assert.equal(staleEvidence(ledger, folder).has(ledger.environments[0].id), false, 'a recorded text that only moved is not stale')
+  assert.deepEqual(movedEvidence(ledger, folder).find(x => x.text === first.text), { file: first.file, line: first.line, now: 2, text: first.text })
   const overlapping = mutate(x => { x.environments.push({ ...structuredClone(x.environments[1]), id: 'other', results: ['tools/*'] }) })
   assert.throws(() => environmentFor(overlapping, 'tools/buildx/x86_64'), /more than one/)
 })

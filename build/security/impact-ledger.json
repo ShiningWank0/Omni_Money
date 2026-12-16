@@ -228,7 +228,7 @@
         },
         {
           "file": "Dockerfile",
-          "line": 55,
+          "line": 47,
           "text": "AS backend-builder"
         }
       ],
@@ -322,7 +322,7 @@
       "evidence": [
         {
           "file": "Dockerfile",
-          "line": 100,
+          "line": 92,
           "text": "omni_money-build-alpine-runtime"
         }
       ],
@@ -343,7 +343,7 @@
       "evidence": [
         {
           "file": "Dockerfile",
-          "line": 55,
+          "line": 47,
           "text": "AS backend-builder"
         },
         {
@@ -433,7 +433,7 @@
       "evidence": [
         {
           "file": "Dockerfile",
-          "line": 54,
+          "line": 46,
           "text": "AS go-toolchain"
         }
       ],
@@ -650,7 +650,7 @@
       "evidence": [
         {
           "file": "Dockerfile",
-          "line": 127,
+          "line": 119,
           "text": "COPY --from=frontend-builder /app/frontend/dist"
         },
         {

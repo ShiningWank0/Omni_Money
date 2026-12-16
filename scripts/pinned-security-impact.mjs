@@ -52,7 +52,9 @@ function validateEvidence(item, where) {
 }
 
 // Evidence that no longer matches the repository does not stop notification:
-// the judgment is reported for review instead (see reviewEntries).
+// the judgment is reported for review instead (see reviewEntries). The line is
+// where the text was recorded; an edit elsewhere in the file only moves it, so
+// the judgment needs review only when the text is gone from the file.
 export function staleEvidence(ledger, root) {
   const stale = new Map()
   for (const env of ledger.environments) for (const item of [env, ...env.exceptions]) {
@@ -60,10 +62,23 @@ export function staleEvidence(ledger, root) {
     for (const evidence of item.evidence) {
       const path = join(root, evidence.file)
       const lines = existsSync(path) ? readFileSync(path, 'utf8').split('\n') : []
-      if (!lines[evidence.line - 1]?.includes(evidence.text)) stale.set(id, [...stale.get(id) || [], `${evidence.file}:${evidence.line}`])
+      if (!lines.some(line => line.includes(evidence.text))) stale.set(id, [...stale.get(id) || [], `${evidence.file}:${evidence.line}`])
     }
   }
   return stale
+}
+
+// Where each recorded text now is, for keeping the ledger's line numbers exact.
+export function movedEvidence(ledger, root) {
+  const moved = []
+  for (const env of ledger.environments) for (const item of [env, ...env.exceptions]) for (const evidence of item.evidence) {
+    const path = join(root, evidence.file)
+    const lines = existsSync(path) ? readFileSync(path, 'utf8').split('\n') : []
+    if (lines[evidence.line - 1]?.includes(evidence.text)) continue
+    const found = lines.findIndex(line => line.includes(evidence.text))
+    if (found >= 0) moved.push({ file: evidence.file, line: evidence.line, now: found + 1, text: evidence.text })
+  }
+  return moved
 }
 
 export function validateLedger(ledger) {
@@ -317,7 +332,7 @@ export function reviewEntries(ledger, today, stale = new Map()) {
     const moved = stale.get(id) || []
     if (item.review >= today && !moved.length) continue
     const why = [item.review < today ? `台帳の見直し期限 ${item.review} を過ぎました。` : '',
-      moved.length ? `根拠の行（${moved.join(', ')}）に、記録した記述が見つかりません。` : ''].join('')
+      moved.length ? `根拠のファイル（記録した行: ${moved.join(', ')}）に、記録した記述が見つかりません。` : ''].join('')
     const data = { kind: 'ledger-review', tool: 'pinned-inputs', component: `impact-ledger/${id}`,
       detail: `${why}段階: ${item.tier ?? env.tier ?? '未設定'}。理由: ${item.reason} 根拠: ${item.evidence.map(x => `${x.file}:${x.line}`).join(', ')}。現行の配布手順と照らして判断を確かめ、${ledgerPath} の根拠と review を更新してください。` }
     values.push({ key: sha(['pinned-impact-ledger-review', id]), digest: sha(data), data })
