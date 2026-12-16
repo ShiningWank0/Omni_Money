@@ -8,7 +8,7 @@ export const root = fileURLToPath(new URL('../', import.meta.url))
 export const groups = ['images', 'tools', 'native', 'modules']
 export const inputFiles = ['Dockerfile', 'build/environments/buildkit.Dockerfile', '.go-version', '.node-version', 'build/locks/docker.json', 'build/locks/linux-environments.json',
   'build/locks/msys2.json', 'build/locks/macos.json', 'build/locks/trivy.json', 'build/locks/trivy-source.json', 'build/locks/gh.json',
-  'build/locks/webview2.json', 'build/locks/security-monitor.json',
+  'build/locks/webview2.json', 'build/locks/security-monitor.json', 'frontend/package.json', 'frontend/package-lock.json',
   ...['windows', 'darwin'].map(os => `scripts/build-openssl-${os}.sh`),
   ...['linux', 'windows', 'darwin'].map(os => `scripts/build-sqlcipher-${os}.sh`)]
 export const sha256 = value => createHash('sha256').update(value).digest('hex')
@@ -23,24 +23,37 @@ export function compareVersion(a, b) {
   }
   return 0
 }
+// npm lockfiles whose production dependencies are shipped in the product.
+// `sum` is the package.json the lockfile must agree with. Any other npm/yarn/pnpm
+// lockfile fails inventory until its role is reviewed and registered here.
+export const npmLocks = ['frontend/package-lock.json']
+const lockNames = ['package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml']
 export function inventory(directory = root) {
-  const modulePaths = []
+  const modulePaths = [], lockPaths = []
   const walk = folder => {
     for (const item of readdirSync(join(directory, folder), { withFileTypes: true })) {
       const path = folder ? folder + '/' + item.name : item.name
-      if (item.isDirectory() && !['.git', '.oss-cache', '.codex', '.agents', '.aws', 'node_modules', 'bin', 'dist'].includes(item.name)) walk(path)
+      if (item.isDirectory() && !['.git', '.claude', '.oss-cache', '.codex', '.agents', '.aws', 'node_modules', 'bin', 'dist'].includes(item.name)) walk(path)
       else if (item.name.endsWith('.mod')) { assert.ok(item.isFile(), 'module manifests must be regular files'); modulePaths.push(path) }
+      else if (lockNames.includes(item.name)) { assert.ok(item.isFile(), 'lockfiles must be regular files'); lockPaths.push(path) }
     }
   }
   walk('')
   const modules = modulePaths.sort().map(path => ({ path, sum: path.replace(/\.mod$/, '.sum') }))
   assert.ok(modules.some(x => x.path === 'go.mod'), 'application module is missing')
   for (const item of modules) assert.ok(existsSync(join(directory, item.sum)), `${item.path}: checksum file missing`)
+  for (const path of lockPaths) assert.ok(npmLocks.includes(path), `unregistered fixed input: ${path}`)
+  for (const path of npmLocks) {
+    assert.ok(lockPaths.includes(path), `${path}: registered npm lockfile missing`)
+    const sum = path.replace(/package-lock\.json$/, 'package.json')
+    assert.ok(existsSync(join(directory, sum)), `${path}: package.json missing`)
+    modules.push({ path, sum, ecosystem: 'npm' })
+  }
   const knownLocks = new Set([...inputFiles.filter(x => x.startsWith('build/locks/')).map(x => x.split('/').at(-1)), 'webview2-source.json'])
   for (const name of readdirSync(join(directory, 'build/locks'))) if (name.endsWith('.json')) assert.ok(knownLocks.has(name), `unregistered fixed input: ${name}`)
   const workflowFiles = readdirSync(join(directory, '.github/workflows')).filter(x => /\.ya?ml$/.test(x)).sort().map(x => '.github/workflows/' + x)
   const optionalInputs = ['scripts/security-patches/picomatch.json'].filter(path => existsSync(join(directory, path)))
-  const paths = [...inputFiles, ...modules.flatMap(x => [x.path, x.sum]), 'scripts/security-reports.mjs', ...workflowFiles, ...optionalInputs]
+  const paths = [...new Set([...inputFiles, ...modules.flatMap(x => [x.path, x.sum]), 'scripts/security-reports.mjs', ...workflowFiles, ...optionalInputs])]
   const content = new Map(paths.map(path => {
     assert.ok(lstatSync(join(directory, path)).isFile(), 'inventory inputs must be regular files')
     return [path, readFileSync(join(directory, path), 'utf8')]

@@ -23,6 +23,29 @@ publisherが出力する`candidate-lock-*`には実際のimage/artifact digest�
 
 更新時はこの生成処理を再実行し、候補digestと差分を別PRでレビューする。GHCRのbuild用packageを自動削除するretention設定は設けない。通常buildのcacheを消しても同じdigestから復元できるようにする。
 
+## パッケージの中身の記録
+
+固定入力のセキュリティ監視は、実行コードを含まないパッケージ（P4）の判断に `build/security/package-profiles/` の記録を使う。Ubuntu は CPU ごとに `ubuntu-amd64.json` と `ubuntu-arm64.json`、MSYS2 は `msys2-x86_64.json` である。各記録には、固定値（`image`）と、バイナリパッケージごとのソースパッケージ、版、`hasCode` が入る。
+
+`hasCode` は人の申告ではなく、パッケージ管理の一覧とファイルの中身から `scripts/package-profiles.mjs` が決める。Ubuntu は dpkg の status と `/var/lib/dpkg/info/*.list`、MSYS2 は pacman の local DB を読む。一覧のファイルのうち次のどれか1つでもあれば `true` になる。
+
+- ELF、PE、静的ライブラリ（`!<arch>`）などの実行形式
+- シバン（`#!`）で始まるスクリプト
+- Python・Perl・Tcl などのコードのファイル名（`.py`、`.pm`、`.tcl`、`.so` など）、利用側にコンパイルされる C などのソース（`.c` など）、Ghostscript が実行する PostScript（`.ps`）。ヘッダー（`.h`）はコードとして数えない
+- 実行権限のあるファイル（Ubuntu のみ。Windows の MSYS2 は権限を持たないので中身と名前で判定する）
+
+シンボリックリンクはイメージ内で解決して、リンク先のファイルで判定する。dpkg の diversion で別名に移ったファイルは、元の名前と移動先の両方を調べる。一覧にあってもイメージにないファイル（除外された文書など）は、導入されていないので判定に含めない。一覧が読めないパッケージがあれば、推測せずに記録の作成を失敗させる。ヘッダーだけの `linux-libc-dev`、文書だけの `gcc-13-base`、フォントなどのデータだけのパッケージは `false` になる。
+
+記録は、保存した image index と MSYS2 の OCI artifact を digest で GHCR から HTTP で読み、各 blob の SHA-256 を照合して作る。環境の中のプログラムは実行せず、Docker も使わない。`capture-build-environments.yml` の `profile-ubuntu` と `profile-windows` が、保存した候補から `package-profiles-*` の成果物を作る。lock を更新する PR には、その成果物の記録を同じ変更として含める。
+
+lock の固定値から手元で作り直すときは、次を実行する。
+
+```bash
+node scripts/package-profiles.mjs generate
+```
+
+PR の CI（`node scripts/linux-environments.mjs`）は、記録がない場合と、記録の `image` が `build/locks/linux-environments.json` の Ubuntu または `build/locks/msys2.json` の `artifact` と一致しない場合に失敗する。単独では `node scripts/package-profiles.mjs check` で確かめられる。
+
 ## Ubuntu 24.04 のセキュリティ修正
 
 環境採取時に libXtst を各 CPU の Noble ツールチェーンでビルドする。Ubuntu アーカイブの修正済みソースリリースを使う。入力の版とソース記述子の SHA-256 は `build/environments/noble-backports/sources.tsv` に記録する。ローカルパッチを追加する場合は、出典を各ファイルの `Origin` に記録する。ビルド用ステージだけがソースを展開し、最終イメージには既存環境で使うバイナリパッケージだけを導入する。

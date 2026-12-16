@@ -1,0 +1,2878 @@
+{
+  "schema": 1,
+  "environment": "ubuntu",
+  "arch": "amd64",
+  "image": "ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:9acf4466eee65c3758305dd659da59660eff941e81d1dec646c84fda3ab19a35",
+  "packages": {
+    "adwaita-icon-theme": {
+      "source": "adwaita-icon-theme",
+      "version": "46.0-1",
+      "hasCode": false
+    },
+    "apt": {
+      "source": "apt",
+      "version": "2.8.4ubuntu0.1",
+      "hasCode": true
+    },
+    "at-spi2-common": {
+      "source": "at-spi2-core",
+      "version": "2.52.0-1build1",
+      "hasCode": false
+    },
+    "at-spi2-core": {
+      "source": "at-spi2-core",
+      "version": "2.52.0-1build1",
+      "hasCode": true
+    },
+    "base-files": {
+      "source": "base-files",
+      "version": "13ubuntu10.5",
+      "hasCode": true
+    },
+    "base-passwd": {
+      "source": "base-passwd",
+      "version": "3.6.3build1",
+      "hasCode": true
+    },
+    "bash": {
+      "source": "bash",
+      "version": "5.2.21-2ubuntu4",
+      "hasCode": true
+    },
+    "binutils": {
+      "source": "binutils",
+      "version": "2.42-4ubuntu2.12",
+      "hasCode": true
+    },
+    "binutils-common": {
+      "source": "binutils",
+      "version": "2.42-4ubuntu2.12",
+      "hasCode": false
+    },
+    "binutils-x86-64-linux-gnu": {
+      "source": "binutils",
+      "version": "2.42-4ubuntu2.12",
+      "hasCode": true
+    },
+    "bsdutils": {
+      "source": "util-linux",
+      "version": "1:2.39.3-9ubuntu6.7",
+      "hasCode": true
+    },
+    "bubblewrap": {
+      "source": "bubblewrap",
+      "version": "0.9.0-1ubuntu0.3",
+      "hasCode": true
+    },
+    "build-essential": {
+      "source": "build-essential",
+      "version": "12.10ubuntu1",
+      "hasCode": false
+    },
+    "bzip2": {
+      "source": "bzip2",
+      "version": "1.0.8-5.1ubuntu0.1",
+      "hasCode": true
+    },
+    "ca-certificates": {
+      "source": "ca-certificates",
+      "version": "20261130ubuntu0.24.04.1",
+      "hasCode": true
+    },
+    "coreutils": {
+      "source": "coreutils",
+      "version": "9.4-3ubuntu6.3",
+      "hasCode": true
+    },
+    "cpp": {
+      "source": "gcc-defaults",
+      "version": "4:13.2.0-7ubuntu1",
+      "hasCode": true
+    },
+    "cpp-13": {
+      "source": "gcc-13",
+      "version": "13.3.0-6ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "cpp-13-x86-64-linux-gnu": {
+      "source": "gcc-13",
+      "version": "13.3.0-6ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "cpp-x86-64-linux-gnu": {
+      "source": "gcc-defaults",
+      "version": "4:13.2.0-7ubuntu1",
+      "hasCode": true
+    },
+    "curl": {
+      "source": "curl",
+      "version": "8.5.0-2ubuntu10.16",
+      "hasCode": true
+    },
+    "dash": {
+      "source": "dash",
+      "version": "0.5.12-6ubuntu5",
+      "hasCode": true
+    },
+    "dbus-bin": {
+      "source": "dbus",
+      "version": "1.14.10-4ubuntu4.2",
+      "hasCode": true
+    },
+    "dbus-daemon": {
+      "source": "dbus",
+      "version": "1.14.10-4ubuntu4.2",
+      "hasCode": true
+    },
+    "dbus-session-bus-common": {
+      "source": "dbus",
+      "version": "1.14.10-4ubuntu4.2",
+      "hasCode": false
+    },
+    "dbus-x11": {
+      "source": "dbus",
+      "version": "1.14.10-4ubuntu4.2",
+      "hasCode": true
+    },
+    "dconf-gsettings-backend": {
+      "source": "dconf",
+      "version": "0.40.0-4ubuntu0.1",
+      "hasCode": true
+    },
+    "dconf-service": {
+      "source": "dconf",
+      "version": "0.40.0-4ubuntu0.1",
+      "hasCode": true
+    },
+    "debconf": {
+      "source": "debconf",
+      "version": "1.5.86ubuntu1",
+      "hasCode": true
+    },
+    "debianutils": {
+      "source": "debianutils",
+      "version": "5.17build1",
+      "hasCode": true
+    },
+    "dictionaries-common": {
+      "source": "dictionaries-common",
+      "version": "1.29.7",
+      "hasCode": true
+    },
+    "diffutils": {
+      "source": "diffutils",
+      "version": "1:3.10-1ubuntu0.1",
+      "hasCode": true
+    },
+    "dpkg": {
+      "source": "dpkg",
+      "version": "1.22.6ubuntu6.6",
+      "hasCode": true
+    },
+    "dpkg-dev": {
+      "source": "dpkg",
+      "version": "1.22.6ubuntu6.6",
+      "hasCode": true
+    },
+    "e2fsprogs": {
+      "source": "e2fsprogs",
+      "version": "1.47.0-2.4~exp1ubuntu4.1",
+      "hasCode": true
+    },
+    "emacsen-common": {
+      "source": "emacsen-common",
+      "version": "3.0.5",
+      "hasCode": true
+    },
+    "file": {
+      "source": "file",
+      "version": "1:5.45-3build1",
+      "hasCode": true
+    },
+    "findutils": {
+      "source": "findutils",
+      "version": "4.9.0-5build1",
+      "hasCode": true
+    },
+    "fontconfig": {
+      "source": "fontconfig",
+      "version": "2.15.0-1.1ubuntu2",
+      "hasCode": true
+    },
+    "fontconfig-config": {
+      "source": "fontconfig",
+      "version": "2.15.0-1.1ubuntu2",
+      "hasCode": false
+    },
+    "fonts-freefont-ttf": {
+      "source": "fonts-freefont",
+      "version": "20211204+svn4273-2",
+      "hasCode": false
+    },
+    "fonts-ipafont-gothic": {
+      "source": "fonts-ipafont",
+      "version": "00303-21ubuntu1",
+      "hasCode": false
+    },
+    "fonts-liberation": {
+      "source": "fonts-liberation",
+      "version": "1:2.1.5-3",
+      "hasCode": true
+    },
+    "fonts-noto-color-emoji": {
+      "source": "fonts-noto-color-emoji",
+      "version": "2.047-0ubuntu0.24.04.1",
+      "hasCode": false
+    },
+    "fonts-tlwg-loma-otf": {
+      "source": "fonts-tlwg",
+      "version": "1:0.7.3-1",
+      "hasCode": false
+    },
+    "fonts-unifont": {
+      "source": "unifont",
+      "version": "1:15.1.01-1build1",
+      "hasCode": false
+    },
+    "fonts-urw-base35": {
+      "source": "fonts-urw-base35",
+      "version": "20200910-8",
+      "hasCode": false
+    },
+    "fonts-wqy-zenhei": {
+      "source": "fonts-wqy-zenhei",
+      "version": "0.9.45-8",
+      "hasCode": false
+    },
+    "g++": {
+      "source": "gcc-defaults",
+      "version": "4:13.2.0-7ubuntu1",
+      "hasCode": true
+    },
+    "g++-13": {
+      "source": "gcc-13",
+      "version": "13.3.0-6ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "g++-13-x86-64-linux-gnu": {
+      "source": "gcc-13",
+      "version": "13.3.0-6ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "g++-x86-64-linux-gnu": {
+      "source": "gcc-defaults",
+      "version": "4:13.2.0-7ubuntu1",
+      "hasCode": true
+    },
+    "gcc": {
+      "source": "gcc-defaults",
+      "version": "4:13.2.0-7ubuntu1",
+      "hasCode": true
+    },
+    "gcc-13": {
+      "source": "gcc-13",
+      "version": "13.3.0-6ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "gcc-13-base": {
+      "source": "gcc-13",
+      "version": "13.3.0-6ubuntu2~24.04.2",
+      "hasCode": false
+    },
+    "gcc-13-x86-64-linux-gnu": {
+      "source": "gcc-13",
+      "version": "13.3.0-6ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "gcc-14-base": {
+      "source": "gcc-14",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "hasCode": false
+    },
+    "gcc-x86-64-linux-gnu": {
+      "source": "gcc-defaults",
+      "version": "4:13.2.0-7ubuntu1",
+      "hasCode": true
+    },
+    "gir1.2-atk-1.0": {
+      "source": "at-spi2-core",
+      "version": "2.52.0-1build1",
+      "hasCode": false
+    },
+    "gir1.2-atspi-2.0": {
+      "source": "at-spi2-core",
+      "version": "2.52.0-1build1",
+      "hasCode": false
+    },
+    "gir1.2-freedesktop": {
+      "source": "gobject-introspection",
+      "version": "1.80.1-1",
+      "hasCode": false
+    },
+    "gir1.2-freedesktop-dev": {
+      "source": "gobject-introspection",
+      "version": "1.80.1-1",
+      "hasCode": false
+    },
+    "gir1.2-gdkpixbuf-2.0": {
+      "source": "gdk-pixbuf",
+      "version": "2.42.10+dfsg-3ubuntu3.3",
+      "hasCode": false
+    },
+    "gir1.2-girepository-2.0": {
+      "source": "gobject-introspection",
+      "version": "1.80.1-1",
+      "hasCode": false
+    },
+    "gir1.2-glib-2.0": {
+      "source": "glib2.0",
+      "version": "2.80.0-6ubuntu3.10",
+      "hasCode": false
+    },
+    "gir1.2-glib-2.0-dev": {
+      "source": "glib2.0",
+      "version": "2.80.0-6ubuntu3.10",
+      "hasCode": false
+    },
+    "gir1.2-gtk-3.0": {
+      "source": "gtk+3.0",
+      "version": "3.24.41-4ubuntu1.3",
+      "hasCode": false
+    },
+    "gir1.2-harfbuzz-0.0": {
+      "source": "harfbuzz",
+      "version": "8.3.0-2ubuntu0.1",
+      "hasCode": false
+    },
+    "gir1.2-javascriptcoregtk-4.1": {
+      "source": "webkit2gtk",
+      "version": "2.52.6-0ubuntu0.24.04.2",
+      "hasCode": false
+    },
+    "gir1.2-pango-1.0": {
+      "source": "pango1.0",
+      "version": "1.52.1+ds-1ubuntu0.24.04.1",
+      "hasCode": false
+    },
+    "gir1.2-soup-3.0": {
+      "source": "libsoup3",
+      "version": "3.4.4-5ubuntu0.11",
+      "hasCode": false
+    },
+    "gir1.2-webkit2-4.1": {
+      "source": "webkit2gtk",
+      "version": "2.52.6-0ubuntu0.24.04.2",
+      "hasCode": false
+    },
+    "git": {
+      "source": "git",
+      "version": "1:2.43.0-1ubuntu7.5",
+      "hasCode": true
+    },
+    "git-man": {
+      "source": "git",
+      "version": "1:2.43.0-1ubuntu7.5",
+      "hasCode": false
+    },
+    "glib-networking": {
+      "source": "glib-networking",
+      "version": "2.80.0-1build1",
+      "hasCode": true
+    },
+    "glib-networking-common": {
+      "source": "glib-networking",
+      "version": "2.80.0-1build1",
+      "hasCode": false
+    },
+    "glib-networking-services": {
+      "source": "glib-networking",
+      "version": "2.80.0-1build1",
+      "hasCode": true
+    },
+    "gpgv": {
+      "source": "gnupg2",
+      "version": "2.4.4-2ubuntu17.7",
+      "hasCode": true
+    },
+    "grep": {
+      "source": "grep",
+      "version": "3.11-4build1",
+      "hasCode": true
+    },
+    "gsettings-desktop-schemas": {
+      "source": "gsettings-desktop-schemas",
+      "version": "46.1-0ubuntu1",
+      "hasCode": true
+    },
+    "gstreamer1.0-plugins-base": {
+      "source": "gst-plugins-base1.0",
+      "version": "1.24.2-1ubuntu0.8",
+      "hasCode": true
+    },
+    "gstreamer1.0-plugins-good": {
+      "source": "gst-plugins-good1.0",
+      "version": "1.24.2-1ubuntu1.11",
+      "hasCode": true
+    },
+    "gtk-update-icon-cache": {
+      "source": "gtk+3.0",
+      "version": "3.24.41-4ubuntu1.3",
+      "hasCode": true
+    },
+    "gzip": {
+      "source": "gzip",
+      "version": "1.12-1ubuntu3.2",
+      "hasCode": true
+    },
+    "hicolor-icon-theme": {
+      "source": "hicolor-icon-theme",
+      "version": "0.17-2",
+      "hasCode": false
+    },
+    "hostname": {
+      "source": "hostname",
+      "version": "3.23+nmu2ubuntu2",
+      "hasCode": true
+    },
+    "humanity-icon-theme": {
+      "source": "humanity-icon-theme",
+      "version": "0.6.16",
+      "hasCode": false
+    },
+    "hunspell-en-us": {
+      "source": "scowl",
+      "version": "1:2020.12.07-2",
+      "hasCode": false
+    },
+    "icu-devtools": {
+      "source": "icu",
+      "version": "74.2-1ubuntu3.3",
+      "hasCode": true
+    },
+    "init-system-helpers": {
+      "source": "init-system-helpers",
+      "version": "1.66ubuntu1",
+      "hasCode": true
+    },
+    "iptables": {
+      "source": "iptables",
+      "version": "1.8.10-3ubuntu2",
+      "hasCode": true
+    },
+    "iso-codes": {
+      "source": "iso-codes",
+      "version": "4.16.0-1",
+      "hasCode": false
+    },
+    "jq": {
+      "source": "jq",
+      "version": "1.7.1-3ubuntu0.24.04.3",
+      "hasCode": true
+    },
+    "libaa1": {
+      "source": "aalib",
+      "version": "1.4p5-51.1",
+      "hasCode": true
+    },
+    "libacl1": {
+      "source": "acl",
+      "version": "2.3.2-1build1.1",
+      "hasCode": true
+    },
+    "libaom3": {
+      "source": "aom",
+      "version": "3.8.2-2ubuntu0.2",
+      "hasCode": true
+    },
+    "libapparmor1": {
+      "source": "apparmor",
+      "version": "4.0.1really4.0.1-0ubuntu0.24.04.9",
+      "hasCode": true
+    },
+    "libapt-pkg6.0t64": {
+      "source": "apt",
+      "version": "2.8.4ubuntu0.1",
+      "hasCode": true
+    },
+    "libasan8": {
+      "source": "gcc-14",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "libasound2-data": {
+      "source": "alsa-lib",
+      "version": "1.2.11-1ubuntu0.6",
+      "hasCode": false
+    },
+    "libasound2t64": {
+      "source": "alsa-lib",
+      "version": "1.2.11-1ubuntu0.6",
+      "hasCode": true
+    },
+    "libaspell15": {
+      "source": "aspell",
+      "version": "0.60.8.1-1build1",
+      "hasCode": true
+    },
+    "libassuan0": {
+      "source": "libassuan",
+      "version": "2.5.6-1build1",
+      "hasCode": true
+    },
+    "libasyncns0": {
+      "source": "libasyncns",
+      "version": "0.8-6build4",
+      "hasCode": true
+    },
+    "libatk-adaptor": {
+      "source": "at-spi2-core",
+      "version": "2.52.0-1build1",
+      "hasCode": true
+    },
+    "libatk-bridge2.0-0t64": {
+      "source": "at-spi2-core",
+      "version": "2.52.0-1build1",
+      "hasCode": true
+    },
+    "libatk-bridge2.0-dev": {
+      "source": "at-spi2-core",
+      "version": "2.52.0-1build1",
+      "hasCode": true
+    },
+    "libatk1.0-0t64": {
+      "source": "at-spi2-core",
+      "version": "2.52.0-1build1",
+      "hasCode": true
+    },
+    "libatk1.0-dev": {
+      "source": "at-spi2-core",
+      "version": "2.52.0-1build1",
+      "hasCode": true
+    },
+    "libatomic1": {
+      "source": "gcc-14",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "libatspi2.0-0t64": {
+      "source": "at-spi2-core",
+      "version": "2.52.0-1build1",
+      "hasCode": true
+    },
+    "libatspi2.0-dev": {
+      "source": "at-spi2-core",
+      "version": "2.52.0-1build1",
+      "hasCode": true
+    },
+    "libattr1": {
+      "source": "attr",
+      "version": "1:2.5.2-1ubuntu0.1",
+      "hasCode": true
+    },
+    "libaudit-common": {
+      "source": "audit",
+      "version": "1:3.1.2-2.1ubuntu0.1",
+      "hasCode": false
+    },
+    "libaudit1": {
+      "source": "audit",
+      "version": "1:3.1.2-2.1ubuntu0.1",
+      "hasCode": true
+    },
+    "libavahi-client3": {
+      "source": "avahi",
+      "version": "0.8-13ubuntu6.2",
+      "hasCode": true
+    },
+    "libavahi-common-data": {
+      "source": "avahi",
+      "version": "0.8-13ubuntu6.2",
+      "hasCode": false
+    },
+    "libavahi-common3": {
+      "source": "avahi",
+      "version": "0.8-13ubuntu6.2",
+      "hasCode": true
+    },
+    "libavc1394-0": {
+      "source": "libavc1394",
+      "version": "0.5.4-5build3",
+      "hasCode": true
+    },
+    "libbinutils": {
+      "source": "binutils",
+      "version": "2.42-4ubuntu2.12",
+      "hasCode": true
+    },
+    "libblkid-dev": {
+      "source": "util-linux",
+      "version": "2.39.3-9ubuntu6.7",
+      "hasCode": true
+    },
+    "libblkid1": {
+      "source": "util-linux",
+      "version": "2.39.3-9ubuntu6.7",
+      "hasCode": true
+    },
+    "libbrotli-dev": {
+      "source": "brotli",
+      "version": "1.1.0-2ubuntu0.1",
+      "hasCode": true
+    },
+    "libbrotli1": {
+      "source": "brotli",
+      "version": "1.1.0-2ubuntu0.1",
+      "hasCode": true
+    },
+    "libbsd0": {
+      "source": "libbsd",
+      "version": "0.12.1-1build1.1",
+      "hasCode": true
+    },
+    "libbz2-1.0": {
+      "source": "bzip2",
+      "version": "1.0.8-5.1ubuntu0.1",
+      "hasCode": true
+    },
+    "libbz2-dev": {
+      "source": "bzip2",
+      "version": "1.0.8-5.1ubuntu0.1",
+      "hasCode": true
+    },
+    "libc-bin": {
+      "source": "glibc",
+      "version": "2.39-0ubuntu8.13",
+      "hasCode": true
+    },
+    "libc-dev-bin": {
+      "source": "glibc",
+      "version": "2.39-0ubuntu8.13",
+      "hasCode": true
+    },
+    "libc6": {
+      "source": "glibc",
+      "version": "2.39-0ubuntu8.13",
+      "hasCode": true
+    },
+    "libc6-dev": {
+      "source": "glibc",
+      "version": "2.39-0ubuntu8.13",
+      "hasCode": true
+    },
+    "libcaca0": {
+      "source": "libcaca",
+      "version": "0.99.beta20-4ubuntu0.2",
+      "hasCode": true
+    },
+    "libcairo-gobject2": {
+      "source": "cairo",
+      "version": "1.18.0-3build1",
+      "hasCode": true
+    },
+    "libcairo-script-interpreter2": {
+      "source": "cairo",
+      "version": "1.18.0-3build1",
+      "hasCode": true
+    },
+    "libcairo2": {
+      "source": "cairo",
+      "version": "1.18.0-3build1",
+      "hasCode": true
+    },
+    "libcairo2-dev": {
+      "source": "cairo",
+      "version": "1.18.0-3build1",
+      "hasCode": true
+    },
+    "libcap-ng0": {
+      "source": "libcap-ng",
+      "version": "0.8.4-2build2",
+      "hasCode": true
+    },
+    "libcap2": {
+      "source": "libcap2",
+      "version": "1:2.66-5ubuntu2.4",
+      "hasCode": true
+    },
+    "libcap2-bin": {
+      "source": "libcap2",
+      "version": "1:2.66-5ubuntu2.4",
+      "hasCode": true
+    },
+    "libcc1-0": {
+      "source": "gcc-14",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "libcdparanoia0": {
+      "source": "cdparanoia",
+      "version": "3.10.2+debian-14build3",
+      "hasCode": true
+    },
+    "libcolord2": {
+      "source": "colord",
+      "version": "1.4.7-1build2",
+      "hasCode": true
+    },
+    "libcom-err2": {
+      "source": "e2fsprogs",
+      "version": "1.47.0-2.4~exp1ubuntu4.1",
+      "hasCode": true
+    },
+    "libcrypt-dev": {
+      "source": "libxcrypt",
+      "version": "1:4.4.36-4build1",
+      "hasCode": true
+    },
+    "libcrypt1": {
+      "source": "libxcrypt",
+      "version": "1:4.4.36-4build1",
+      "hasCode": true
+    },
+    "libctf-nobfd0": {
+      "source": "binutils",
+      "version": "2.42-4ubuntu2.12",
+      "hasCode": true
+    },
+    "libctf0": {
+      "source": "binutils",
+      "version": "2.42-4ubuntu2.12",
+      "hasCode": true
+    },
+    "libcups2t64": {
+      "source": "cups",
+      "version": "2.4.7-1.2ubuntu7.17",
+      "hasCode": true
+    },
+    "libcurl3t64-gnutls": {
+      "source": "curl",
+      "version": "8.5.0-2ubuntu10.16",
+      "hasCode": true
+    },
+    "libcurl4t64": {
+      "source": "curl",
+      "version": "8.5.0-2ubuntu10.16",
+      "hasCode": true
+    },
+    "libdatrie-dev": {
+      "source": "libdatrie",
+      "version": "0.2.13-3build1",
+      "hasCode": true
+    },
+    "libdatrie1": {
+      "source": "libdatrie",
+      "version": "0.2.13-3build1",
+      "hasCode": true
+    },
+    "libdb5.3t64": {
+      "source": "db5.3",
+      "version": "5.3.28+dfsg2-7",
+      "hasCode": true
+    },
+    "libdbus-1-3": {
+      "source": "dbus",
+      "version": "1.14.10-4ubuntu4.2",
+      "hasCode": true
+    },
+    "libdbus-1-dev": {
+      "source": "dbus",
+      "version": "1.14.10-4ubuntu4.2",
+      "hasCode": true
+    },
+    "libdconf1": {
+      "source": "dconf",
+      "version": "0.40.0-4ubuntu0.1",
+      "hasCode": true
+    },
+    "libdebconfclient0": {
+      "source": "cdebconf",
+      "version": "0.271ubuntu3",
+      "hasCode": true
+    },
+    "libdeflate-dev": {
+      "source": "libdeflate",
+      "version": "1.19-1build1.1",
+      "hasCode": true
+    },
+    "libdeflate0": {
+      "source": "libdeflate",
+      "version": "1.19-1build1.1",
+      "hasCode": true
+    },
+    "libdpkg-perl": {
+      "source": "dpkg",
+      "version": "1.22.6ubuntu6.6",
+      "hasCode": true
+    },
+    "libdrm-amdgpu1": {
+      "source": "libdrm",
+      "version": "2.4.125-1ubuntu0.1~24.04.2",
+      "hasCode": true
+    },
+    "libdrm-common": {
+      "source": "libdrm",
+      "version": "2.4.125-1ubuntu0.1~24.04.2",
+      "hasCode": false
+    },
+    "libdrm-intel1": {
+      "source": "libdrm",
+      "version": "2.4.125-1ubuntu0.1~24.04.2",
+      "hasCode": true
+    },
+    "libdrm2": {
+      "source": "libdrm",
+      "version": "2.4.125-1ubuntu0.1~24.04.2",
+      "hasCode": true
+    },
+    "libduktape207": {
+      "source": "duktape",
+      "version": "2.7.0+tests-0ubuntu3",
+      "hasCode": true
+    },
+    "libdv4t64": {
+      "source": "libdv",
+      "version": "1.0.0-17.1build1",
+      "hasCode": true
+    },
+    "libdw1t64": {
+      "source": "elfutils",
+      "version": "0.190-1.1ubuntu0.2",
+      "hasCode": true
+    },
+    "libedit2": {
+      "source": "libedit",
+      "version": "3.1-20230828-1build1",
+      "hasCode": true
+    },
+    "libegl-dev": {
+      "source": "libglvnd",
+      "version": "1.7.0-1build1",
+      "hasCode": true
+    },
+    "libegl-mesa0": {
+      "source": "mesa",
+      "version": "25.2.8-0ubuntu0.24.04.5",
+      "hasCode": true
+    },
+    "libegl1": {
+      "source": "libglvnd",
+      "version": "1.7.0-1build1",
+      "hasCode": true
+    },
+    "libegl1-mesa-dev": {
+      "source": "mesa",
+      "version": "25.2.8-0ubuntu0.24.04.5",
+      "hasCode": true
+    },
+    "libelf1t64": {
+      "source": "elfutils",
+      "version": "0.190-1.1ubuntu0.2",
+      "hasCode": true
+    },
+    "libenchant-2-2": {
+      "source": "enchant-2",
+      "version": "2.3.3-2build2",
+      "hasCode": true
+    },
+    "libepoxy-dev": {
+      "source": "libepoxy",
+      "version": "1.5.10-1build1",
+      "hasCode": true
+    },
+    "libepoxy0": {
+      "source": "libepoxy",
+      "version": "1.5.10-1build1",
+      "hasCode": true
+    },
+    "liberror-perl": {
+      "source": "liberror-perl",
+      "version": "0.17029-2",
+      "hasCode": true
+    },
+    "libevdev2": {
+      "source": "libevdev",
+      "version": "1.13.1+dfsg-1build1",
+      "hasCode": true
+    },
+    "libexpat1": {
+      "source": "expat",
+      "version": "2.6.1-2ubuntu0.9",
+      "hasCode": true
+    },
+    "libexpat1-dev": {
+      "source": "expat",
+      "version": "2.6.1-2ubuntu0.9",
+      "hasCode": true
+    },
+    "libext2fs2t64": {
+      "source": "e2fsprogs",
+      "version": "1.47.0-2.4~exp1ubuntu4.1",
+      "hasCode": true
+    },
+    "libffi-dev": {
+      "source": "libffi",
+      "version": "3.4.6-1build1",
+      "hasCode": true
+    },
+    "libffi8": {
+      "source": "libffi",
+      "version": "3.4.6-1build1",
+      "hasCode": true
+    },
+    "libflac12t64": {
+      "source": "flac",
+      "version": "1.4.3+ds-2.1ubuntu2",
+      "hasCode": true
+    },
+    "libfontconfig-dev": {
+      "source": "fontconfig",
+      "version": "2.15.0-1.1ubuntu2",
+      "hasCode": true
+    },
+    "libfontconfig1": {
+      "source": "fontconfig",
+      "version": "2.15.0-1.1ubuntu2",
+      "hasCode": true
+    },
+    "libfontenc1": {
+      "source": "libfontenc",
+      "version": "1:1.1.8-1build1",
+      "hasCode": true
+    },
+    "libfreetype-dev": {
+      "source": "freetype",
+      "version": "2.13.2+dfsg-1ubuntu0.2",
+      "hasCode": true
+    },
+    "libfreetype6": {
+      "source": "freetype",
+      "version": "2.13.2+dfsg-1ubuntu0.2",
+      "hasCode": true
+    },
+    "libfribidi-dev": {
+      "source": "fribidi",
+      "version": "1.0.13-3build1",
+      "hasCode": true
+    },
+    "libfribidi0": {
+      "source": "fribidi",
+      "version": "1.0.13-3build1",
+      "hasCode": true
+    },
+    "libgbm1": {
+      "source": "mesa",
+      "version": "25.2.8-0ubuntu0.24.04.5",
+      "hasCode": true
+    },
+    "libgcc-13-dev": {
+      "source": "gcc-13",
+      "version": "13.3.0-6ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "libgcc-s1": {
+      "source": "gcc-14",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "libgcrypt20": {
+      "source": "libgcrypt20",
+      "version": "1.10.3-2ubuntu0.2",
+      "hasCode": true
+    },
+    "libgdbm-compat4t64": {
+      "source": "gdbm",
+      "version": "1.23-5.1build1",
+      "hasCode": true
+    },
+    "libgdbm6t64": {
+      "source": "gdbm",
+      "version": "1.23-5.1build1",
+      "hasCode": true
+    },
+    "libgdk-pixbuf-2.0-0": {
+      "source": "gdk-pixbuf",
+      "version": "2.42.10+dfsg-3ubuntu3.3",
+      "hasCode": true
+    },
+    "libgdk-pixbuf-2.0-dev": {
+      "source": "gdk-pixbuf",
+      "version": "2.42.10+dfsg-3ubuntu3.3",
+      "hasCode": true
+    },
+    "libgdk-pixbuf2.0-bin": {
+      "source": "gdk-pixbuf",
+      "version": "2.42.10+dfsg-3ubuntu3.3",
+      "hasCode": true
+    },
+    "libgdk-pixbuf2.0-common": {
+      "source": "gdk-pixbuf",
+      "version": "2.42.10+dfsg-3ubuntu3.3",
+      "hasCode": false
+    },
+    "libgif7": {
+      "source": "giflib",
+      "version": "5.2.2-1ubuntu1.2",
+      "hasCode": true
+    },
+    "libgirepository-1.0-1": {
+      "source": "gobject-introspection",
+      "version": "1.80.1-1",
+      "hasCode": true
+    },
+    "libgirepository-2.0-0": {
+      "source": "glib2.0",
+      "version": "2.80.0-6ubuntu3.10",
+      "hasCode": true
+    },
+    "libgl-dev": {
+      "source": "libglvnd",
+      "version": "1.7.0-1build1",
+      "hasCode": true
+    },
+    "libgl1": {
+      "source": "libglvnd",
+      "version": "1.7.0-1build1",
+      "hasCode": true
+    },
+    "libgl1-mesa-dri": {
+      "source": "mesa",
+      "version": "25.2.8-0ubuntu0.24.04.5",
+      "hasCode": true
+    },
+    "libgles-dev": {
+      "source": "libglvnd",
+      "version": "1.7.0-1build1",
+      "hasCode": true
+    },
+    "libgles1": {
+      "source": "libglvnd",
+      "version": "1.7.0-1build1",
+      "hasCode": true
+    },
+    "libgles2": {
+      "source": "libglvnd",
+      "version": "1.7.0-1build1",
+      "hasCode": true
+    },
+    "libglib2.0-0t64": {
+      "source": "glib2.0",
+      "version": "2.80.0-6ubuntu3.10",
+      "hasCode": true
+    },
+    "libglib2.0-bin": {
+      "source": "glib2.0",
+      "version": "2.80.0-6ubuntu3.10",
+      "hasCode": true
+    },
+    "libglib2.0-data": {
+      "source": "glib2.0",
+      "version": "2.80.0-6ubuntu3.10",
+      "hasCode": false
+    },
+    "libglib2.0-dev": {
+      "source": "glib2.0",
+      "version": "2.80.0-6ubuntu3.10",
+      "hasCode": true
+    },
+    "libglib2.0-dev-bin": {
+      "source": "glib2.0",
+      "version": "2.80.0-6ubuntu3.10",
+      "hasCode": true
+    },
+    "libglvnd-core-dev": {
+      "source": "libglvnd",
+      "version": "1.7.0-1build1",
+      "hasCode": false
+    },
+    "libglvnd-dev": {
+      "source": "libglvnd",
+      "version": "1.7.0-1build1",
+      "hasCode": true
+    },
+    "libglvnd0": {
+      "source": "libglvnd",
+      "version": "1.7.0-1build1",
+      "hasCode": true
+    },
+    "libglx-dev": {
+      "source": "libglvnd",
+      "version": "1.7.0-1build1",
+      "hasCode": true
+    },
+    "libglx-mesa0": {
+      "source": "mesa",
+      "version": "25.2.8-0ubuntu0.24.04.5",
+      "hasCode": true
+    },
+    "libglx0": {
+      "source": "libglvnd",
+      "version": "1.7.0-1build1",
+      "hasCode": true
+    },
+    "libgmp10": {
+      "source": "gmp",
+      "version": "2:6.3.0+dfsg-2ubuntu6.1",
+      "hasCode": true
+    },
+    "libgnutls30t64": {
+      "source": "gnutls28",
+      "version": "3.8.3-1.1ubuntu3.6",
+      "hasCode": true
+    },
+    "libgomp1": {
+      "source": "gcc-14",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "libgpg-error0": {
+      "source": "libgpg-error",
+      "version": "1.47-3build2.1",
+      "hasCode": true
+    },
+    "libgpm2": {
+      "source": "gpm",
+      "version": "1.20.7-11",
+      "hasCode": true
+    },
+    "libgprofng0": {
+      "source": "binutils",
+      "version": "2.42-4ubuntu2.12",
+      "hasCode": true
+    },
+    "libgraphite2-3": {
+      "source": "graphite2",
+      "version": "1.3.14-2ubuntu0.24.04.1",
+      "hasCode": true
+    },
+    "libgraphite2-dev": {
+      "source": "graphite2",
+      "version": "1.3.14-2ubuntu0.24.04.1",
+      "hasCode": true
+    },
+    "libgs-common": {
+      "source": "ghostscript",
+      "version": "10.02.1~dfsg1-0ubuntu7.10",
+      "hasCode": false
+    },
+    "libgs10": {
+      "source": "ghostscript",
+      "version": "10.02.1~dfsg1-0ubuntu7.10",
+      "hasCode": true
+    },
+    "libgs10-common": {
+      "source": "ghostscript",
+      "version": "10.02.1~dfsg1-0ubuntu7.10",
+      "hasCode": true
+    },
+    "libgssapi-krb5-2": {
+      "source": "krb5",
+      "version": "1.20.1-6ubuntu2.12",
+      "hasCode": true
+    },
+    "libgstreamer-gl1.0-0": {
+      "source": "gst-plugins-base1.0",
+      "version": "1.24.2-1ubuntu0.8",
+      "hasCode": true
+    },
+    "libgstreamer-plugins-base1.0-0": {
+      "source": "gst-plugins-base1.0",
+      "version": "1.24.2-1ubuntu0.8",
+      "hasCode": true
+    },
+    "libgstreamer-plugins-good1.0-0": {
+      "source": "gst-plugins-good1.0",
+      "version": "1.24.2-1ubuntu1.11",
+      "hasCode": true
+    },
+    "libgstreamer1.0-0": {
+      "source": "gstreamer1.0",
+      "version": "1.24.2-1ubuntu0.2",
+      "hasCode": true
+    },
+    "libgtk-3-0t64": {
+      "source": "gtk+3.0",
+      "version": "3.24.41-4ubuntu1.3",
+      "hasCode": true
+    },
+    "libgtk-3-common": {
+      "source": "gtk+3.0",
+      "version": "3.24.41-4ubuntu1.3",
+      "hasCode": false
+    },
+    "libgtk-3-dev": {
+      "source": "gtk+3.0",
+      "version": "3.24.41-4ubuntu1.3",
+      "hasCode": true
+    },
+    "libgudev-1.0-0": {
+      "source": "libgudev",
+      "version": "1:238-5ubuntu1",
+      "hasCode": true
+    },
+    "libharfbuzz-cairo0": {
+      "source": "harfbuzz",
+      "version": "8.3.0-2ubuntu0.1",
+      "hasCode": true
+    },
+    "libharfbuzz-dev": {
+      "source": "harfbuzz",
+      "version": "8.3.0-2ubuntu0.1",
+      "hasCode": true
+    },
+    "libharfbuzz-gobject0": {
+      "source": "harfbuzz",
+      "version": "8.3.0-2ubuntu0.1",
+      "hasCode": true
+    },
+    "libharfbuzz-icu0": {
+      "source": "harfbuzz",
+      "version": "8.3.0-2ubuntu0.1",
+      "hasCode": true
+    },
+    "libharfbuzz-subset0": {
+      "source": "harfbuzz",
+      "version": "8.3.0-2ubuntu0.1",
+      "hasCode": true
+    },
+    "libharfbuzz0b": {
+      "source": "harfbuzz",
+      "version": "8.3.0-2ubuntu0.1",
+      "hasCode": true
+    },
+    "libheif-plugin-aomdec": {
+      "source": "libheif",
+      "version": "1.17.6-1ubuntu4.11",
+      "hasCode": true
+    },
+    "libheif1": {
+      "source": "libheif",
+      "version": "1.17.6-1ubuntu4.11",
+      "hasCode": true
+    },
+    "libhogweed6t64": {
+      "source": "nettle",
+      "version": "3.9.1-2.2build1.1",
+      "hasCode": true
+    },
+    "libhunspell-1.7-0": {
+      "source": "hunspell",
+      "version": "1.7.2+really1.7.2-10build3",
+      "hasCode": true
+    },
+    "libhwasan0": {
+      "source": "gcc-14",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "libhwy1t64": {
+      "source": "highway",
+      "version": "1.0.7-8.1build1",
+      "hasCode": true
+    },
+    "libhyphen0": {
+      "source": "hyphen",
+      "version": "2.8.8-7build3",
+      "hasCode": true
+    },
+    "libice-dev": {
+      "source": "libice",
+      "version": "2:1.0.10-1build3",
+      "hasCode": true
+    },
+    "libice6": {
+      "source": "libice",
+      "version": "2:1.0.10-1build3",
+      "hasCode": true
+    },
+    "libicu-dev": {
+      "source": "icu",
+      "version": "74.2-1ubuntu3.3",
+      "hasCode": true
+    },
+    "libicu74": {
+      "source": "icu",
+      "version": "74.2-1ubuntu3.3",
+      "hasCode": true
+    },
+    "libid3tag0": {
+      "source": "libid3tag",
+      "version": "0.15.1b-14build1",
+      "hasCode": true
+    },
+    "libidn12": {
+      "source": "libidn",
+      "version": "1.42-1ubuntu0.1",
+      "hasCode": true
+    },
+    "libidn2-0": {
+      "source": "libidn2",
+      "version": "2.3.7-2build1.1",
+      "hasCode": true
+    },
+    "libiec61883-0": {
+      "source": "libiec61883",
+      "version": "1.2.0-6build1",
+      "hasCode": true
+    },
+    "libijs-0.35": {
+      "source": "ijs",
+      "version": "0.35-15.1build1",
+      "hasCode": true
+    },
+    "libimlib2t64": {
+      "source": "imlib2",
+      "version": "1.12.1-1.1build2",
+      "hasCode": true
+    },
+    "libip4tc2": {
+      "source": "iptables",
+      "version": "1.8.10-3ubuntu2",
+      "hasCode": true
+    },
+    "libip6tc2": {
+      "source": "iptables",
+      "version": "1.8.10-3ubuntu2",
+      "hasCode": true
+    },
+    "libisl23": {
+      "source": "isl",
+      "version": "0.26-3build1.1",
+      "hasCode": true
+    },
+    "libitm1": {
+      "source": "gcc-14",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "libjansson4": {
+      "source": "jansson",
+      "version": "2.14-2build2",
+      "hasCode": true
+    },
+    "libjavascriptcoregtk-4.1-0": {
+      "source": "webkit2gtk",
+      "version": "2.52.6-0ubuntu0.24.04.2",
+      "hasCode": true
+    },
+    "libjavascriptcoregtk-4.1-dev": {
+      "source": "webkit2gtk",
+      "version": "2.52.6-0ubuntu0.24.04.2",
+      "hasCode": true
+    },
+    "libjbig-dev": {
+      "source": "jbigkit",
+      "version": "2.1-6.1ubuntu2",
+      "hasCode": true
+    },
+    "libjbig0": {
+      "source": "jbigkit",
+      "version": "2.1-6.1ubuntu2",
+      "hasCode": true
+    },
+    "libjbig2dec0": {
+      "source": "jbig2dec",
+      "version": "0.20-1ubuntu0.24.04.1",
+      "hasCode": true
+    },
+    "libjpeg-dev": {
+      "source": "libjpeg8-empty",
+      "version": "8c-2ubuntu11",
+      "hasCode": false
+    },
+    "libjpeg-turbo8": {
+      "source": "libjpeg-turbo",
+      "version": "2.1.5-2ubuntu2",
+      "hasCode": true
+    },
+    "libjpeg-turbo8-dev": {
+      "source": "libjpeg-turbo",
+      "version": "2.1.5-2ubuntu2",
+      "hasCode": true
+    },
+    "libjpeg8": {
+      "source": "libjpeg8-empty",
+      "version": "8c-2ubuntu11",
+      "hasCode": false
+    },
+    "libjpeg8-dev": {
+      "source": "libjpeg8-empty",
+      "version": "8c-2ubuntu11",
+      "hasCode": false
+    },
+    "libjq1": {
+      "source": "jq",
+      "version": "1.7.1-3ubuntu0.24.04.3",
+      "hasCode": true
+    },
+    "libjxl0.7": {
+      "source": "jpeg-xl",
+      "version": "0.7.0-10.2ubuntu6.1",
+      "hasCode": true
+    },
+    "libk5crypto3": {
+      "source": "krb5",
+      "version": "1.20.1-6ubuntu2.12",
+      "hasCode": true
+    },
+    "libkeyutils1": {
+      "source": "keyutils",
+      "version": "1.6.3-3build1",
+      "hasCode": true
+    },
+    "libkrb5-3": {
+      "source": "krb5",
+      "version": "1.20.1-6ubuntu2.12",
+      "hasCode": true
+    },
+    "libkrb5support0": {
+      "source": "krb5",
+      "version": "1.20.1-6ubuntu2.12",
+      "hasCode": true
+    },
+    "liblcms2-2": {
+      "source": "lcms2",
+      "version": "2.14-2ubuntu0.1",
+      "hasCode": true
+    },
+    "libldap2": {
+      "source": "openldap",
+      "version": "2.6.10+dfsg-0ubuntu0.24.04.1",
+      "hasCode": true
+    },
+    "liblerc-dev": {
+      "source": "lerc",
+      "version": "4.0.0+ds-4ubuntu2",
+      "hasCode": true
+    },
+    "liblerc4": {
+      "source": "lerc",
+      "version": "4.0.0+ds-4ubuntu2",
+      "hasCode": true
+    },
+    "libllvm20": {
+      "source": "llvm-toolchain-20",
+      "version": "1:20.1.2-0ubuntu1~24.04.3",
+      "hasCode": true
+    },
+    "liblsan0": {
+      "source": "gcc-14",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "liblz4-1": {
+      "source": "lz4",
+      "version": "1.9.4-1build1.1",
+      "hasCode": true
+    },
+    "liblzma-dev": {
+      "source": "xz-utils",
+      "version": "5.6.1+really5.4.5-1ubuntu0.4",
+      "hasCode": true
+    },
+    "liblzma5": {
+      "source": "xz-utils",
+      "version": "5.6.1+really5.4.5-1ubuntu0.4",
+      "hasCode": true
+    },
+    "liblzo2-2": {
+      "source": "lzo2",
+      "version": "2.10-2build4",
+      "hasCode": true
+    },
+    "libmagic-mgc": {
+      "source": "file",
+      "version": "1:5.45-3build1",
+      "hasCode": false
+    },
+    "libmagic1t64": {
+      "source": "file",
+      "version": "1:5.45-3build1",
+      "hasCode": true
+    },
+    "libmanette-0.2-0": {
+      "source": "libmanette",
+      "version": "0.2.7-1build2",
+      "hasCode": true
+    },
+    "libmd0": {
+      "source": "libmd",
+      "version": "1.1.0-2build1.1",
+      "hasCode": true
+    },
+    "libmnl0": {
+      "source": "libmnl",
+      "version": "1.0.5-2build1",
+      "hasCode": true
+    },
+    "libmount-dev": {
+      "source": "util-linux",
+      "version": "2.39.3-9ubuntu6.7",
+      "hasCode": true
+    },
+    "libmount1": {
+      "source": "util-linux",
+      "version": "2.39.3-9ubuntu6.7",
+      "hasCode": true
+    },
+    "libmp3lame0": {
+      "source": "lame",
+      "version": "3.100-6build1",
+      "hasCode": true
+    },
+    "libmpc3": {
+      "source": "mpclib3",
+      "version": "1.3.1-1build1.1",
+      "hasCode": true
+    },
+    "libmpfr6": {
+      "source": "mpfr4",
+      "version": "4.2.1-1build1.1",
+      "hasCode": true
+    },
+    "libmpg123-0t64": {
+      "source": "mpg123",
+      "version": "1.32.5-1ubuntu1.1",
+      "hasCode": true
+    },
+    "libncurses6": {
+      "source": "ncurses",
+      "version": "6.4+20240113-1ubuntu2.2",
+      "hasCode": true
+    },
+    "libncursesw6": {
+      "source": "ncurses",
+      "version": "6.4+20240113-1ubuntu2.2",
+      "hasCode": true
+    },
+    "libnetfilter-conntrack3": {
+      "source": "libnetfilter-conntrack",
+      "version": "1.0.9-6build1",
+      "hasCode": true
+    },
+    "libnettle8t64": {
+      "source": "nettle",
+      "version": "3.9.1-2.2build1.1",
+      "hasCode": true
+    },
+    "libnfnetlink0": {
+      "source": "libnfnetlink",
+      "version": "1.0.2-2build1",
+      "hasCode": true
+    },
+    "libnftnl11": {
+      "source": "libnftnl",
+      "version": "1.2.6-2build1",
+      "hasCode": true
+    },
+    "libnghttp2-14": {
+      "source": "nghttp2",
+      "version": "1.59.0-1ubuntu0.5",
+      "hasCode": true
+    },
+    "libnghttp2-dev": {
+      "source": "nghttp2",
+      "version": "1.59.0-1ubuntu0.5",
+      "hasCode": true
+    },
+    "libnpth0t64": {
+      "source": "npth",
+      "version": "1.6-3.1build1",
+      "hasCode": true
+    },
+    "libnspr4": {
+      "source": "nspr",
+      "version": "2:4.35-1.1build1",
+      "hasCode": true
+    },
+    "libnss3": {
+      "source": "nss",
+      "version": "2:3.98-1ubuntu0.3",
+      "hasCode": true
+    },
+    "libobrender32v5": {
+      "source": "openbox",
+      "version": "3.6.1-12build5",
+      "hasCode": true
+    },
+    "libobt2v5": {
+      "source": "openbox",
+      "version": "3.6.1-12build5",
+      "hasCode": true
+    },
+    "libogg0": {
+      "source": "libogg",
+      "version": "1.3.5-3build1",
+      "hasCode": true
+    },
+    "libonig5": {
+      "source": "libonig",
+      "version": "6.9.9-1build1",
+      "hasCode": true
+    },
+    "libopengl-dev": {
+      "source": "libglvnd",
+      "version": "1.7.0-1build1",
+      "hasCode": true
+    },
+    "libopengl0": {
+      "source": "libglvnd",
+      "version": "1.7.0-1build1",
+      "hasCode": true
+    },
+    "libopenjp2-7": {
+      "source": "openjpeg2",
+      "version": "2.5.0-2ubuntu0.6",
+      "hasCode": true
+    },
+    "libopus0": {
+      "source": "opus",
+      "version": "1.4-1build1",
+      "hasCode": true
+    },
+    "liborc-0.4-0t64": {
+      "source": "orc",
+      "version": "1:0.4.38-1ubuntu0.1",
+      "hasCode": true
+    },
+    "libp11-kit0": {
+      "source": "p11-kit",
+      "version": "0.25.3-4ubuntu2.2",
+      "hasCode": true
+    },
+    "libpam-modules": {
+      "source": "pam",
+      "version": "1.5.3-5ubuntu5.7",
+      "hasCode": true
+    },
+    "libpam-modules-bin": {
+      "source": "pam",
+      "version": "1.5.3-5ubuntu5.7",
+      "hasCode": true
+    },
+    "libpam-runtime": {
+      "source": "pam",
+      "version": "1.5.3-5ubuntu5.7",
+      "hasCode": true
+    },
+    "libpam0g": {
+      "source": "pam",
+      "version": "1.5.3-5ubuntu5.7",
+      "hasCode": true
+    },
+    "libpango-1.0-0": {
+      "source": "pango1.0",
+      "version": "1.52.1+ds-1ubuntu0.24.04.1",
+      "hasCode": true
+    },
+    "libpango1.0-dev": {
+      "source": "pango1.0",
+      "version": "1.52.1+ds-1ubuntu0.24.04.1",
+      "hasCode": true
+    },
+    "libpangocairo-1.0-0": {
+      "source": "pango1.0",
+      "version": "1.52.1+ds-1ubuntu0.24.04.1",
+      "hasCode": true
+    },
+    "libpangoft2-1.0-0": {
+      "source": "pango1.0",
+      "version": "1.52.1+ds-1ubuntu0.24.04.1",
+      "hasCode": true
+    },
+    "libpangoxft-1.0-0": {
+      "source": "pango1.0",
+      "version": "1.52.1+ds-1ubuntu0.24.04.1",
+      "hasCode": true
+    },
+    "libpaper1": {
+      "source": "libpaper",
+      "version": "1.1.29build1",
+      "hasCode": true
+    },
+    "libpciaccess0": {
+      "source": "libpciaccess",
+      "version": "0.17-3ubuntu0.24.04.3",
+      "hasCode": true
+    },
+    "libpcre2-16-0": {
+      "source": "pcre2",
+      "version": "10.42-4ubuntu2.2",
+      "hasCode": true
+    },
+    "libpcre2-32-0": {
+      "source": "pcre2",
+      "version": "10.42-4ubuntu2.2",
+      "hasCode": true
+    },
+    "libpcre2-8-0": {
+      "source": "pcre2",
+      "version": "10.42-4ubuntu2.2",
+      "hasCode": true
+    },
+    "libpcre2-dev": {
+      "source": "pcre2",
+      "version": "10.42-4ubuntu2.2",
+      "hasCode": true
+    },
+    "libpcre2-posix3": {
+      "source": "pcre2",
+      "version": "10.42-4ubuntu2.2",
+      "hasCode": true
+    },
+    "libperl5.38t64": {
+      "source": "perl",
+      "version": "5.38.2-3.2ubuntu0.7",
+      "hasCode": true
+    },
+    "libpixman-1-0": {
+      "source": "pixman",
+      "version": "0.42.2-1build1",
+      "hasCode": true
+    },
+    "libpixman-1-dev": {
+      "source": "pixman",
+      "version": "0.42.2-1build1",
+      "hasCode": true
+    },
+    "libpkgconf3": {
+      "source": "pkgconf",
+      "version": "1.8.1-2build1",
+      "hasCode": true
+    },
+    "libpng-dev": {
+      "source": "libpng1.6",
+      "version": "1.6.43-5ubuntu0.7",
+      "hasCode": true
+    },
+    "libpng16-16t64": {
+      "source": "libpng1.6",
+      "version": "1.6.43-5ubuntu0.7",
+      "hasCode": true
+    },
+    "libproc2-0": {
+      "source": "procps",
+      "version": "2:4.0.4-4ubuntu3.3",
+      "hasCode": true
+    },
+    "libproxy1v5": {
+      "source": "libproxy",
+      "version": "0.5.4-4build1",
+      "hasCode": true
+    },
+    "libpsl-dev": {
+      "source": "libpsl",
+      "version": "0.21.2-1.1build1",
+      "hasCode": true
+    },
+    "libpsl5t64": {
+      "source": "libpsl",
+      "version": "0.21.2-1.1build1",
+      "hasCode": true
+    },
+    "libpthread-stubs0-dev": {
+      "source": "libpthread-stubs",
+      "version": "0.4-1build3",
+      "hasCode": false
+    },
+    "libpulse0": {
+      "source": "pulseaudio",
+      "version": "1:16.1+dfsg1-2ubuntu10.1",
+      "hasCode": true
+    },
+    "libpython3-stdlib": {
+      "source": "python3-defaults",
+      "version": "3.12.3-0ubuntu2.1",
+      "hasCode": false
+    },
+    "libpython3.12-minimal": {
+      "source": "python3.12",
+      "version": "3.12.3-1ubuntu0.18",
+      "hasCode": true
+    },
+    "libpython3.12-stdlib": {
+      "source": "python3.12",
+      "version": "3.12.3-1ubuntu0.18",
+      "hasCode": true
+    },
+    "libquadmath0": {
+      "source": "gcc-14",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "libraw1394-11": {
+      "source": "libraw1394",
+      "version": "2.1.2-2build3",
+      "hasCode": true
+    },
+    "libreadline8t64": {
+      "source": "readline",
+      "version": "8.2-4build1",
+      "hasCode": true
+    },
+    "librsvg2-2": {
+      "source": "librsvg",
+      "version": "2.58.0+dfsg-1ubuntu0.1",
+      "hasCode": true
+    },
+    "librtmp1": {
+      "source": "rtmpdump",
+      "version": "2.4+20151223.gitfa8646d.1-2build7",
+      "hasCode": true
+    },
+    "libsasl2-2": {
+      "source": "cyrus-sasl2",
+      "version": "2.1.28+dfsg1-5ubuntu3.2",
+      "hasCode": true
+    },
+    "libsasl2-modules-db": {
+      "source": "cyrus-sasl2",
+      "version": "2.1.28+dfsg1-5ubuntu3.2",
+      "hasCode": true
+    },
+    "libseccomp2": {
+      "source": "libseccomp",
+      "version": "2.5.5-1ubuntu3.1",
+      "hasCode": true
+    },
+    "libsecret-1-0": {
+      "source": "libsecret",
+      "version": "0.21.4-1build3",
+      "hasCode": true
+    },
+    "libsecret-common": {
+      "source": "libsecret",
+      "version": "0.21.4-1build3",
+      "hasCode": false
+    },
+    "libselinux1": {
+      "source": "libselinux",
+      "version": "3.5-2ubuntu2.1",
+      "hasCode": true
+    },
+    "libselinux1-dev": {
+      "source": "libselinux",
+      "version": "3.5-2ubuntu2.1",
+      "hasCode": true
+    },
+    "libsemanage-common": {
+      "source": "libsemanage",
+      "version": "3.5-1build5",
+      "hasCode": false
+    },
+    "libsemanage2": {
+      "source": "libsemanage",
+      "version": "3.5-1build5",
+      "hasCode": true
+    },
+    "libsensors-config": {
+      "source": "lm-sensors",
+      "version": "1:3.6.0-9build1",
+      "hasCode": false
+    },
+    "libsensors5": {
+      "source": "lm-sensors",
+      "version": "1:3.6.0-9build1",
+      "hasCode": true
+    },
+    "libsepol-dev": {
+      "source": "libsepol",
+      "version": "3.5-2build1",
+      "hasCode": true
+    },
+    "libsepol2": {
+      "source": "libsepol",
+      "version": "3.5-2build1",
+      "hasCode": true
+    },
+    "libsframe1": {
+      "source": "binutils",
+      "version": "2.42-4ubuntu2.12",
+      "hasCode": true
+    },
+    "libsharpyuv-dev": {
+      "source": "libwebp",
+      "version": "1.3.2-0.4build3",
+      "hasCode": true
+    },
+    "libsharpyuv0": {
+      "source": "libwebp",
+      "version": "1.3.2-0.4build3",
+      "hasCode": true
+    },
+    "libshout3": {
+      "source": "libshout",
+      "version": "2.4.6-1build2",
+      "hasCode": true
+    },
+    "libslang2": {
+      "source": "slang2",
+      "version": "2.3.3-3ubuntu0.1",
+      "hasCode": true
+    },
+    "libsm-dev": {
+      "source": "libsm",
+      "version": "2:1.2.3-1build3",
+      "hasCode": true
+    },
+    "libsm6": {
+      "source": "libsm",
+      "version": "2:1.2.3-1build3",
+      "hasCode": true
+    },
+    "libsmartcols1": {
+      "source": "util-linux",
+      "version": "2.39.3-9ubuntu6.7",
+      "hasCode": true
+    },
+    "libsndfile1": {
+      "source": "libsndfile",
+      "version": "1.2.2-1ubuntu5.24.04.3",
+      "hasCode": true
+    },
+    "libsoup-3.0-0": {
+      "source": "libsoup3",
+      "version": "3.4.4-5ubuntu0.11",
+      "hasCode": true
+    },
+    "libsoup-3.0-common": {
+      "source": "libsoup3",
+      "version": "3.4.4-5ubuntu0.11",
+      "hasCode": false
+    },
+    "libsoup-3.0-dev": {
+      "source": "libsoup3",
+      "version": "3.4.4-5ubuntu0.11",
+      "hasCode": true
+    },
+    "libspectre1": {
+      "source": "libspectre",
+      "version": "0.2.12-1build2",
+      "hasCode": true
+    },
+    "libspeex1": {
+      "source": "speex",
+      "version": "1.2.1-2ubuntu2.24.04.2",
+      "hasCode": true
+    },
+    "libsqlite3-0": {
+      "source": "sqlite3",
+      "version": "3.45.1-1ubuntu2.12",
+      "hasCode": true
+    },
+    "libsqlite3-dev": {
+      "source": "sqlite3",
+      "version": "3.45.1-1ubuntu2.12",
+      "hasCode": true
+    },
+    "libss2": {
+      "source": "e2fsprogs",
+      "version": "1.47.0-2.4~exp1ubuntu4.1",
+      "hasCode": true
+    },
+    "libssh-4": {
+      "source": "libssh",
+      "version": "0.10.6-2ubuntu0.6",
+      "hasCode": true
+    },
+    "libssl-dev": {
+      "source": "openssl",
+      "version": "3.0.13-0ubuntu3.18",
+      "hasCode": true
+    },
+    "libssl3t64": {
+      "source": "openssl",
+      "version": "3.0.13-0ubuntu3.18",
+      "hasCode": true
+    },
+    "libstartup-notification0": {
+      "source": "startup-notification",
+      "version": "0.12-6build3",
+      "hasCode": true
+    },
+    "libstdc++-13-dev": {
+      "source": "gcc-13",
+      "version": "13.3.0-6ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "libstdc++6": {
+      "source": "gcc-14",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "libsysprof-capture-4-dev": {
+      "source": "sysprof",
+      "version": "46.0-1build1",
+      "hasCode": true
+    },
+    "libsystemd0": {
+      "source": "systemd",
+      "version": "255.4-1ubuntu8.19",
+      "hasCode": true
+    },
+    "libtag1v5": {
+      "source": "taglib",
+      "version": "1.13.1-1ubuntu0.1",
+      "hasCode": false
+    },
+    "libtag1v5-vanilla": {
+      "source": "taglib",
+      "version": "1.13.1-1ubuntu0.1",
+      "hasCode": true
+    },
+    "libtasn1-6": {
+      "source": "libtasn1-6",
+      "version": "4.19.0-3ubuntu0.24.04.2",
+      "hasCode": true
+    },
+    "libtcl8.6": {
+      "source": "tcl8.6",
+      "version": "8.6.14+dfsg-1build1",
+      "hasCode": true
+    },
+    "libtext-iconv-perl": {
+      "source": "libtext-iconv-perl",
+      "version": "1.7-8build3",
+      "hasCode": true
+    },
+    "libthai-data": {
+      "source": "libthai",
+      "version": "0.1.29-2build1",
+      "hasCode": false
+    },
+    "libthai-dev": {
+      "source": "libthai",
+      "version": "0.1.29-2build1",
+      "hasCode": true
+    },
+    "libthai0": {
+      "source": "libthai",
+      "version": "0.1.29-2build1",
+      "hasCode": true
+    },
+    "libtheora0": {
+      "source": "libtheora",
+      "version": "1.1.1+dfsg.1-16.1build3",
+      "hasCode": true
+    },
+    "libtiff-dev": {
+      "source": "tiff",
+      "version": "4.5.1+git230720-4ubuntu2.7",
+      "hasCode": true
+    },
+    "libtiff6": {
+      "source": "tiff",
+      "version": "4.5.1+git230720-4ubuntu2.7",
+      "hasCode": true
+    },
+    "libtiffxx6": {
+      "source": "tiff",
+      "version": "4.5.1+git230720-4ubuntu2.7",
+      "hasCode": true
+    },
+    "libtinfo6": {
+      "source": "ncurses",
+      "version": "6.4+20240113-1ubuntu2.2",
+      "hasCode": true
+    },
+    "libtsan2": {
+      "source": "gcc-14",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "libtwolame0": {
+      "source": "twolame",
+      "version": "0.4.0-2build3",
+      "hasCode": true
+    },
+    "libubsan1": {
+      "source": "gcc-14",
+      "version": "14.2.0-4ubuntu2~24.04.2",
+      "hasCode": true
+    },
+    "libudev1": {
+      "source": "systemd",
+      "version": "255.4-1ubuntu8.19",
+      "hasCode": true
+    },
+    "libunistring5": {
+      "source": "libunistring",
+      "version": "1.1-2build1.1",
+      "hasCode": true
+    },
+    "libunwind8": {
+      "source": "libunwind",
+      "version": "1.6.2-3build1.1",
+      "hasCode": true
+    },
+    "libuuid1": {
+      "source": "util-linux",
+      "version": "2.39.3-9ubuntu6.7",
+      "hasCode": true
+    },
+    "libv4l-0t64": {
+      "source": "v4l-utils",
+      "version": "1.26.1-4build3",
+      "hasCode": true
+    },
+    "libv4lconvert0t64": {
+      "source": "v4l-utils",
+      "version": "1.26.1-4build3",
+      "hasCode": true
+    },
+    "libvisual-0.4-0": {
+      "source": "libvisual",
+      "version": "0.4.2-2build1",
+      "hasCode": true
+    },
+    "libvorbis0a": {
+      "source": "libvorbis",
+      "version": "1.3.7-1build3",
+      "hasCode": true
+    },
+    "libvorbisenc2": {
+      "source": "libvorbis",
+      "version": "1.3.7-1build3",
+      "hasCode": true
+    },
+    "libvpx9": {
+      "source": "libvpx",
+      "version": "1.14.0-1ubuntu2.3",
+      "hasCode": true
+    },
+    "libvulkan1": {
+      "source": "vulkan-loader",
+      "version": "1.3.275.0-1build1",
+      "hasCode": true
+    },
+    "libwavpack1": {
+      "source": "wavpack",
+      "version": "5.6.0-1build1",
+      "hasCode": true
+    },
+    "libwayland-bin": {
+      "source": "wayland",
+      "version": "1.22.0-2.1build1",
+      "hasCode": true
+    },
+    "libwayland-client0": {
+      "source": "wayland",
+      "version": "1.22.0-2.1build1",
+      "hasCode": true
+    },
+    "libwayland-cursor0": {
+      "source": "wayland",
+      "version": "1.22.0-2.1build1",
+      "hasCode": true
+    },
+    "libwayland-dev": {
+      "source": "wayland",
+      "version": "1.22.0-2.1build1",
+      "hasCode": true
+    },
+    "libwayland-egl1": {
+      "source": "wayland",
+      "version": "1.22.0-2.1build1",
+      "hasCode": true
+    },
+    "libwayland-server0": {
+      "source": "wayland",
+      "version": "1.22.0-2.1build1",
+      "hasCode": true
+    },
+    "libwebkit2gtk-4.1-0": {
+      "source": "webkit2gtk",
+      "version": "2.52.6-0ubuntu0.24.04.2",
+      "hasCode": true
+    },
+    "libwebkit2gtk-4.1-dev": {
+      "source": "webkit2gtk",
+      "version": "2.52.6-0ubuntu0.24.04.2",
+      "hasCode": true
+    },
+    "libwebp-dev": {
+      "source": "libwebp",
+      "version": "1.3.2-0.4build3",
+      "hasCode": true
+    },
+    "libwebp7": {
+      "source": "libwebp",
+      "version": "1.3.2-0.4build3",
+      "hasCode": true
+    },
+    "libwebpdecoder3": {
+      "source": "libwebp",
+      "version": "1.3.2-0.4build3",
+      "hasCode": true
+    },
+    "libwebpdemux2": {
+      "source": "libwebp",
+      "version": "1.3.2-0.4build3",
+      "hasCode": true
+    },
+    "libwebpmux3": {
+      "source": "libwebp",
+      "version": "1.3.2-0.4build3",
+      "hasCode": true
+    },
+    "libx11-6": {
+      "source": "libx11",
+      "version": "2:1.8.7-1ubuntu0.1",
+      "hasCode": true
+    },
+    "libx11-data": {
+      "source": "libx11",
+      "version": "2:1.8.7-1ubuntu0.1",
+      "hasCode": false
+    },
+    "libx11-dev": {
+      "source": "libx11",
+      "version": "2:1.8.7-1ubuntu0.1",
+      "hasCode": true
+    },
+    "libx11-xcb1": {
+      "source": "libx11",
+      "version": "2:1.8.7-1ubuntu0.1",
+      "hasCode": true
+    },
+    "libxau-dev": {
+      "source": "libxau",
+      "version": "1:1.0.9-1build6",
+      "hasCode": true
+    },
+    "libxau6": {
+      "source": "libxau",
+      "version": "1:1.0.9-1build6",
+      "hasCode": true
+    },
+    "libxaw7": {
+      "source": "libxaw",
+      "version": "2:1.0.14-1build2",
+      "hasCode": true
+    },
+    "libxcb-dri3-0": {
+      "source": "libxcb",
+      "version": "1.15-1ubuntu2",
+      "hasCode": true
+    },
+    "libxcb-glx0": {
+      "source": "libxcb",
+      "version": "1.15-1ubuntu2",
+      "hasCode": true
+    },
+    "libxcb-present0": {
+      "source": "libxcb",
+      "version": "1.15-1ubuntu2",
+      "hasCode": true
+    },
+    "libxcb-randr0": {
+      "source": "libxcb",
+      "version": "1.15-1ubuntu2",
+      "hasCode": true
+    },
+    "libxcb-render0": {
+      "source": "libxcb",
+      "version": "1.15-1ubuntu2",
+      "hasCode": true
+    },
+    "libxcb-render0-dev": {
+      "source": "libxcb",
+      "version": "1.15-1ubuntu2",
+      "hasCode": true
+    },
+    "libxcb-shm0": {
+      "source": "libxcb",
+      "version": "1.15-1ubuntu2",
+      "hasCode": true
+    },
+    "libxcb-shm0-dev": {
+      "source": "libxcb",
+      "version": "1.15-1ubuntu2",
+      "hasCode": true
+    },
+    "libxcb-sync1": {
+      "source": "libxcb",
+      "version": "1.15-1ubuntu2",
+      "hasCode": true
+    },
+    "libxcb-util1": {
+      "source": "xcb-util",
+      "version": "0.4.0-1build3",
+      "hasCode": true
+    },
+    "libxcb-xfixes0": {
+      "source": "libxcb",
+      "version": "1.15-1ubuntu2",
+      "hasCode": true
+    },
+    "libxcb1": {
+      "source": "libxcb",
+      "version": "1.15-1ubuntu2",
+      "hasCode": true
+    },
+    "libxcb1-dev": {
+      "source": "libxcb",
+      "version": "1.15-1ubuntu2",
+      "hasCode": true
+    },
+    "libxcomposite-dev": {
+      "source": "libxcomposite",
+      "version": "1:0.4.5-1build3",
+      "hasCode": true
+    },
+    "libxcomposite1": {
+      "source": "libxcomposite",
+      "version": "1:0.4.5-1build3",
+      "hasCode": true
+    },
+    "libxcursor-dev": {
+      "source": "libxcursor",
+      "version": "1:1.2.1-1build1",
+      "hasCode": true
+    },
+    "libxcursor1": {
+      "source": "libxcursor",
+      "version": "1:1.2.1-1build1",
+      "hasCode": true
+    },
+    "libxdamage-dev": {
+      "source": "libxdamage",
+      "version": "1:1.1.6-1build1",
+      "hasCode": true
+    },
+    "libxdamage1": {
+      "source": "libxdamage",
+      "version": "1:1.1.6-1build1",
+      "hasCode": true
+    },
+    "libxdmcp-dev": {
+      "source": "libxdmcp",
+      "version": "1:1.1.3-0ubuntu6",
+      "hasCode": true
+    },
+    "libxdmcp6": {
+      "source": "libxdmcp",
+      "version": "1:1.1.3-0ubuntu6",
+      "hasCode": true
+    },
+    "libxdo3": {
+      "source": "xdotool",
+      "version": "1:3.20160805.1-5build1",
+      "hasCode": true
+    },
+    "libxext-dev": {
+      "source": "libxext",
+      "version": "2:1.3.4-1build2",
+      "hasCode": true
+    },
+    "libxext6": {
+      "source": "libxext",
+      "version": "2:1.3.4-1build2",
+      "hasCode": true
+    },
+    "libxfixes-dev": {
+      "source": "libxfixes",
+      "version": "1:6.0.0-2build1",
+      "hasCode": true
+    },
+    "libxfixes3": {
+      "source": "libxfixes",
+      "version": "1:6.0.0-2build1",
+      "hasCode": true
+    },
+    "libxfont2": {
+      "source": "libxfont",
+      "version": "1:2.0.6-1+deb13u1build0.24.04.2",
+      "hasCode": true
+    },
+    "libxft-dev": {
+      "source": "xft",
+      "version": "2.3.6-1build1",
+      "hasCode": true
+    },
+    "libxft2": {
+      "source": "xft",
+      "version": "2.3.6-1build1",
+      "hasCode": true
+    },
+    "libxi-dev": {
+      "source": "libxi",
+      "version": "2:1.8.1-1ubuntu0.2",
+      "hasCode": true
+    },
+    "libxi6": {
+      "source": "libxi",
+      "version": "2:1.8.1-1ubuntu0.2",
+      "hasCode": true
+    },
+    "libxinerama-dev": {
+      "source": "libxinerama",
+      "version": "2:1.1.4-3build1",
+      "hasCode": true
+    },
+    "libxinerama1": {
+      "source": "libxinerama",
+      "version": "2:1.1.4-3build1",
+      "hasCode": true
+    },
+    "libxkbcommon-dev": {
+      "source": "libxkbcommon",
+      "version": "1.6.0-1build1",
+      "hasCode": true
+    },
+    "libxkbcommon0": {
+      "source": "libxkbcommon",
+      "version": "1.6.0-1build1",
+      "hasCode": true
+    },
+    "libxkbfile1": {
+      "source": "libxkbfile",
+      "version": "1:1.1.0-1build4",
+      "hasCode": true
+    },
+    "libxml2": {
+      "source": "libxml2",
+      "version": "2.9.14+dfsg-1.3ubuntu3.10",
+      "hasCode": true
+    },
+    "libxmu6": {
+      "source": "libxmu",
+      "version": "2:1.1.3-3build2",
+      "hasCode": true
+    },
+    "libxmuu1": {
+      "source": "libxmu",
+      "version": "2:1.1.3-3build2",
+      "hasCode": true
+    },
+    "libxpm4": {
+      "source": "libxpm",
+      "version": "1:3.5.17-1ubuntu0.24.04.2",
+      "hasCode": true
+    },
+    "libxrandr-dev": {
+      "source": "libxrandr",
+      "version": "2:1.5.2-2build1",
+      "hasCode": true
+    },
+    "libxrandr2": {
+      "source": "libxrandr",
+      "version": "2:1.5.2-2build1",
+      "hasCode": true
+    },
+    "libxrender-dev": {
+      "source": "libxrender",
+      "version": "1:0.9.10-1.1ubuntu0.1",
+      "hasCode": true
+    },
+    "libxrender1": {
+      "source": "libxrender",
+      "version": "1:0.9.10-1.1ubuntu0.1",
+      "hasCode": true
+    },
+    "libxshmfence1": {
+      "source": "libxshmfence",
+      "version": "1.3-1build5",
+      "hasCode": true
+    },
+    "libxslt1.1": {
+      "source": "libxslt",
+      "version": "1.1.39-0exp1ubuntu0.24.04.3",
+      "hasCode": true
+    },
+    "libxt6t64": {
+      "source": "libxt",
+      "version": "1:1.2.1-1.2build1",
+      "hasCode": true
+    },
+    "libxtables12": {
+      "source": "iptables",
+      "version": "1.8.10-3ubuntu2",
+      "hasCode": true
+    },
+    "libxtst-dev": {
+      "source": "libxtst",
+      "version": "2:1.2.6-1+omni1",
+      "hasCode": true
+    },
+    "libxtst6": {
+      "source": "libxtst",
+      "version": "2:1.2.6-1+omni1",
+      "hasCode": true
+    },
+    "libxxf86vm1": {
+      "source": "libxxf86vm",
+      "version": "1:1.1.4-1build4",
+      "hasCode": true
+    },
+    "libxxhash0": {
+      "source": "xxhash",
+      "version": "0.8.2-2build1",
+      "hasCode": true
+    },
+    "libzstd-dev": {
+      "source": "libzstd",
+      "version": "1.5.5+dfsg2-2ubuntu0.1",
+      "hasCode": true
+    },
+    "libzstd1": {
+      "source": "libzstd",
+      "version": "1.5.5+dfsg2-2ubuntu0.1",
+      "hasCode": true
+    },
+    "linux-libc-dev": {
+      "source": "linux",
+      "version": "6.8.0-155.155",
+      "hasCode": false
+    },
+    "login": {
+      "source": "shadow",
+      "version": "1:4.13+dfsg1-4ubuntu3.2",
+      "hasCode": true
+    },
+    "logsave": {
+      "source": "e2fsprogs",
+      "version": "1.47.0-2.4~exp1ubuntu4.1",
+      "hasCode": true
+    },
+    "lto-disabled-list": {
+      "source": "lto-disabled-list",
+      "version": "47",
+      "hasCode": false
+    },
+    "make": {
+      "source": "make-dfsg",
+      "version": "4.3-4.1build2",
+      "hasCode": true
+    },
+    "mawk": {
+      "source": "mawk",
+      "version": "1.3.4.20240123-1build1",
+      "hasCode": true
+    },
+    "media-types": {
+      "source": "media-types",
+      "version": "10.1.0",
+      "hasCode": false
+    },
+    "mesa-libgallium": {
+      "source": "mesa",
+      "version": "25.2.8-0ubuntu0.24.04.5",
+      "hasCode": true
+    },
+    "mount": {
+      "source": "util-linux",
+      "version": "2.39.3-9ubuntu6.7",
+      "hasCode": true
+    },
+    "ncurses-base": {
+      "source": "ncurses",
+      "version": "6.4+20240113-1ubuntu2.2",
+      "hasCode": false
+    },
+    "ncurses-bin": {
+      "source": "ncurses",
+      "version": "6.4+20240113-1ubuntu2.2",
+      "hasCode": true
+    },
+    "netbase": {
+      "source": "netbase",
+      "version": "6.4",
+      "hasCode": false
+    },
+    "openbox": {
+      "source": "openbox",
+      "version": "3.6.1-12build5",
+      "hasCode": true
+    },
+    "openssl": {
+      "source": "openssl",
+      "version": "3.0.13-0ubuntu3.18",
+      "hasCode": true
+    },
+    "pango1.0-tools": {
+      "source": "pango1.0",
+      "version": "1.52.1+ds-1ubuntu0.24.04.1",
+      "hasCode": true
+    },
+    "passwd": {
+      "source": "shadow",
+      "version": "1:4.13+dfsg1-4ubuntu3.2",
+      "hasCode": true
+    },
+    "patch": {
+      "source": "patch",
+      "version": "2.7.6-7ubuntu0.24.04.1",
+      "hasCode": true
+    },
+    "perl": {
+      "source": "perl",
+      "version": "5.38.2-3.2ubuntu0.7",
+      "hasCode": true
+    },
+    "perl-base": {
+      "source": "perl",
+      "version": "5.38.2-3.2ubuntu0.7",
+      "hasCode": true
+    },
+    "perl-modules-5.38": {
+      "source": "perl",
+      "version": "5.38.2-3.2ubuntu0.7",
+      "hasCode": true
+    },
+    "pkg-config": {
+      "source": "pkgconf",
+      "version": "1.8.1-2build1",
+      "hasCode": false
+    },
+    "pkgconf": {
+      "source": "pkgconf",
+      "version": "1.8.1-2build1",
+      "hasCode": true
+    },
+    "pkgconf-bin": {
+      "source": "pkgconf",
+      "version": "1.8.1-2build1",
+      "hasCode": true
+    },
+    "poppler-data": {
+      "source": "poppler-data",
+      "version": "0.4.12-1",
+      "hasCode": false
+    },
+    "procps": {
+      "source": "procps",
+      "version": "2:4.0.4-4ubuntu3.3",
+      "hasCode": true
+    },
+    "python3": {
+      "source": "python3-defaults",
+      "version": "3.12.3-0ubuntu2.1",
+      "hasCode": true
+    },
+    "python3-gi": {
+      "source": "pygobject",
+      "version": "3.48.2-1",
+      "hasCode": true
+    },
+    "python3-minimal": {
+      "source": "python3-defaults",
+      "version": "3.12.3-0ubuntu2.1",
+      "hasCode": true
+    },
+    "python3-packaging": {
+      "source": "python-packaging",
+      "version": "24.0-1",
+      "hasCode": true
+    },
+    "python3.12": {
+      "source": "python3.12",
+      "version": "3.12.3-1ubuntu0.18",
+      "hasCode": true
+    },
+    "python3.12-minimal": {
+      "source": "python3.12",
+      "version": "3.12.3-1ubuntu0.18",
+      "hasCode": true
+    },
+    "readline-common": {
+      "source": "readline",
+      "version": "8.2-4build1",
+      "hasCode": false
+    },
+    "rpcsvc-proto": {
+      "source": "rpcsvc-proto",
+      "version": "1.4.2-0ubuntu7",
+      "hasCode": true
+    },
+    "sed": {
+      "source": "sed",
+      "version": "4.9-2ubuntu0.24.04.1",
+      "hasCode": true
+    },
+    "sensible-utils": {
+      "source": "sensible-utils",
+      "version": "0.0.22",
+      "hasCode": true
+    },
+    "session-migration": {
+      "source": "session-migration",
+      "version": "0.3.9build1",
+      "hasCode": true
+    },
+    "sgml-base": {
+      "source": "sgml-base",
+      "version": "1.31",
+      "hasCode": true
+    },
+    "shared-mime-info": {
+      "source": "shared-mime-info",
+      "version": "2.4-4",
+      "hasCode": true
+    },
+    "sudo": {
+      "source": "sudo",
+      "version": "1.9.15p5-3ubuntu5.24.04.5",
+      "hasCode": true
+    },
+    "sysvinit-utils": {
+      "source": "sysvinit",
+      "version": "3.08-6ubuntu3",
+      "hasCode": true
+    },
+    "tar": {
+      "source": "tar",
+      "version": "1.35+dfsg-3ubuntu0.5",
+      "hasCode": true
+    },
+    "tcl": {
+      "source": "tcltk-defaults",
+      "version": "8.6.14build1",
+      "hasCode": true
+    },
+    "tcl8.6": {
+      "source": "tcl8.6",
+      "version": "8.6.14+dfsg-1build1",
+      "hasCode": true
+    },
+    "tzdata": {
+      "source": "tzdata",
+      "version": "2026f-0ubuntu0.24.04.1",
+      "hasCode": false
+    },
+    "ubuntu-keyring": {
+      "source": "ubuntu-keyring",
+      "version": "2023.11.28.1",
+      "hasCode": false
+    },
+    "ubuntu-mono": {
+      "source": "ubuntu-themes",
+      "version": "24.04-0ubuntu1",
+      "hasCode": false
+    },
+    "ucf": {
+      "source": "ucf",
+      "version": "3.0043+nmu1",
+      "hasCode": true
+    },
+    "unminimize": {
+      "source": "unminimize",
+      "version": "0.2.1",
+      "hasCode": true
+    },
+    "unzip": {
+      "source": "unzip",
+      "version": "6.0-28ubuntu4.1",
+      "hasCode": true
+    },
+    "util-linux": {
+      "source": "util-linux",
+      "version": "2.39.3-9ubuntu6.7",
+      "hasCode": true
+    },
+    "uuid-dev": {
+      "source": "util-linux",
+      "version": "2.39.3-9ubuntu6.7",
+      "hasCode": true
+    },
+    "wayland-protocols": {
+      "source": "wayland-protocols",
+      "version": "1.45-1~ubuntu0.24.04.2",
+      "hasCode": false
+    },
+    "wmctrl": {
+      "source": "wmctrl",
+      "version": "1.07-7ubuntu3",
+      "hasCode": true
+    },
+    "x11-common": {
+      "source": "xorg",
+      "version": "1:7.7+23ubuntu3",
+      "hasCode": true
+    },
+    "x11-xkb-utils": {
+      "source": "x11-xkb-utils",
+      "version": "7.7+8build2",
+      "hasCode": true
+    },
+    "x11proto-dev": {
+      "source": "xorgproto",
+      "version": "2023.2-1",
+      "hasCode": false
+    },
+    "xauth": {
+      "source": "xauth",
+      "version": "1:1.1.2-1build1",
+      "hasCode": true
+    },
+    "xdg-dbus-proxy": {
+      "source": "xdg-dbus-proxy",
+      "version": "0.1.5-1ubuntu0.2",
+      "hasCode": true
+    },
+    "xdotool": {
+      "source": "xdotool",
+      "version": "1:3.20160805.1-5build1",
+      "hasCode": true
+    },
+    "xfonts-encodings": {
+      "source": "xfonts-encodings",
+      "version": "1:1.0.5-0ubuntu2",
+      "hasCode": false
+    },
+    "xfonts-utils": {
+      "source": "xfonts-utils",
+      "version": "1:7.7+6build3",
+      "hasCode": true
+    },
+    "xkb-data": {
+      "source": "xkeyboard-config",
+      "version": "2.41-2ubuntu1.1",
+      "hasCode": false
+    },
+    "xml-core": {
+      "source": "xml-core",
+      "version": "0.19",
+      "hasCode": true
+    },
+    "xorg-sgml-doctools": {
+      "source": "xorg-sgml-doctools",
+      "version": "1:1.11-1.1",
+      "hasCode": false
+    },
+    "xserver-common": {
+      "source": "xorg-server",
+      "version": "2:21.1.12-1ubuntu1.9",
+      "hasCode": false
+    },
+    "xtrans-dev": {
+      "source": "xtrans",
+      "version": "1.4.0-1",
+      "hasCode": true
+    },
+    "xvfb": {
+      "source": "xorg-server",
+      "version": "2:21.1.12-1ubuntu1.9",
+      "hasCode": true
+    },
+    "xz-utils": {
+      "source": "xz-utils",
+      "version": "5.6.1+really5.4.5-1ubuntu0.4",
+      "hasCode": true
+    },
+    "zip": {
+      "source": "zip",
+      "version": "3.0-13ubuntu0.3",
+      "hasCode": true
+    },
+    "zlib1g": {
+      "source": "zlib",
+      "version": "1:1.3.dfsg-3.1ubuntu2.3",
+      "hasCode": true
+    },
+    "zlib1g-dev": {
+      "source": "zlib",
+      "version": "1:1.3.dfsg-3.1ubuntu2.3",
+      "hasCode": true
+    }
+  }
+}
