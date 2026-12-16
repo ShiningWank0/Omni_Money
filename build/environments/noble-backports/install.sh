@@ -28,7 +28,8 @@ while read -r source baseline version pool digest patch; do
     done < <(awk -v src="$source" '$1 == "installed" && $2 == src {print $3, $4, $5}' /tmp/noble-installed.tsv)
     "$found" || { echo "No installed packages from $source" >&2; exit 1; }
 done < "$inputs/sources.tsv"
-dpkg -i "${target_debs[@]}"
+# The source list may be empty when every rebuild has an official Noble fix.
+if ((${#target_debs[@]})); then dpkg -i "${target_debs[@]}"; fi
 apt-get check
 audit=$(dpkg --audit)
 [[ -z "$audit" ]] || { echo "$audit" >&2; exit 1; }
@@ -81,6 +82,7 @@ tar 1.35+dfsg-3ubuntu0.5
 patch 2.7.6-7ubuntu0.24.04.1
 pango1.0 1.52.1+ds-1ubuntu0.24.04.1
 sudo 1.9.15p5-3ubuntu5.24.04.5
+libxtst 2:1.2.3-1.1ubuntu0.1
 EOF
 rm /tmp/noble-installed.tsv
 
@@ -138,6 +140,8 @@ binutils 2.42-4ubuntu2.12
 libbinutils 2.42-4ubuntu2.12
 libgprofng0 2.42-4ubuntu2.12
 sudo 1.9.15p5-3ubuntu5.24.04.5
+libxtst6 2:1.2.3-1.1ubuntu0.1
+libxtst-dev 2:1.2.3-1.1ubuntu0.1
 EOF
 
 pkg-config --modversion xi xtst harfbuzz sqlite3 > "$inventory/backport-sources/pkg-config-versions.txt"
