@@ -155,3 +155,22 @@ test('an unexpected marker header is rejected before any report is posted', asyn
     /Invalid report marker header/);
   assert.equal(state.writes.length, 0);
 });
+
+test('a reduced budget bounds writes and an alias continues an earlier Bot issue without a duplicate', async () => {
+  const findings = Array.from({ length: 6 }, (_, number) => entry(number));
+  const { api, state } = mockAPI();
+  const result = await publish(api, findings, runURL, render, { ...options, budget: 3 });
+  assert.ok(state.writes.length <= 3);
+  assert.equal(result.created + result.updated, state.writes.length);
+  await assert.rejects(publish(api, findings, runURL, render, { ...options, budget: 26 }), /invalid publication budget/);
+  const earlier = { number: 77, state: 'open', user: bot, title: '[Bot] earlier unit', body: 'legacy body' };
+  const other = mockAPI([earlier]);
+  const item = entry(99);
+  const aliased = { ...options, aliases: new Map([[item.key, earlier]]), adoptionNotice: 'unit changed' };
+  assert.equal((await publish(other.api, [item], runURL, render, aliased)).updated, 1);
+  assert.equal(other.state.issues.length, 1, 'the alias receives the report instead of a new issue');
+  assert.match(other.state.comments.get(77)[0].body, /^unit changed/);
+  assert.equal((await publish(other.api, [item], runURL, render, aliased)).unchanged, 1);
+  await assert.rejects(publish(other.api, [item], runURL, render, { ...options,
+    aliases: new Map([[item.key, { ...earlier, user: { login: 'someone' } }]]) }), /Invalid reporting alias/);
+});

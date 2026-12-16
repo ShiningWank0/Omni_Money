@@ -104,7 +104,7 @@ export function githubClient(token, repository, fetcher = fetch) {
   };
 }
 
-async function list(api, path) {
+export async function list(api, path) {
   const all = [];
   for (let page = 1; ; page++) {
     if (page > 100) throw new Error('GitHub pagination limit reached');
@@ -115,7 +115,7 @@ async function list(api, path) {
   }
 }
 
-const mutationLimit = 25;
+export const mutationLimit = 25;
 // Reserve room below GitHub's issue/comment body limit, including UTF-8 text.
 const bodyLimit = 60_000;
 const botView = view => ({ ...view,
@@ -196,14 +196,24 @@ async function publishQueued(api, findings, runURL, renderEntry, options, issues
     const view = botView(renderEntry(entry, runURL));
     if (target) view.body += `\n\n既存のDependabot更新候補 [PR #${target.number}](${runURL.split('/actions/')[0]}/pull/${target.number}) へ検査結果を集約します。修正の適用可否は当該PRの検証で確認してください。`;
     if (Buffer.byteLength(view.body) > bodyLimit) throw new Error('A finding is too large to report completely');
+    // An alias is an earlier Bot issue that takes over this key (for example
+    // after a change of the reporting unit). It is used only until an issue
+    // carries the key's own marker.
+    const alias = options.aliases?.get(entry.key);
+    if (alias && (alias.user?.login !== 'github-actions[bot]' || !Number.isSafeInteger(alias.number) || alias.number <= 0)) {
+      throw new Error('Invalid reporting alias');
+    }
     const existing = target || regular.find(issue => issue.state !== 'closed' && issue.body?.includes(view.marker)) ||
-      regular.find(issue => issue.body?.includes(view.marker));
-    if (existing && (await latestReport(api, existing, view.marker))?.includes(view.revision)) result.unchanged++;
-    else tasks.push({ entry, view, existing });
+      regular.find(issue => issue.body?.includes(view.marker)) || alias;
+    const latest = existing && await latestReport(api, existing, view.marker);
+    if (latest?.includes(view.revision)) result.unchanged++;
+    else tasks.push({ entry, view, existing, adopted: Boolean(alias && existing === alias && !latest?.includes(view.marker)) });
   }
   tasks.sort((a, b) => (priority.get(a.entry.key) ?? Infinity) - (priority.get(b.entry.key) ?? Infinity));
   let plan;
-  for (let count = Math.min(tasks.length, mutationLimit); count >= 0; count--) {
+  const budget = options.budget ?? mutationLimit;
+  if (!Number.isSafeInteger(budget) || budget < 0 || budget > mutationLimit) throw new Error('invalid publication budget');
+  for (let count = Math.min(tasks.length, budget); count >= 0; count--) {
     const pending = tasks.slice(count), pages = backlogPages(scope, pending, runURL);
     const activePageCount = pages.length;
     for (const page of backlog.keys()) if (page > activePageCount) pages.push(backlogView(scope, page, [], runURL));
@@ -211,7 +221,7 @@ async function publishQueued(api, findings, runURL, renderEntry, options, issues
       const page = Number(view.marker.match(/:(\d+) -->$/)[1]);
       return { view, existing: backlog.get(page)?.issue, latest: backlog.get(page)?.latest };
     }).filter(item => !item.latest?.includes(item.view.revision));
-    if (count + updates.length <= mutationLimit) { plan = { count, pending, updates }; break; }
+    if (count + updates.length <= budget) { plan = { count, pending, updates }; break; }
   }
   if (!plan) throw new Error('Reporting backlog exceeds the publication budget; findings were not fully delivered');
   // Persist deferred details before individual writes. An interrupted publication
@@ -225,13 +235,14 @@ async function publishQueued(api, findings, runURL, renderEntry, options, issues
       result.created++;
     }
   }
-  for (const { view, existing } of tasks.slice(0, plan.count)) {
+  for (const { view, existing, adopted } of tasks.slice(0, plan.count)) {
     if (!existing || existing.state === 'closed') {
       await api('POST', 'issues', { title: view.title, body: existing
         ? `${view.body}\n\n終了済みIssue #${existing.number} から検査結果が変化しています。` : view.body });
       result.created++;
     } else {
-      await api('POST', `issues/${existing.number}/comments`, { body: `検査結果に変更があります。\n\n${view.body}` });
+      const lead = adopted && options.adoptionNotice ? options.adoptionNotice : '検査結果に変更があります。';
+      await api('POST', `issues/${existing.number}/comments`, { body: `${lead}\n\n${view.body}` });
       result.updated++;
     }
   }
