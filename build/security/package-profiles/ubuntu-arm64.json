@@ -2,7 +2,7 @@
   "schema": 1,
   "environment": "ubuntu",
   "arch": "arm64",
-  "image": "ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:9acf4466eee65c3758305dd659da59660eff941e81d1dec646c84fda3ab19a35",
+  "image": "ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:86fbc3607d48554d91bc06b831e91604f828a1754121c69e5334842cd33c1d69",
   "packages": {
     "adwaita-icon-theme": {
       "source": "adwaita-icon-theme",
@@ -166,12 +166,12 @@
     },
     "dpkg": {
       "source": "dpkg",
-      "version": "1.22.6ubuntu6.6",
+      "version": "1.22.6ubuntu6.7",
       "hasCode": true
     },
     "dpkg-dev": {
       "source": "dpkg",
-      "version": "1.22.6ubuntu6.6",
+      "version": "1.22.6ubuntu6.7",
       "hasCode": true
     },
     "e2fsprogs": {
@@ -406,7 +406,7 @@
     },
     "gstreamer1.0-plugins-base": {
       "source": "gst-plugins-base1.0",
-      "version": "1.24.2-1ubuntu0.8",
+      "version": "1.24.2-1ubuntu0.9",
       "hasCode": true
     },
     "gstreamer1.0-plugins-good": {
@@ -801,7 +801,7 @@
     },
     "libdpkg-perl": {
       "source": "dpkg",
-      "version": "1.22.6ubuntu6.6",
+      "version": "1.22.6ubuntu6.7",
       "hasCode": true
     },
     "libdrm-amdgpu1": {
@@ -1166,12 +1166,12 @@
     },
     "libgstreamer-gl1.0-0": {
       "source": "gst-plugins-base1.0",
-      "version": "1.24.2-1ubuntu0.8",
+      "version": "1.24.2-1ubuntu0.9",
       "hasCode": true
     },
     "libgstreamer-plugins-base1.0-0": {
       "source": "gst-plugins-base1.0",
-      "version": "1.24.2-1ubuntu0.8",
+      "version": "1.24.2-1ubuntu0.9",
       "hasCode": true
     },
     "libgstreamer-plugins-good1.0-0": {
@@ -1711,7 +1711,7 @@
     },
     "libperl5.38t64": {
       "source": "perl",
-      "version": "5.38.2-3.2ubuntu0.7",
+      "version": "5.38.2-3.2ubuntu0.8",
       "hasCode": true
     },
     "libpixman-1-0": {
@@ -2476,12 +2476,12 @@
     },
     "libxtst-dev": {
       "source": "libxtst",
-      "version": "2:1.2.6-1+omni1",
+      "version": "2:1.2.3-1.1ubuntu0.1",
       "hasCode": true
     },
     "libxtst6": {
       "source": "libxtst",
-      "version": "2:1.2.6-1+omni1",
+      "version": "2:1.2.3-1.1ubuntu0.1",
       "hasCode": true
     },
     "libxxf86vm1": {
@@ -2586,22 +2586,22 @@
     },
     "patch": {
       "source": "patch",
-      "version": "2.7.6-7ubuntu0.24.04.1",
+      "version": "2.7.6-7ubuntu0.24.04.2",
       "hasCode": true
     },
     "perl": {
       "source": "perl",
-      "version": "5.38.2-3.2ubuntu0.7",
+      "version": "5.38.2-3.2ubuntu0.8",
       "hasCode": true
     },
     "perl-base": {
       "source": "perl",
-      "version": "5.38.2-3.2ubuntu0.7",
+      "version": "5.38.2-3.2ubuntu0.8",
       "hasCode": true
     },
     "perl-modules-5.38": {
       "source": "perl",
-      "version": "5.38.2-3.2ubuntu0.7",
+      "version": "5.38.2-3.2ubuntu0.8",
       "hasCode": true
     },
     "pkg-config": {
@@ -2791,7 +2791,7 @@
     },
     "xdg-dbus-proxy": {
       "source": "xdg-dbus-proxy",
-      "version": "0.1.5-1ubuntu0.2",
+      "version": "0.1.5-1ubuntu0.3",
       "hasCode": true
     },
     "xdotool": {
