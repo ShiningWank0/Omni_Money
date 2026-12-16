@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { checkPackageProfiles } from './package-profiles.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 export const workflowPaths = ['ci.yml', 'release-desktop.yml', 'release-docker.yml', 'wails-dev-integration.yml']
@@ -41,6 +42,14 @@ export function checkLinuxEnvironments(directory = root) {
       `${path}: ordinary builds must not resolve OS packages again`)
   }
   assert.equal(used.size, 3)
+  // The capture must keep recording package contents from the preserved
+  // digests, and the committed records must describe the locked digests.
+  const capture = readFileSync(join(directory, '.github/workflows/capture-build-environments.yml'), 'utf8')
+  for (const environment of ['ubuntu', 'msys2']) {
+    assert.match(capture, new RegExp(`node scripts/package-profiles\\.mjs generate ${environment} --image "\\$image"`),
+      `capture workflow must record ${environment} package profiles`)
+  }
+  checkPackageProfiles(directory)
   return lock
 }
 

@@ -1,0 +1,538 @@
+{
+  "schema": 1,
+  "environment": "msys2",
+  "arch": "x86_64",
+  "image": "ghcr.io/shiningwank0/omni_money-build-msys2@sha256:679cf1996df91ca6b4f95c2162e53966b965bcb553ab10f6dbf79849e071f48b",
+  "packages": {
+    "bash": {
+      "source": "bash",
+      "version": "5.3.20-3",
+      "hasCode": true
+    },
+    "bash-completion": {
+      "source": "bash-completion",
+      "version": "2.18.0-1",
+      "hasCode": true
+    },
+    "brotli": {
+      "source": "brotli",
+      "version": "1.2.1-1",
+      "hasCode": true
+    },
+    "bsdtar": {
+      "source": "libarchive",
+      "version": "3.8.11-3",
+      "hasCode": true
+    },
+    "bzip2": {
+      "source": "bzip2",
+      "version": "1.0.8-5",
+      "hasCode": true
+    },
+    "ca-certificates": {
+      "source": "ca-certificates",
+      "version": "20261123-2",
+      "hasCode": true
+    },
+    "coreutils": {
+      "source": "coreutils",
+      "version": "9.0-1",
+      "hasCode": true
+    },
+    "curl": {
+      "source": "curl",
+      "version": "8.23.0-2",
+      "hasCode": true
+    },
+    "dash": {
+      "source": "dash",
+      "version": "0.5.13.6-1",
+      "hasCode": true
+    },
+    "diffutils": {
+      "source": "diffutils",
+      "version": "3.12-1",
+      "hasCode": true
+    },
+    "file": {
+      "source": "file",
+      "version": "5.48-3",
+      "hasCode": true
+    },
+    "filesystem": {
+      "source": "filesystem",
+      "version": "2026.10.29-1",
+      "hasCode": true
+    },
+    "findutils": {
+      "source": "findutils",
+      "version": "4.11.0-2",
+      "hasCode": true
+    },
+    "gawk": {
+      "source": "gawk",
+      "version": "5.4.2-1",
+      "hasCode": true
+    },
+    "gcc-libs": {
+      "source": "gcc",
+      "version": "16.2.0-1",
+      "hasCode": true
+    },
+    "getent": {
+      "source": "getent",
+      "version": "2.18.90-6",
+      "hasCode": true
+    },
+    "gettext": {
+      "source": "gettext",
+      "version": "0.22.5-1",
+      "hasCode": true
+    },
+    "gmp": {
+      "source": "gmp",
+      "version": "6.3.0-2",
+      "hasCode": true
+    },
+    "gnupg": {
+      "source": "gnupg",
+      "version": "2.4.9-3",
+      "hasCode": true
+    },
+    "grep": {
+      "source": "grep",
+      "version": "1~3.12-1",
+      "hasCode": true
+    },
+    "gzip": {
+      "source": "gzip",
+      "version": "1.15-1",
+      "hasCode": true
+    },
+    "inetutils": {
+      "source": "inetutils",
+      "version": "2.8-1",
+      "hasCode": true
+    },
+    "info": {
+      "source": "texinfo",
+      "version": "7.2-4",
+      "hasCode": true
+    },
+    "less": {
+      "source": "less",
+      "version": "710-1",
+      "hasCode": true
+    },
+    "libargp": {
+      "source": "libargp",
+      "version": "20260115-1",
+      "hasCode": true
+    },
+    "libasprintf": {
+      "source": "gettext",
+      "version": "0.22.5-1",
+      "hasCode": true
+    },
+    "libassuan": {
+      "source": "libassuan",
+      "version": "3.0.2-1",
+      "hasCode": true
+    },
+    "libbz2": {
+      "source": "bzip2",
+      "version": "1.0.8-5",
+      "hasCode": true
+    },
+    "libcurl": {
+      "source": "curl",
+      "version": "8.23.0-2",
+      "hasCode": true
+    },
+    "libffi": {
+      "source": "libffi",
+      "version": "3.8.3-1",
+      "hasCode": true
+    },
+    "libgcrypt": {
+      "source": "libgcrypt",
+      "version": "1.12.4-1",
+      "hasCode": true
+    },
+    "libgettextpo": {
+      "source": "gettext",
+      "version": "0.22.5-1",
+      "hasCode": true
+    },
+    "libgnutls": {
+      "source": "gnutls",
+      "version": "3.8.14-1",
+      "hasCode": true
+    },
+    "libgpg-error": {
+      "source": "libgpg-error",
+      "version": "1.61-1",
+      "hasCode": true
+    },
+    "libhogweed": {
+      "source": "nettle",
+      "version": "4.0-1",
+      "hasCode": true
+    },
+    "libiconv": {
+      "source": "libiconv",
+      "version": "1.19.1-1",
+      "hasCode": true
+    },
+    "libidn2": {
+      "source": "libidn2",
+      "version": "2.3.8-1",
+      "hasCode": true
+    },
+    "libintl": {
+      "source": "gettext",
+      "version": "0.22.5-1",
+      "hasCode": true
+    },
+    "libksba": {
+      "source": "libksba",
+      "version": "1.9.1-1",
+      "hasCode": true
+    },
+    "liblz4": {
+      "source": "lz4",
+      "version": "1.11.1-1",
+      "hasCode": true
+    },
+    "liblzma": {
+      "source": "xz",
+      "version": "5.8.5-1",
+      "hasCode": true
+    },
+    "libnettle": {
+      "source": "nettle",
+      "version": "4.0-1",
+      "hasCode": true
+    },
+    "libnghttp2": {
+      "source": "nghttp2",
+      "version": "1.71.0-2",
+      "hasCode": true
+    },
+    "libnghttp3": {
+      "source": "nghttp3",
+      "version": "1.19.0-1",
+      "hasCode": true
+    },
+    "libngtcp2": {
+      "source": "ngtcp2",
+      "version": "1.26.0-2",
+      "hasCode": true
+    },
+    "libnpth": {
+      "source": "npth",
+      "version": "1.8-1",
+      "hasCode": true
+    },
+    "libopenssl": {
+      "source": "openssl",
+      "version": "4.1.1-2",
+      "hasCode": true
+    },
+    "libp11-kit": {
+      "source": "p11-kit",
+      "version": "0.26.6-1",
+      "hasCode": true
+    },
+    "libpcre": {
+      "source": "pcre",
+      "version": "8.45-5",
+      "hasCode": true
+    },
+    "libpcre2_8": {
+      "source": "pcre2",
+      "version": "10.49-1",
+      "hasCode": true
+    },
+    "libpsl": {
+      "source": "libpsl",
+      "version": "0.23.2-3",
+      "hasCode": true
+    },
+    "libreadline": {
+      "source": "readline",
+      "version": "8.3.006-2",
+      "hasCode": true
+    },
+    "libsqlite": {
+      "source": "sqlite",
+      "version": "3.54.1-1",
+      "hasCode": true
+    },
+    "libssh2": {
+      "source": "libssh2",
+      "version": "1.11.1-2",
+      "hasCode": true
+    },
+    "libtasn1": {
+      "source": "libtasn1",
+      "version": "4.21.0-1",
+      "hasCode": true
+    },
+    "libunistring": {
+      "source": "libunistring",
+      "version": "1.5-1",
+      "hasCode": true
+    },
+    "libutil-linux": {
+      "source": "util-linux",
+      "version": "2.42.4-1",
+      "hasCode": true
+    },
+    "libxcrypt": {
+      "source": "libxcrypt",
+      "version": "4.5.2-1",
+      "hasCode": true
+    },
+    "libzstd": {
+      "source": "zstd",
+      "version": "1.6.0-1",
+      "hasCode": true
+    },
+    "make": {
+      "source": "make",
+      "version": "4.4.1-3",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-binutils": {
+      "source": "mingw-w64-binutils",
+      "version": "2.47-5",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-cc-libs": {
+      "source": "mingw-w64-gcc",
+      "version": "16.2.0-7",
+      "hasCode": false
+    },
+    "mingw-w64-ucrt-x86_64-crt": {
+      "source": "mingw-w64-crt",
+      "version": "14.0.0.r777.g38da246f8-2",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-gcc": {
+      "source": "mingw-w64-gcc",
+      "version": "16.2.0-7",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-gettext-runtime": {
+      "source": "mingw-w64-gettext",
+      "version": "1.0-1",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-gmp": {
+      "source": "mingw-w64-gmp",
+      "version": "6.3.0-2",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-headers": {
+      "source": "mingw-w64-headers",
+      "version": "14.0.0.r777.g38da246f8-2",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-isl": {
+      "source": "mingw-w64-isl",
+      "version": "0.28-1",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-libgcc": {
+      "source": "mingw-w64-gcc",
+      "version": "16.2.0-7",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-libiconv": {
+      "source": "mingw-w64-libiconv",
+      "version": "1.19.1-1",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-libstdc++": {
+      "source": "mingw-w64-gcc",
+      "version": "16.2.0-7",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-libwinpthread": {
+      "source": "mingw-w64-winpthreads",
+      "version": "14.0.0.r777.g38da246f8-2",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-mpc": {
+      "source": "mingw-w64-mpc",
+      "version": "1.4.1-1",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-mpfr": {
+      "source": "mingw-w64-mpfr",
+      "version": "4.2.2-3",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-tcl": {
+      "source": "mingw-w64-tcl",
+      "version": "8.6.18-1",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-tzdata": {
+      "source": "mingw-w64-tzdata",
+      "version": "2026f-1",
+      "hasCode": false
+    },
+    "mingw-w64-ucrt-x86_64-windows-default-manifest": {
+      "source": "mingw-w64-windows-default-manifest",
+      "version": "20260815-1",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-winpthreads": {
+      "source": "mingw-w64-winpthreads",
+      "version": "14.0.0.r777.g38da246f8-2",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-zlib": {
+      "source": "mingw-w64-zlib",
+      "version": "1.4-2",
+      "hasCode": true
+    },
+    "mingw-w64-ucrt-x86_64-zstd": {
+      "source": "mingw-w64-zstd",
+      "version": "1.6.0-1",
+      "hasCode": true
+    },
+    "mintty": {
+      "source": "mintty",
+      "version": "1~3.8.3-1",
+      "hasCode": true
+    },
+    "mpfr": {
+      "source": "mpfr",
+      "version": "4.2.2-1",
+      "hasCode": true
+    },
+    "msys2-keyring": {
+      "source": "msys2-keyring",
+      "version": "1~20261203-1",
+      "hasCode": false
+    },
+    "msys2-launcher": {
+      "source": "msys2-launcher",
+      "version": "1.5-3",
+      "hasCode": true
+    },
+    "msys2-runtime": {
+      "source": "msys2-runtime",
+      "version": "3.6.12-1",
+      "hasCode": true
+    },
+    "nano": {
+      "source": "nano",
+      "version": "9.3-1",
+      "hasCode": true
+    },
+    "ncurses": {
+      "source": "ncurses",
+      "version": "6.6-2",
+      "hasCode": true
+    },
+    "nettle": {
+      "source": "nettle",
+      "version": "4.0-1",
+      "hasCode": true
+    },
+    "openssl": {
+      "source": "openssl",
+      "version": "4.1.1-2",
+      "hasCode": true
+    },
+    "p11-kit": {
+      "source": "p11-kit",
+      "version": "0.26.6-1",
+      "hasCode": true
+    },
+    "pacman": {
+      "source": "pacman",
+      "version": "6.1.0-33",
+      "hasCode": true
+    },
+    "pacman-contrib": {
+      "source": "pacman-contrib",
+      "version": "1.13.1-2",
+      "hasCode": true
+    },
+    "pacman-mirrors": {
+      "source": "pacman-mirrors",
+      "version": "20261201-1",
+      "hasCode": false
+    },
+    "perl": {
+      "source": "perl",
+      "version": "5.44.0-1",
+      "hasCode": true
+    },
+    "pinentry": {
+      "source": "pinentry",
+      "version": "1.3.3-1",
+      "hasCode": true
+    },
+    "rebase": {
+      "source": "rebase",
+      "version": "4.6.6-2",
+      "hasCode": true
+    },
+    "sed": {
+      "source": "sed",
+      "version": "4.10-1",
+      "hasCode": true
+    },
+    "tar": {
+      "source": "tar",
+      "version": "1.35-3",
+      "hasCode": true
+    },
+    "tcl": {
+      "source": "tcl",
+      "version": "8.6.12-3",
+      "hasCode": true
+    },
+    "time": {
+      "source": "time",
+      "version": "1.10-1",
+      "hasCode": true
+    },
+    "tzcode": {
+      "source": "tzcode",
+      "version": "2026f-1",
+      "hasCode": true
+    },
+    "util-linux": {
+      "source": "util-linux",
+      "version": "2.42.4-1",
+      "hasCode": true
+    },
+    "which": {
+      "source": "which",
+      "version": "2.25-1",
+      "hasCode": true
+    },
+    "xz": {
+      "source": "xz",
+      "version": "5.8.5-1",
+      "hasCode": true
+    },
+    "zlib": {
+      "source": "zlib",
+      "version": "1.4-1",
+      "hasCode": true
+    },
+    "zstd": {
+      "source": "zstd",
+      "version": "1.6.0-1",
+      "hasCode": true
+    }
+  }
+}
