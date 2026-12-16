@@ -457,10 +457,14 @@ async function scan(group) {
       }, graphRoot)
       assert.equal(inventory().identity, input.identity, 'module auditing changed reviewed source inputs')
       saveJSON(join(evidence, 'selected-go-modules.json'), selected)
+      const npmModule = name => input.modules.some(m => m.path === name && m.ecosystem === 'npm')
       report = { results: selected.map(x => x.error ? { name: x.name, status: 'error', findings: [], error: x.error }
         : { name: x.name, status: x.vulnerabilities.length ? 'findings' : 'clean', findings: x.vulnerabilities.map(v =>
-          cve('pinned-osv', v.id, `${x.name}/${v.name}`, v.version, '', 'UNKNOWN', 'OSV selected module version',
-            '選択中のGo module版に対する既知advisoryです。到達可能性の判定とは区別してください。')) }) }
+          npmModule(x.name)
+            ? cve('pinned-osv', v.id, `${x.name}/${v.name}`, v.version, '', 'UNKNOWN', 'OSV shipped npm production dependency',
+              '製品に同梱するnpm本番依存の版に対する既知advisoryです。')
+            : cve('pinned-osv', v.id, `${x.name}/${v.name}`, v.version, '', 'UNKNOWN', 'OSV selected module version',
+              '選択中のGo module版に対する既知advisoryです。到達可能性の判定とは区別してください。')) }) }
     } else if (group === 'native') {
       execute('grype', ['db', 'update'])
       writeFileSync(join(evidence, 'grype-db.json'), execute('grype', ['db', 'status', '--output', 'json']))

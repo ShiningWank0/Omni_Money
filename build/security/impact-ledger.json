@@ -637,6 +637,32 @@
       "exceptions": []
     },
     {
+      "id": "frontend-npm",
+      "results": [
+        "modules/frontend/package-lock.json"
+      ],
+      "tier": "P1",
+      "sensitive": false,
+      "fix": {
+        "kind": "package"
+      },
+      "reason": "フロントエンドに同梱する npm の本番依存（vue、chart.js、pinia など）。ビルドした成果物が Desktop 版とサーバー版の配布物の中身になる。",
+      "evidence": [
+        {
+          "file": "Dockerfile",
+          "line": 127,
+          "text": "COPY --from=frontend-builder /app/frontend/dist"
+        },
+        {
+          "file": ".github/workflows/release-desktop.yml",
+          "line": 92,
+          "text": "npm run build"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
       "id": "wails-cli",
       "results": [
         "modules/scripts/buildtools/wails/go.mod"
