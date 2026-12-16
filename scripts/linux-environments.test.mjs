@@ -5,11 +5,15 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { capturePaths, checkLinuxEnvironments, workflowPaths } from './linux-environments.mjs'
+import { profileDirectory, profileTargets } from './package-profiles.mjs'
+// CI runs this file; it also carries the package profile tests.
+import './package-profiles.test.mjs'
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'omni-linux-lock-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
-  for (const path of ['build/locks/linux-environments.json', 'Dockerfile', ...workflowPaths, ...capturePaths]) {
+  for (const path of ['build/locks/linux-environments.json', 'build/locks/msys2.json', 'Dockerfile', ...workflowPaths, ...capturePaths,
+    ...profileTargets.map(item => `${profileDirectory}/${item.file}`)]) {
     mkdirSync(dirname(join(root, path)), { recursive: true })
     writeFileSync(join(root, path), readFileSync(new URL(`../${path}`, import.meta.url)))
   }
@@ -22,6 +26,32 @@ test('major updates cannot delete the capture workflow or its source recipe', t 
     const root = fixture(t)
     rmSync(join(root, path))
     assert.throws(() => checkLinuxEnvironments(root), error => error.code === 'ENOENT' && error.path === join(root, path))
+  }
+})
+test('the capture workflow cannot stop recording package profiles', t => {
+  for (const environment of ['ubuntu', 'msys2']) {
+    const root = fixture(t), path = join(root, '.github/workflows/capture-build-environments.yml')
+    writeFileSync(path, readFileSync(path, 'utf8').replace(`generate ${environment} --image`, `generate ${environment} --skip`))
+    assert.throws(() => checkLinuxEnvironments(root), new RegExp(`must record ${environment} package profiles`))
+  }
+})
+test('a Ubuntu lock update without regenerated package profiles is rejected', t => {
+  // Move the lock and every consumer to a new digest, as a capture PR does,
+  // but leave the package profiles behind.
+  const root = fixture(t)
+  for (const path of ['build/locks/linux-environments.json', 'Dockerfile', ...workflowPaths]) {
+    const file = join(root, path)
+    writeFileSync(file, readFileSync(file, 'utf8').replace(/(omni_money-build-ubuntu@sha256:)[a-f0-9]{64}/g, `$1${'e'.repeat(64)}`))
+  }
+  assert.throws(() => checkLinuxEnvironments(root), /ubuntu-amd64\.json: profile describes .* not the locked/)
+})
+test('package profile jobs read the registry without write permission', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/capture-build-environments.yml', import.meta.url), 'utf8')
+  for (const job of ['profile-ubuntu', 'profile-windows']) {
+    const block = workflow.split(`\n  ${job}:\n`)[1]?.split(/\n  [a-z-]+:\n/)[0]
+    assert.ok(block, `missing ${job}`)
+    assert.match(block, /permissions:\n      contents: read\n      packages: read\n/)
+    assert.doesNotMatch(block, /write/)
   }
 })
 test('a workflow-only digest change is rejected instead of silently changing the environment', t => {
