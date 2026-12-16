@@ -270,3 +270,79 @@ jobs:
           name: candidate-lock-msys2-amd64
           path: candidate/lock.json
           if-no-files-found: error
+
+  # P4 (no executable code) in pinned-input security is decided from these
+  # records. They are read back from the preserved registry objects by digest,
+  # so each record describes exactly the candidate the lock will name. Commit
+  # them in the same change as the lock update; CI rejects a lock whose
+  # records are missing or describe another digest.
+  profile-ubuntu:
+    name: Record Ubuntu package profiles
+    needs: publish-index
+    if: ${{ !inputs.buildkit_only && !inputs.alpine_only }}
+    permissions:
+      contents: read
+      packages: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate-lock-linux-indexes
+          path: candidate
+      - name: Record package contents of the preserved index
+        env:
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          image="$(jq -er .image candidate/ubuntu.json)"
+          [[ "$image" =~ ^ghcr\.io/shiningwank0/omni_money-build-ubuntu@sha256:[a-f0-9]{64}$ ]]
+          node scripts/package-profiles.mjs generate ubuntu --image "$image" --output result
+          (cd result && sha256sum ./*.json) >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-profiles-ubuntu
+          path: result/
+          if-no-files-found: error
+
+  profile-windows:
+    name: Record MSYS2 package profile
+    needs: publish-windows
+    permissions:
+      contents: read
+      packages: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate-lock-msys2-amd64
+          path: candidate
+      - name: Record package contents of the preserved archive
+        env:
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          image="$(jq -er .artifact candidate/lock.json)"
+          [[ "$image" =~ ^ghcr\.io/shiningwank0/omni_money-build-msys2@sha256:[a-f0-9]{64}$ ]]
+          node scripts/package-profiles.mjs generate msys2 --image "$image" --output result
+          (cd result && sha256sum ./*.json) >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-profiles-msys2
+          path: result/
+          if-no-files-found: error

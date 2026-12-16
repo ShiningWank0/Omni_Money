@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { groups, inputFiles, inventory, root } from './pinned-security-inventory.mjs'
-import { attempt, expectedNames, get, grypeReport, publishReports, releaseUpdates, renderPinned,
+import { attempt, expectedNames, get, grypeReport, impactContext, publishReports, releaseUpdates, renderPinned,
   reportEntries, reportSummary, requireCollected, scanEnvironment, scanImages, scanTools, trivyReport, validateReport } from './pinned-security.mjs'
 import { publish } from './security-issues.mjs'
 
@@ -20,6 +20,8 @@ function fixture(t) {
 }
 const runURL = 'https://github.com/ShiningWank0/Omni_Money/actions/runs/123/attempts/1'
 const bot = { login: 'github-actions[bot]' }
+// Publication tests must not depend on today's date or on cited line numbers.
+const quietImpact = () => ({ ...impactContext(), stale: new Map() })
 const finding = { tool: 'pinned-trivy', id: 'CVE-2099-1234', component: 'ubuntu/amd64/openssl', installed: '1.0-1',
   fixed: '', severity: 'LOW', context: 'immutable digest', summary: 'fixture' }
 
@@ -226,7 +228,8 @@ test('failed artifact download completes monitoring after separate error issues 
   const writes = []
   const api = async (method, path, body) => { if (method === 'GET') return []; writes.push({ path, body }); return {} }
   const result = await publishReports({ GITHUB_EVENT_NAME: 'schedule', GITHUB_REF: 'refs/heads/main', GITHUB_REPOSITORY: 'ShiningWank0/Omni_Money',
-    GITHUB_RUN_ID: '123', GITHUB_RUN_ATTEMPT: '1', GITHUB_TOKEN: 'fixture', PINNED_TEST_OUTCOME: 'success', PINNED_REPORT_DOWNLOAD_OUTCOME: 'failure' }, () => api)
+    GITHUB_RUN_ID: '123', GITHUB_RUN_ATTEMPT: '1', GITHUB_TOKEN: 'fixture', PINNED_TEST_OUTCOME: 'success', PINNED_REPORT_DOWNLOAD_OUTCOME: 'failure' }, () => api,
+    inventory, quietImpact, '2026-12-17')
   assert.equal(result.deferred, 0)
   assert.equal(writes.length, groups.length)
   assert.ok(writes.every(x => x.path === 'issues' && x.body.title.includes('検査エラー')))
@@ -331,4 +334,25 @@ test('notification job owns write permission; scanning never executes archived p
   assert.ok(!workflow.includes('pull_request_target'))
   assert.ok(notify.includes('node scripts/pinned-security.mjs publish'))
   assert.equal((workflow.match(/ref: \$\{\{ github.sha \}\}/g) || []).length, 3)
+})
+
+test('an invalid impact ledger is reported and does not silently judge vulnerabilities', async t => {
+  const folder = mkdtempSync(join(tmpdir(), 'pinned-impact-publish-'))
+  t.after(() => rmSync(folder, { recursive: true, force: true }))
+  const input = inventory()
+  const cwd = process.cwd(); process.chdir(folder); t.after(() => process.chdir(cwd))
+  mkdirSync('security-reports')
+  for (const group of groups) writeFileSync(`security-reports/pinned-${group}.json`, JSON.stringify({ schema: 1, group, inputIdentity: input.identity,
+    results: expectedNames(input, group).map(name => name === 'msys2' ? { name, status: 'findings', findings: [{ ...finding, tool: 'pinned-grype', component: 'msys2/libssh2', severity: 'High' }] }
+      : { name, status: 'clean', findings: [] }) }))
+  const writes = []
+  const api = async (method, path, body) => { if (method === 'GET') return []; writes.push({ method, path, body }); return {} }
+  const env = { GITHUB_EVENT_NAME: 'schedule', GITHUB_REF: 'refs/heads/main', GITHUB_REPOSITORY: 'ShiningWank0/Omni_Money', GITHUB_RUN_ID: '123',
+    GITHUB_RUN_ATTEMPT: '1', GITHUB_TOKEN: 'fixture', PINNED_TEST_OUTCOME: 'success', PINNED_REPORT_DOWNLOAD_OUTCOME: 'success' }
+  await publishReports(env, () => api, () => input, () => { throw new Error('broken ledger') })
+  assert.equal(writes.length, 1); assert.match(writes[0].body.title, /impact\/ledger/)
+  writes.length = 0
+  const result = await publishReports(env, () => api, () => input, quietImpact, '2026-12-17')
+  assert.deepEqual(writes.map(x => x.body.title).sort(), ['[Bot][Security: まとめ] 固定入力 msys2', '[Bot][Security: 脆弱性 P3] msys2 / libssh2'])
+  assert.equal(result.summariesCreated, 1)
 })

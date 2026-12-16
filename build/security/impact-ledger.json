@@ -1,0 +1,869 @@
+{
+  "schema": 1,
+  "reviewed": "2026-12-16",
+  "environments": [
+    {
+      "id": "ubuntu/amd64",
+      "results": [
+        "images/ubuntu/amd64"
+      ],
+      "tier": "P3",
+      "sensitive": false,
+      "fix": {
+        "kind": "package"
+      },
+      "profile": {
+        "path": "build/security/package-profiles/ubuntu-amd64.json",
+        "pin": {
+          "file": "build/locks/linux-environments.json",
+          "pointer": "/environments/ubuntu/image"
+        }
+      },
+      "reason": "Linux 版の Desktop をビルドし、CI の試験を動かす Ubuntu 環境。既定は CI だけで使う道具・OS の部品。製品に入る・製品を作る部品は例外で上げる。",
+      "evidence": [
+        {
+          "file": ".github/workflows/release-desktop.yml",
+          "line": 177,
+          "text": "omni_money-build-ubuntu"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": [
+        {
+          "id": "binutils",
+          "match": [
+            "binutils",
+            "binutils-*",
+            "libbinutils",
+            "libctf0",
+            "libctf-nobfd0",
+            "libgprofng0",
+            "libsframe1"
+          ],
+          "tier": "P2",
+          "reason": "Linux 版をリンクする ld・as。",
+          "evidence": [
+            {
+              "file": ".github/workflows/release-desktop.yml",
+              "line": 369,
+              "text": "Verify Linux SQLCipher linkage"
+            }
+          ],
+          "review": "2027-06-16"
+        },
+        {
+          "id": "gcc-13",
+          "match": [
+            "gcc-13",
+            "gcc-13-*",
+            "cpp-13",
+            "cpp-13-*",
+            "g++-13",
+            "g++-13-*",
+            "libgcc-13-dev",
+            "libstdc++-13-dev"
+          ],
+          "tier": "P2",
+          "reason": "Linux 版をコンパイルする C コンパイラー（cgo と固定版 SQLCipher の静的ビルド）。",
+          "evidence": [
+            {
+              "file": ".github/workflows/release-desktop.yml",
+              "line": 244,
+              "text": "Build pinned static SQLCipher on Linux"
+            }
+          ],
+          "review": "2027-06-16"
+        },
+        {
+          "id": "gcc-14",
+          "match": [
+            "gcc-14",
+            "gcc-14-base",
+            "libgcc-s1",
+            "libstdc++6",
+            "libasan8",
+            "libatomic1",
+            "libcc1-0",
+            "libgomp1",
+            "libhwasan0",
+            "libitm1",
+            "liblsan0",
+            "libquadmath0",
+            "libtsan2",
+            "libubsan1"
+          ],
+          "tier": "P2",
+          "reason": "コンパイラーとリンカーが使う実行時ライブラリ（libgcc-s1 など）。",
+          "evidence": [
+            {
+              "file": ".github/workflows/release-desktop.yml",
+              "line": 244,
+              "text": "Build pinned static SQLCipher on Linux"
+            }
+          ],
+          "review": "2027-06-16"
+        },
+        {
+          "id": "glibc",
+          "match": [
+            "glibc",
+            "libc6",
+            "libc6-dev",
+            "libc-bin",
+            "libc-dev-bin"
+          ],
+          "tier": "P2",
+          "reason": "Linux 版に静的に入る起動コード（libc6-dev）と、ビルド全体の C ライブラリ。",
+          "evidence": [
+            {
+              "file": ".github/workflows/release-desktop.yml",
+              "line": 369,
+              "text": "Verify Linux SQLCipher linkage"
+            }
+          ],
+          "review": "2027-06-16"
+        },
+        {
+          "id": "curl",
+          "match": [
+            "curl",
+            "libcurl4t64",
+            "libcurl3t64-gnutls"
+          ],
+          "sensitive": true,
+          "reason": "CI でネットワークから入力を取得する（取得物は SHA-256 で照合）。ネットワーク入力を扱う。",
+          "evidence": [
+            {
+              "file": ".github/workflows/release-desktop.yml",
+              "line": 121,
+              "text": "curl --silent --show-error"
+            }
+          ],
+          "review": "2027-06-16"
+        },
+        {
+          "id": "git",
+          "match": [
+            "git",
+            "git-man"
+          ],
+          "sensitive": true,
+          "reason": "リポジトリの取得でトークンとネットワーク入力を扱う。",
+          "evidence": [
+            {
+              "file": ".github/workflows/release-desktop.yml",
+              "line": 177,
+              "text": "omni_money-build-ubuntu"
+            }
+          ],
+          "review": "2027-06-16"
+        },
+        {
+          "id": "tls",
+          "match": [
+            "openssl",
+            "libssl3t64",
+            "libssl-dev",
+            "gnutls28",
+            "libgnutls30t64"
+          ],
+          "sensitive": true,
+          "reason": "curl・git の TLS。ネットワーク入力を扱う。製品は利用者の OS の libcrypto を使う（Linux 版のリンク確認）。",
+          "evidence": [
+            {
+              "file": ".github/workflows/release-desktop.yml",
+              "line": 380,
+              "text": "grep -Eq 'NEEDED.*libcrypto\\.so\\.3'"
+            }
+          ],
+          "review": "2027-06-16"
+        },
+        {
+          "id": "gnupg2",
+          "match": [
+            "gnupg2",
+            "gpgv"
+          ],
+          "sensitive": true,
+          "reason": "apt の署名検証で外部から取得したデータを読む。",
+          "evidence": [
+            {
+              "file": "build/environments/ubuntu.Dockerfile",
+              "line": 1,
+              "text": "FROM ubuntu:24.04"
+            }
+          ],
+          "review": "2027-06-16"
+        }
+      ]
+    },
+    {
+      "id": "ubuntu/arm64",
+      "results": [
+        "images/ubuntu/arm64"
+      ],
+      "tier": "P3",
+      "sensitive": false,
+      "fix": {
+        "kind": "package"
+      },
+      "profile": {
+        "path": "build/security/package-profiles/ubuntu-arm64.json",
+        "pin": {
+          "file": "build/locks/linux-environments.json",
+          "pointer": "/environments/ubuntu/image"
+        }
+      },
+      "reason": "arm64 の Ubuntu イメージは、サーバー版イメージの Docker ビルドを動かす外枠にだけ使う。コンパイルは Dockerfile の固定イメージの中で行う。",
+      "evidence": [
+        {
+          "file": ".github/workflows/release-docker.yml",
+          "line": 29,
+          "text": "ubuntu-24.04-arm"
+        },
+        {
+          "file": ".github/workflows/release-docker.yml",
+          "line": 198,
+          "text": "ubuntu-24.04-arm"
+        },
+        {
+          "file": "Dockerfile",
+          "line": 55,
+          "text": "AS backend-builder"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": [
+        {
+          "id": "curl",
+          "match": [
+            "curl",
+            "libcurl4t64",
+            "libcurl3t64-gnutls"
+          ],
+          "sensitive": true,
+          "reason": "CI でネットワークから入力を取得する（取得物は SHA-256 で照合）。ネットワーク入力を扱う。",
+          "evidence": [
+            {
+              "file": ".github/workflows/release-desktop.yml",
+              "line": 121,
+              "text": "curl --silent --show-error"
+            }
+          ],
+          "review": "2027-06-16"
+        },
+        {
+          "id": "git",
+          "match": [
+            "git",
+            "git-man"
+          ],
+          "sensitive": true,
+          "reason": "リポジトリの取得でトークンとネットワーク入力を扱う。",
+          "evidence": [
+            {
+              "file": ".github/workflows/release-docker.yml",
+              "line": 204,
+              "text": "omni_money-build-ubuntu"
+            }
+          ],
+          "review": "2027-06-16"
+        },
+        {
+          "id": "tls",
+          "match": [
+            "openssl",
+            "libssl3t64",
+            "libssl-dev",
+            "gnutls28",
+            "libgnutls30t64"
+          ],
+          "sensitive": true,
+          "reason": "curl・git の TLS。ネットワーク入力を扱う。製品は利用者の OS の libcrypto を使う（Linux 版のリンク確認）。",
+          "evidence": [
+            {
+              "file": ".github/workflows/release-desktop.yml",
+              "line": 380,
+              "text": "grep -Eq 'NEEDED.*libcrypto\\.so\\.3'"
+            }
+          ],
+          "review": "2027-06-16"
+        },
+        {
+          "id": "gnupg2",
+          "match": [
+            "gnupg2",
+            "gpgv"
+          ],
+          "sensitive": true,
+          "reason": "apt の署名検証で外部から取得したデータを読む。",
+          "evidence": [
+            {
+              "file": "build/environments/ubuntu.Dockerfile",
+              "line": 1,
+              "text": "FROM ubuntu:24.04"
+            }
+          ],
+          "review": "2027-06-16"
+        }
+      ]
+    },
+    {
+      "id": "alpine-runtime",
+      "results": [
+        "images/alpine-runtime/*"
+      ],
+      "tier": "P1",
+      "sensitive": false,
+      "fix": {
+        "kind": "package"
+      },
+      "reason": "サーバー版の実行用イメージの土台。配布物の中身になる。",
+      "evidence": [
+        {
+          "file": "Dockerfile",
+          "line": 100,
+          "text": "omni_money-build-alpine-runtime"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "alpine-builder",
+      "results": [
+        "images/alpine-builder/*"
+      ],
+      "tier": "P2",
+      "sensitive": false,
+      "fix": {
+        "kind": "package"
+      },
+      "reason": "サーバー版のバイナリをコンパイルする backend-builder と、BuildKit の runc をビルドする環境。",
+      "evidence": [
+        {
+          "file": "Dockerfile",
+          "line": 55,
+          "text": "AS backend-builder"
+        },
+        {
+          "file": "build/environments/buildkit.Dockerfile",
+          "line": 118,
+          "text": "AS runc"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "buildkit",
+      "results": [
+        "images/buildkit/*"
+      ],
+      "tier": "P2",
+      "sensitive": false,
+      "fix": {
+        "kind": "release",
+        "source": "updates/buildkit"
+      },
+      "reason": "サーバー版イメージをビルドする BuildKit。",
+      "evidence": [
+        {
+          "file": "build/environments/buildkit.Dockerfile",
+          "line": 154,
+          "text": "moby/buildkit"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "sbom-generator",
+      "results": [
+        "images/sbom-generator/*"
+      ],
+      "tier": "P2",
+      "sensitive": false,
+      "fix": {
+        "kind": "none"
+      },
+      "reason": "リリースのイメージに付ける SBOM を生成する。公式イメージの新しい版を自動で照合する手段がないため、内部ライブラリの修正版だけでは「修正版あり」にしない。",
+      "evidence": [
+        {
+          "file": ".github/workflows/release-docker.yml",
+          "line": 80,
+          "text": "sbom: generator"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "frontend-builder",
+      "results": [
+        "images/frontend-builder/*"
+      ],
+      "tier": "P2",
+      "sensitive": false,
+      "fix": {
+        "kind": "none"
+      },
+      "reason": "サーバー版イメージのフロントエンドを npm ci でビルドする Node 公式イメージ。Node 公式イメージの新しい版を自動で照合する手段がまだないため、同梱 npm の修正版だけでは「修正版あり」にしない。",
+      "evidence": [
+        {
+          "file": "Dockerfile",
+          "line": 5,
+          "text": "AS frontend-builder"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "go-toolchain",
+      "results": [
+        "images/go-toolchain/*"
+      ],
+      "tier": "P2",
+      "sensitive": false,
+      "fix": {
+        "kind": "none"
+      },
+      "reason": "サーバー版のビルドに Go ツールチェーンを渡す Go 公式イメージ。",
+      "evidence": [
+        {
+          "file": "Dockerfile",
+          "line": 54,
+          "text": "AS go-toolchain"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "buildx",
+      "results": [
+        "tools/buildx/*"
+      ],
+      "tier": "P2",
+      "sensitive": false,
+      "fix": {
+        "kind": "release",
+        "source": "updates/buildx"
+      },
+      "reason": "サーバー版イメージをビルドする Buildx。",
+      "evidence": [
+        {
+          "file": ".github/workflows/release-docker.yml",
+          "line": 55,
+          "text": "setup-fixed-docker"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "engine",
+      "results": [
+        "tools/engine/*"
+      ],
+      "tier": "P2",
+      "sensitive": false,
+      "fix": {
+        "kind": "release",
+        "source": "updates/engine"
+      },
+      "reason": "イメージのビルドと push に使う Docker Engine。",
+      "evidence": [
+        {
+          "file": ".github/workflows/release-docker.yml",
+          "line": 55,
+          "text": "setup-fixed-docker"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "compose",
+      "results": [
+        "tools/compose/*"
+      ],
+      "tier": "P3",
+      "sensitive": false,
+      "fix": {
+        "kind": "release",
+        "source": "updates/compose"
+      },
+      "reason": "CI で compose 構成を検証するだけに使う。",
+      "evidence": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 472,
+          "text": "docker compose config"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "gh",
+      "results": [
+        "tools/gh/*"
+      ],
+      "tier": "P3",
+      "sensitive": true,
+      "fix": {
+        "kind": "release",
+        "source": "updates/gh"
+      },
+      "reason": "リリースの作成と Issue 操作。トークンを扱う。",
+      "evidence": [
+        {
+          "file": ".github/workflows/release-desktop.yml",
+          "line": 118,
+          "text": "GH_TOKEN"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "trivy",
+      "results": [
+        "tools/trivy/*"
+      ],
+      "tier": "P3",
+      "sensitive": true,
+      "fix": {
+        "kind": "release",
+        "source": "updates/trivy"
+      },
+      "reason": "検査の道具。固定入力の検査で GHCR の読み取りトークンを渡し、脆弱性 DB をネットワークから取得する。",
+      "evidence": [
+        {
+          "file": "scripts/pinned-security.mjs",
+          "line": 41,
+          "text": "read-only GHCR credentials are required"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "grype",
+      "results": [
+        "tools/grype/*"
+      ],
+      "tier": "P3",
+      "sensitive": false,
+      "fix": {
+        "kind": "release",
+        "source": "updates/grype"
+      },
+      "reason": "検査の道具。自分で作った SBOM だけを読む。",
+      "evidence": [
+        {
+          "file": "scripts/pinned-security.mjs",
+          "line": 182,
+          "text": "execute('grype', ['sbom:' + sbom"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "oras",
+      "results": [
+        "tools/oras/*"
+      ],
+      "tier": "P3",
+      "sensitive": true,
+      "fix": {
+        "kind": "release",
+        "source": "updates/oras"
+      },
+      "reason": "固定した環境の保存と取得。レジストリのトークンを扱う。",
+      "evidence": [
+        {
+          "file": ".github/workflows/capture-build-environments.yml",
+          "line": 255,
+          "text": "oras login"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "go.mod",
+      "results": [
+        "modules/go.mod"
+      ],
+      "tier": "P1",
+      "sensitive": false,
+      "fix": {
+        "kind": "package"
+      },
+      "reason": "アプリの Go 依存。配布物の中身になる。",
+      "evidence": [
+        {
+          "file": "go.mod",
+          "line": 1,
+          "text": "module"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "Go-toolchain",
+      "results": [
+        "modules/Go-toolchain"
+      ],
+      "tier": "P1",
+      "sensitive": false,
+      "fix": {
+        "kind": "package"
+      },
+      "reason": "Go 標準ライブラリ。配布物に静的に入る。",
+      "evidence": [
+        {
+          "file": ".go-version",
+          "line": 1,
+          "text": "."
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "frontend-npm",
+      "results": [
+        "modules/frontend/package-lock.json"
+      ],
+      "tier": "P1",
+      "sensitive": false,
+      "fix": {
+        "kind": "package"
+      },
+      "reason": "フロントエンドに同梱する npm の本番依存（vue、chart.js、pinia など）。ビルドした成果物が Desktop 版とサーバー版の配布物の中身になる。",
+      "evidence": [
+        {
+          "file": "Dockerfile",
+          "line": 127,
+          "text": "COPY --from=frontend-builder /app/frontend/dist"
+        },
+        {
+          "file": ".github/workflows/release-desktop.yml",
+          "line": 92,
+          "text": "npm run build"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "wails-cli",
+      "results": [
+        "modules/scripts/buildtools/wails/go.mod"
+      ],
+      "tier": "P2",
+      "sensitive": false,
+      "fix": {
+        "kind": "package"
+      },
+      "reason": "Desktop 版をビルドする Wails CLI。",
+      "evidence": [
+        {
+          "file": ".github/workflows/release-desktop.yml",
+          "line": 242,
+          "text": "install-wails-v3.mjs"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "go-security-tools",
+      "results": [
+        "modules/scripts/securitytools/*/go.mod"
+      ],
+      "tier": "P3",
+      "sensitive": false,
+      "fix": {
+        "kind": "package"
+      },
+      "reason": "CI の検査の道具（actionlint・gosec・govulncheck）。製品の中身を作らない。",
+      "evidence": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 373,
+          "text": "go -C \"scripts/securitytools/$tool\" tool -n \"$tool\""
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "native-libraries",
+      "results": [
+        "native/native-libraries"
+      ],
+      "tier": "P2",
+      "sensitive": false,
+      "fix": {
+        "kind": "package"
+      },
+      "reason": "固定版から作る SBOM の部品。Node（フロントエンドのビルド）、Tcl（SQLCipher のビルド）、Xcode（macOS 版のビルド）は製品を作る道具。",
+      "evidence": [
+        {
+          "file": "scripts/build-sqlcipher-darwin.sh",
+          "line": 168,
+          "text": "--with-tclsh"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": [
+        {
+          "id": "openssl",
+          "match": [
+            "openssl"
+          ],
+          "tier": "P1",
+          "reason": "macOS 版と Windows 版に静的に入る OpenSSL。",
+          "evidence": [
+            {
+              "file": ".github/workflows/release-desktop.yml",
+              "line": 252,
+              "text": "Build pinned static OpenSSL and SQLCipher on macOS"
+            },
+            {
+              "file": ".github/workflows/release-desktop.yml",
+              "line": 263,
+              "text": "Build pinned static OpenSSL and SQLCipher on Windows"
+            }
+          ],
+          "review": "2027-06-16"
+        }
+      ]
+    },
+    {
+      "id": "msys2",
+      "results": [
+        "native/msys2"
+      ],
+      "tier": "P3",
+      "sensitive": true,
+      "fix": {
+        "kind": "package"
+      },
+      "profile": {
+        "path": "build/security/package-profiles/msys2-x86_64.json",
+        "pin": {
+          "file": "build/locks/msys2.json",
+          "pointer": "/artifact"
+        }
+      },
+      "reason": "Windows 版をビルドする固定 MSYS2。既定は MSYS2 自体の道具（pacman・curl など）。curl などがネットワーク入力を扱うため、安全側に倒して印を付ける。",
+      "evidence": [
+        {
+          "file": ".github/workflows/release-desktop.yml",
+          "line": 228,
+          "text": "Restore checksum-pinned MSYS2 UCRT64"
+        },
+        {
+          "file": "scripts/restore-fixed-msys2.ps1",
+          "line": 49,
+          "text": "pacman -Q"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": [
+        {
+          "id": "mingw-runtime",
+          "match": [
+            "mingw-w64-ucrt-x86_64-libgcc",
+            "mingw-w64-ucrt-x86_64-cc-libs",
+            "mingw-w64-ucrt-x86_64-crt",
+            "mingw-w64-ucrt-x86_64-crt-*",
+            "mingw-w64-ucrt-x86_64-winpthreads",
+            "mingw-w64-ucrt-x86_64-winpthreads-*",
+            "mingw-w64-ucrt-x86_64-libwinpthread",
+            "mingw-w64-ucrt-x86_64-libwinpthread-*"
+          ],
+          "tier": "P1",
+          "sensitive": false,
+          "reason": "Windows 版の exe に静的に入る C ランタイム。exe がシステム DLL しか読み込まないことを CI が確かめている。",
+          "evidence": [
+            {
+              "file": ".github/workflows/release-desktop.yml",
+              "line": 382,
+              "text": "Verify Windows SQLCipher linkage"
+            }
+          ],
+          "review": "2027-06-16"
+        },
+        {
+          "id": "mingw-toolchain",
+          "match": [
+            "mingw-w64-ucrt-x86_64-*"
+          ],
+          "tier": "P2",
+          "sensitive": false,
+          "reason": "Windows 版をコンパイル・リンクする MinGW のツールチェーン（gcc・binutils など）。",
+          "evidence": [
+            {
+              "file": ".github/workflows/release-desktop.yml",
+              "line": 263,
+              "text": "Build pinned static OpenSSL and SQLCipher on Windows"
+            }
+          ],
+          "review": "2027-06-16"
+        }
+      ]
+    },
+    {
+      "id": "sqlcipher",
+      "results": [
+        "native/advisories/sqlcipher"
+      ],
+      "tier": "P1",
+      "sensitive": false,
+      "fix": {
+        "kind": "release",
+        "source": "updates/sqlcipher"
+      },
+      "reason": "Desktop 版に静的に入る SQLCipher。",
+      "evidence": [
+        {
+          "file": ".github/workflows/release-desktop.yml",
+          "line": 244,
+          "text": "Build pinned static SQLCipher on Linux"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    },
+    {
+      "id": "webview2",
+      "results": [
+        "native/advisories/webview2"
+      ],
+      "tier": "P1",
+      "sensitive": false,
+      "fix": {
+        "kind": "none"
+      },
+      "reason": "Windows 版の画面を表示する WebView2。CI は固定版の WebView2 Runtime で試験する。",
+      "evidence": [
+        {
+          "file": ".github/workflows/release-desktop.yml",
+          "line": 221,
+          "text": "Set up checksum-pinned Fixed Version WebView2"
+        }
+      ],
+      "review": "2027-06-16",
+      "exceptions": []
+    }
+  ]
+}
