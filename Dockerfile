@@ -7,29 +7,21 @@ FROM node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b
 ARG VERSION
 ARG TARGETARCH
 
-# Temporary until the pinned Node image ships npm with fixed minimatch, glob and tar (Issues #460, #484, #654).
+# Temporary until the pinned Node image ships npm with a fixed tar (Issue #715).
+# npm 12.2.3 is the base the tar replacement and the verified offline install
+# (scripts/npm-ci-verified.mjs) were reviewed against.
 ADD --checksum=sha256:fa0711dd513fa1386bbad3962a292cb813461cb57dedf07d6eb7efe76dffe897 https://registry.npmjs.org/npm/-/npm-12.2.3.tgz /tmp/omni-npm.tgz
-# Update the npm matchers and tar before the first invocation on either architecture.
-ADD --checksum=sha256:eb4f4df01fdcdd75a824108c696098c2820dcfa3bbfbbab23ba50274debee209 https://registry.npmjs.org/minimatch/-/minimatch-11.0.11.tgz /tmp/omni-minimatch.tgz
-ADD --checksum=sha256:d8eab172188bcaa83b950160fcd7c0b9dc68f44f7c470660e5d7f4c8a437d658 https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.0.tgz /tmp/omni-nonrecursive-glob-match.tgz
-ADD --checksum=sha256:454afc0c4525db26828d975fc58b88617627899e534ab1ccc1f016ebd2e79e3f https://registry.npmjs.org/glob/-/glob-14.0.8.tgz /tmp/omni-glob.tgz
-ADD --checksum=sha256:04c716229f6826ef24c96592d30a2433f0956bb8df9575ea06b3c8a3c5404157 https://registry.npmjs.org/path-scurry/-/path-scurry-3.0.3.tgz /tmp/omni-path-scurry.tgz
+# Update the bundled tar before the first invocation on either architecture.
 ADD --checksum=sha256:c6720e7bb10839d1bc01261741b12ec0e5f46d16f15f5e5691ce6bae561d85f6 https://registry.npmjs.org/tar/-/tar-7.5.24.tgz /tmp/omni-tar.tgz
 RUN rm -rf /usr/local/lib/node_modules/npm \
  && mkdir /usr/local/lib/node_modules/npm \
  && tar -xzf /tmp/omni-npm.tgz --strip-components=1 -C /usr/local/lib/node_modules/npm \
  && cd /usr/local/lib/node_modules/npm/node_modules \
- && rm -rf minimatch glob path-scurry tar \
- && mkdir -p minimatch glob path-scurry tar @isaacs/nonrecursive-glob-match \
- && tar -xzf /tmp/omni-minimatch.tgz --strip-components=1 -C minimatch \
- && tar -xzf /tmp/omni-nonrecursive-glob-match.tgz --strip-components=1 -C @isaacs/nonrecursive-glob-match \
- && tar -xzf /tmp/omni-glob.tgz --strip-components=1 -C glob \
- && tar -xzf /tmp/omni-path-scurry.tgz --strip-components=1 -C path-scurry \
+ && rm -rf tar \
+ && mkdir -p tar \
  && tar -xzf /tmp/omni-tar.tgz --strip-components=1 -C tar \
- && rm /tmp/omni-glob.tgz /tmp/omni-path-scurry.tgz /tmp/omni-npm.tgz /tmp/omni-minimatch.tgz /tmp/omni-nonrecursive-glob-match.tgz /tmp/omni-tar.tgz \
- && node -e "const a=require('node:assert/strict'); a.equal(require('./brace-expansion/package.json').version,'5.0.12'); a.equal(require('./minimatch/package.json').version,'11.0.11'); a.ok(require('./minimatch').minimatch('src/app.js','src/*.js'))" \
- && node -e "const assert=require('node:assert/strict'); assert.equal(require('./glob/package.json').version,'14.0.8'); assert.equal(require('./path-scurry/package.json').version,'3.0.3'); assert.deepEqual(require('./glob').globSync('glob/package.json'),['glob/package.json'])" \
- && node -e "const assert=require('node:assert/strict'); assert.equal(require('./tar/package.json').version,'7.5.24'); assert.equal(typeof require('./tar').x({cwd:'.'}).on,'function')" \
+ && rm /tmp/omni-npm.tgz /tmp/omni-tar.tgz \
+ && node -e "const assert=require('node:assert/strict'); assert.equal(require('./brace-expansion/package.json').version,'5.0.12'); assert.equal(require('./tar/package.json').version,'7.5.24'); assert.equal(typeof require('./tar').x({cwd:'.'}).on,'function')" \
  && test "$(npm --version)" = 12.2.3
 
 WORKDIR /app/frontend
