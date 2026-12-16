@@ -4,7 +4,8 @@ import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFile
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
-import { githubClient, publish, render } from './security-issues.mjs'
+import { githubClient, list, mutationLimit, publish, render } from './security-issues.mjs'
+import { aliasesFor, classify, individualEntry, loadLedger, loadProfiles, publishSummaries, renderImpact, reviewEntries, staleEvidence } from './pinned-security-impact.mjs'
 import { compareVersion, groups, inventory, root, sha256 } from './pinned-security-inventory.mjs'
 import { msysSBOM } from './pinned-security-msys.mjs'
 import { classifyCNA, nvdPage } from './pinned-security-advisories.mjs'
@@ -267,7 +268,15 @@ export function validateReport(report, input, group) {
   return report
 }
 
-export function reportEntries(reports) {
+export function impactContext(directory = root) {
+  const ledger = loadLedger(directory)
+  return { ledger, profiles: loadProfiles(ledger, directory), stale: staleEvidence(ledger, directory) }
+}
+
+// Non-vulnerability notices keep their per-target identities. Vulnerabilities
+// are judged by their path to the product: only entries whose decision is
+// "notify" become individual issues; the rest go to environment summaries.
+export function analyzeReports(reports, context = impactContext()) {
   const values = new Map()
   const add = data => {
     const key = sha256(JSON.stringify(['pinned-input-security', data.kind, data.component]))
@@ -280,24 +289,27 @@ export function reportEntries(reports) {
     if (result.reviews?.length) add({ kind: 'review', tool: 'pinned-inputs', component, detail: result.reviews.slice().sort() })
     for (const update of result.updates || []) add({ kind: 'update', tool: 'pinned-inputs', component: update.name,
       installed: update.installed, latest: update.latest, detail: update.summary })
-    const packages = new Map()
-    for (const finding of result.findings) packages.set(finding.component, [...(packages.get(finding.component) || []), finding])
-    for (const [component, findings] of packages) {
-      const distinct = field => [...new Set(findings.map(x => x[field]).filter(Boolean))].sort()
-      add({ kind: 'vulnerability', tool: findings[0].tool, component, id: distinct('id'), severity: distinct('severity'),
-        installed: distinct('installed'), fixed: distinct('fixed'), summary: distinct('summary'), context: distinct('context') })
-    }
   }
-  return [...values.values()].sort((a, b) => a.key.localeCompare(b.key))
+  const classified = classify(reports, context), notifyKeys = new Set()
+  for (const entry of classified.entries) if (entry.decision === 'notify') {
+    const item = individualEntry(entry, classified.environments.get(entry.environment))
+    values.set(item.key, item); notifyKeys.add(item.key)
+  }
+  return { entries: [...values.values()].sort((a, b) => a.key.localeCompare(b.key)), classified, notifyKeys }
+}
+
+export function reportEntries(reports, context) {
+  return analyzeReports(reports, context).entries
 }
 
 export function renderPinned(entry, runURL) {
+  if (entry.data.kind === 'vulnerability' && entry.data.scheme) return renderImpact(entry, runURL)
   if (entry.data.kind === 'vulnerability') {
     const result = render(entry, runURL)
     result.body += '\n\n固定入力の自動照合結果です。CPE/PURL候補はvendorの修正・platform条件を確認してください。全件と入力・DBの証跡は同runのpinned-evidence artifactを参照してください。'
     return result
   }
-  const d = entry.data, labels = { 'scan-error': '検査エラー', coverage: '検査範囲の不足', review: 'Advisory要確認', update: '更新候補' }
+  const d = entry.data, labels = { 'scan-error': '検査エラー', coverage: '検査範囲の不足', review: 'Advisory要確認', update: '更新候補', 'ledger-review': '判断の見直し' }
   const marker = `<!-- omni-security-monitor:v1:${entry.key} -->`, revision = `<!-- omni-security-monitor:v1:revision:${entry.digest} -->`
   const detail = Array.isArray(d.detail) ? `${d.detail.length}件。以下は先頭20件です。全件は検査reportを確認してください。\n` + d.detail.slice(0, 20).map(safe).join('\n') : safe(d.detail)
   return { marker, revision, title: `[Security: ${labels[d.kind]}] 固定入力 ${safe(d.component)}`.slice(0, 240),
@@ -313,7 +325,8 @@ export function requireCollected(report) {
   assert.ok(report.results.every(x => x.status !== 'error'), 'Pinned input collection failed; see reports and separate scan-error issues')
 }
 
-export async function publishReports(env = process.env, apiFactory = githubClient, loadInventory = inventory) {
+export async function publishReports(env = process.env, apiFactory = githubClient, loadInventory = inventory, loadImpact = impactContext,
+  today = new Date().toISOString().slice(0, 10)) {
   assert.ok(['schedule', 'workflow_dispatch'].includes(env.GITHUB_EVENT_NAME) && env.GITHUB_REF === 'refs/heads/main' &&
     env.GITHUB_REPOSITORY === 'ShiningWank0/Omni_Money', 'Issue creation requires scheduled/manual main')
   const api = apiFactory(env.GITHUB_TOKEN, env.GITHUB_REPOSITORY)
@@ -326,7 +339,7 @@ export async function publishReports(env = process.env, apiFactory = githubClien
     catch { jobEntries = [monitor.collectionErrorEntry(env)] }
   }
   const renderer = (entry, url) => entry.data.kind.startsWith('ci-') ? monitor.renderMonitor(entry, url) : renderPinned(entry, url)
-  const deliver = async findings => {
+  const deliver = async (findings, extra = {}) => {
     let pullRequests
     const items = [...findings, ...jobEntries]
     if (monitor) {
@@ -340,7 +353,7 @@ export async function publishReports(env = process.env, apiFactory = githubClien
         items.push(issue)
       }
     }
-    const result = await publish(api, items, runURL, renderer, { ...options, pullRequests })
+    const result = await publish(api, items, runURL, renderer, { ...options, ...extra, pullRequests })
     if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY,
       `## Botによる固定入力監視の報告\n\n検出結果・検査不能を報告しました。監視成功は問題なしの判定ではありません。\n\n| 項目 | 件数 |\n| --- | ---: |\n| 報告対象 | ${items.length} |\n| Issue作成（集約を含む） | ${result.created} |\n| Issue・既存Dependabot PRへの更新 | ${result.updated} |\n| 集約Issueに保存した個別報告待ち | ${result.deferred} |\n`)
     return result
@@ -369,7 +382,30 @@ export async function publishReports(env = process.env, apiFactory = githubClien
       reports.push({ group, results: [{ name: 'report', status: 'error', findings: [], error: '検査reportが欠落・不正、またはartifact取得に失敗しています。' }] })
     }
   }
-  const result = await deliver(reportEntries(reports))
+  let context
+  try { context = loadImpact() } catch {
+    // Without a valid ledger no finding can be judged. Report that loudly and
+    // keep the other notices; vulnerabilities are judged on the next valid run.
+    const failed = analyzeReports(reports, { ledger: { environments: [] }, profiles: new Map() }).entries.filter(x => x.data.kind !== 'vulnerability')
+    failed.push(...reportEntries([{ group: 'impact', results: [{ name: 'ledger', status: 'error', findings: [],
+      error: '影響の台帳（build/security/impact-ledger.json）またはパッケージの記録を検証できません。脆弱性の通知を判定できないため、台帳を直してください。' }] }],
+    { ledger: { environments: [] }, profiles: new Map() }))
+    const result = await deliver(failed)
+    console.log(JSON.stringify(result))
+    return result
+  }
+  const { entries, classified, notifyKeys } = analyzeReports(reports, context)
+  const before = (await list(api, 'issues?state=all')).filter(issue => !issue.pull_request && issue.user?.login === 'github-actions[bot]')
+  const aliases = aliasesFor(before, classified, notifyKeys)
+  const result = await deliver([...entries, ...reviewEntries(context.ledger, today, context.stale)], { aliases, adoptionNotice:
+    '通知の単位を「環境×ソースパッケージ」に変更しました。この Issue で以降の変化を追跡します。同じ単位にまとめた他の旧 Issue には案内のコメントを付けます。' })
+  // Summaries, absence notices and migration notes share the same per-run
+  // write budget and wait for the next run when it is used up.
+  const after = (await list(api, 'issues?state=all')).filter(issue => !issue.pull_request && issue.user?.login === 'github-actions[bot]')
+  Object.assign(result, await publishSummaries(api, { classified, ledger: context.ledger, issues: after, runURL,
+    budget: Math.max(0, mutationLimit - result.created - result.updated), notifyKeys, aliases }))
+  if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY,
+    `\n| 環境ごとのまとめの作成・更新 | ${result.summariesCreated + result.summariesUpdated} |\n| 検出が消えた通知 | ${result.absenceNotices} |\n| 旧 Issue への案内 | ${result.migrated} |\n| 次回に回した書き込み | ${result.pending} |\n`)
   console.log(JSON.stringify(result))
   // Reported inspection failures are a completed monitoring run. Scanner CLI
   // and PR/release enforcement continue to use requireCollected separately.
