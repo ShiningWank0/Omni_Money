@@ -88,9 +88,9 @@ SH
 
 # Pin the official security updates for each native worker.
 FROM scratch AS apks-amd64
-ADD --checksum=sha256:5aa726009dd00e4b0f07cc78b8ed7310c02dd628e2cc093cd8d2af577538b88b https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-1.37.0-r32.apk /busybox-1.37.0-r32.apk
-ADD --checksum=sha256:d07c503fd58968b3246c37a03084f053e58aaa81e7317a89983e603e93c30b8b https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-binsh-1.37.0-r32.apk /busybox-binsh-1.37.0-r32.apk
-ADD --checksum=sha256:4e3079af6bfb7ff406283fca446100744543defdbae4baa61b1787028e4d7739 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/ssl_client-1.37.0-r32.apk /ssl_client-1.37.0-r32.apk
+ADD --checksum=sha256:a3b1ce37f7196f6996a01815b530cbabbef2240880d453302b5a6e5bc9f24dc2 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-1.37.0-r35.apk /busybox.apk
+ADD --checksum=sha256:be137b9cc3e728ce2535d1f32eaeb7700865e7595562c61a2962913e21bf7b6e https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/busybox-binsh-1.37.0-r35.apk /busybox-binsh.apk
+ADD --checksum=sha256:80d68aab6e9dbab419e3c0b1db4ad09ba3bd383fcb70661508fc2f1a2625bbcf https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/ssl_client-1.37.0-r35.apk /ssl_client.apk
 ADD --checksum=sha256:4d83ddbbfb98473a7a203abcef0388a1ded210d9e08d9605cc3efb1f5904c817 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libcrypto3-3.5.10-r0.apk /libcrypto3-3.5.10-r0.apk
 ADD --checksum=sha256:f854b75592662f5cf4057386deda2af70b88cf24c688ab516c45bb08039534a4 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libssl3-3.5.10-r0.apk /libssl3-3.5.10-r0.apk
 ADD --checksum=sha256:c6e17c4f37efd8d7393ee1b674a05dc529acedc1c10c20e3ee81eff682d491a6 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/openssl-3.5.10-r0.apk /openssl-3.5.10-r0.apk
@@ -101,9 +101,9 @@ ADD --checksum=sha256:970d724ea5fcb3ba2ddcd2708ad81fdfdaa6110dc05c819fe1563813c1
 ADD --checksum=sha256:478c8123e91fb65616984414ce04d527c609d1a4fd3138747da596881a5be531 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libseccomp-static-2.6.2-r0.apk /seccomp/libseccomp-static-2.6.2-r0.apk
 
 FROM scratch AS apks-arm64
-ADD --checksum=sha256:eaeb4010d202044699cf0d58dcf4359bc05091d30cc32f1697daa984a7ec1d00 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/busybox-1.37.0-r32.apk /busybox-1.37.0-r32.apk
-ADD --checksum=sha256:532756e34e7416f67a49a95823a37930657edb122b59c43f4c30488558ad52c5 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/busybox-binsh-1.37.0-r32.apk /busybox-binsh-1.37.0-r32.apk
-ADD --checksum=sha256:35ae2327d35ec12592ee3e46718dbcb42cac665ec16a1b0b430c331cd4628a97 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/ssl_client-1.37.0-r32.apk /ssl_client-1.37.0-r32.apk
+ADD --checksum=sha256:eaeb4010d202044699cf0d58dcf4359bc05091d30cc32f1697daa984a7ec1d00 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/busybox-1.37.0-r32.apk /busybox.apk
+ADD --checksum=sha256:532756e34e7416f67a49a95823a37930657edb122b59c43f4c30488558ad52c5 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/busybox-binsh-1.37.0-r32.apk /busybox-binsh.apk
+ADD --checksum=sha256:35ae2327d35ec12592ee3e46718dbcb42cac665ec16a1b0b430c331cd4628a97 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/ssl_client-1.37.0-r32.apk /ssl_client.apk
 ADD --checksum=sha256:98038bb712e8e3e9c89e892760c509c4ae2f48a8052d5a5d10973b69c0379ee2 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libcrypto3-3.5.10-r0.apk /libcrypto3-3.5.10-r0.apk
 ADD --checksum=sha256:48f49e5943321632c10d331fe6b27e4e5340df1573f5ee3a42fbe37b63311dc4 https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/libssl3-3.5.10-r0.apk /libssl3-3.5.10-r0.apk
 ADD --checksum=sha256:dc49880d64a0871bee7ec78e316796a714d43b581e34c84d25bce06c086d1c3d https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/openssl-3.5.10-r0.apk /openssl-3.5.10-r0.apk
@@ -159,8 +159,13 @@ COPY --from=plugins /out/bin/ /usr/bin/
 COPY --from=daemon /out/inventory/ /opt/omni-environment/
 COPY --from=plugins /out/inventory/ /opt/omni-environment/
 
+# busybox 1.37.0-r35 is published for x86_64 only; aarch64 stays on r32 until
+# Alpine's aarch64 build catches up.
+ARG TARGETARCH
 RUN --network=none --mount=type=bind,from=worker-apks,target=/run/omni-apks,ro <<'SH'
 set -eu
+busybox_version=1.37.0-r32
+if [ "$TARGETARCH" = amd64 ]; then busybox_version=1.37.0-r35; fi
 for cmd in buildkitd buildctl buildkit-runc; do
   info="/opt/omni-environment/$cmd.txt"
   grep -F go1.27.5 "$info"
@@ -168,9 +173,9 @@ for cmd in buildkitd buildctl buildkit-runc; do
 done
 test "$(cut -d. -f1,2 /etc/alpine-release)" = 3.24
 set -- \
-  /run/omni-apks/busybox-1.37.0-r32.apk \
-  /run/omni-apks/busybox-binsh-1.37.0-r32.apk \
-  /run/omni-apks/ssl_client-1.37.0-r32.apk \
+  /run/omni-apks/busybox.apk \
+  /run/omni-apks/busybox-binsh.apk \
+  /run/omni-apks/ssl_client.apk \
   /run/omni-apks/libcrypto3-3.5.10-r0.apk \
   /run/omni-apks/libssl3-3.5.10-r0.apk \
   /run/omni-apks/openssl-3.5.10-r0.apk \
@@ -180,9 +185,9 @@ apk verify "$@"
 apk add --no-network --no-cache --repositories-file /dev/null "$@"
 apk info --no-network --repositories-file /dev/null -v > /opt/omni-environment/apk-packages.txt
 for pkg in \
-  busybox-1.37.0-r32 \
-  busybox-binsh-1.37.0-r32 \
-  ssl_client-1.37.0-r32 \
+  busybox-$busybox_version \
+  busybox-binsh-$busybox_version \
+  ssl_client-$busybox_version \
   libcrypto3-3.5.10-r0 \
   libssl3-3.5.10-r0 \
   openssl-3.5.10-r0 \
