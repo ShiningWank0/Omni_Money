@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
-import { expectedNames } from './pinned-security.mjs'
+import { analyzeReports, expectedNames, renderPinned } from './pinned-security.mjs'
 import { inventory, root } from './pinned-security-inventory.mjs'
 import { absenceThreshold, aliasesFor, classify, environmentFor, headerOrDataDefect, individualEntry, isLegacyPinned, judge, ledgerPath,
   loadLedger, loadProfiles, movedEvidence, nextState, oldKey, publishSummaries, readState, renderImpact, renderSummary, reviewEntries, staleEvidence, summaryMarker,
@@ -21,6 +21,9 @@ const ledger = { schema: 1, reviewed: '2026-12-16', environments: [
       { id: 'glibc', match: ['glibc', 'libc6*'], tier: 'P2', ...base },
       { id: 'curl', match: ['curl', 'libcurl*'], sensitive: true, ...base },
     ] },
+  { id: 'ubuntu/arm64', results: ['images/ubuntu/arm64'], tier: 'P3', sensitive: false, fix: { kind: 'package' },
+    profile: { path: 'build/security/package-profiles/ubuntu-arm64.json', pin: { file: 'build/locks/linux-environments.json', pointer: '/environments/ubuntu/image' } },
+    ...base, exceptions: [] },
   { id: 'buildx', results: ['tools/buildx/*'], tier: 'P2', sensitive: false, fix: { kind: 'release', source: 'updates/buildx' }, ...base, exceptions: [] },
   { id: 'grype', results: ['tools/grype/*'], tier: 'P3', sensitive: false, fix: { kind: 'release', source: 'updates/grype' }, ...base, exceptions: [] },
   { id: 'runtime', results: ['images/alpine-runtime/*'], tier: 'P1', sensitive: false, fix: { kind: 'package' }, ...base, exceptions: [] },
@@ -264,20 +267,18 @@ function mockAPI(initial = []) {
   return { api, state }
 }
 
-async function run(api, state, reports, { budget = 25, today = '2026-12-17' } = {}) {
-  const classified = classify(reports, { ledger })
-  const notifyKeys = new Set(classified.entries.filter(x => x.decision === 'notify').map(x => x.key))
-  const entries = classified.entries.filter(x => notifyKeys.has(x.key)).map(x => individualEntry(x, classified.environments.get(x.environment)))
+async function run(api, state, reports, { budget = 25, today = '2026-12-17', profiles = new Map() } = {}) {
   const issues = (await api('GET', 'issues?state=all&per_page=100&page=1'))
+  const { entries, classified, notifyKeys } = analyzeReports(reports, { ledger, profiles, issues })
   const aliases = aliasesFor(issues, classified, notifyKeys)
-  const result = await publish(api, [...entries, ...reviewEntries(ledger, today)], runURL, renderImpact,
+  const result = await publish(api, [...entries, ...reviewEntries(ledger, today)], runURL, renderPinned,
     { respectClosed: true, deferOverflow: true, scope: 'pinned-inputs', aliases, budget, adoptionNotice: 'ADOPTED' })
   const after = await api('GET', 'issues?state=all&per_page=100&page=1')
   return Object.assign(result, await publishSummaries(api, { classified, ledger, issues: after, runURL,
     budget: budget - result.created - result.updated, notifyKeys, aliases }))
 }
 
-const scan = findings => [report('images', [['ubuntu/amd64', findings]]), report('native', [['updates/grype', [], { status: 'clean' }]])]
+const scan = (findings, arm64 = []) => [report('images', [['ubuntu/amd64', findings], ['ubuntu/arm64', arm64]]), report('native', [['updates/grype', [], { status: 'clean' }]])]
 
 test('summary-only findings rewrite one environment summary in place and add no comments', async () => {
   const { api, state } = mockAPI()
@@ -293,15 +294,22 @@ test('summary-only findings rewrite one environment summary in place and add no 
   assert.equal(state.comments.size, 0)
 })
 
-test('a summary entry is raised to an individual issue when an official fix or a High finding appears', async () => {
+test('a summary entry is raised to the fix-group issue for an official fix, and to an individual issue for a High finding', async () => {
   const { api, state } = mockAPI()
   await run(api, state, scan([finding('ubuntu/amd64/ubuntu/libc6')]))
   assert.equal(state.issues.length, 1)
   await run(api, state, scan([finding('ubuntu/amd64/ubuntu/libc6', { fixed: '2.39-0ubuntu8.7' })]))
-  const raised = state.issues.find(x => x.title.includes('libc6'))
-  assert.match(raised.title, /P2\] ubuntu\/amd64 \/ libc6/); assert.match(raised.body, /使える公式修正版あり/)
+  assert.equal(state.issues.filter(x => x.title.includes('脆弱性')).length, 0, 'an official fix alone opens no per-package issue')
+  const group = state.issues.find(x => x.title.includes('更新でまとめて解消'))
+  assert.equal(group.title, '[Bot][Security: 更新でまとめて解消] ubuntu/amd64, ubuntu/arm64')
+  assert.match(group.body, /\| ubuntu\/amd64 \| libc6 \| CVE-2099-1 \| MEDIUM \| 1\.0-1 \| 2\.39-0ubuntu8\.7 \|/)
   const summary = state.issues.find(x => x.body.includes(summaryMarker('ubuntu/amd64')))
-  assert.match(summary.body, new RegExp(`\\*\\*libc6\\*\\* 段階 P2／検知 1件（High 以上 0）／#${raised.number}`))
+  assert.match(summary.body, new RegExp(`\\*\\*libc6\\*\\* 段階 P2／検知 1件（High 以上 0）／公式修正版: 2\\.39-0ubuntu8\\.7／更新でまとめて解消 #${group.number}`))
+  await run(api, state, scan([finding('ubuntu/amd64/ubuntu/libc6', { fixed: '2.39-0ubuntu8.7', severity: 'HIGH' })]))
+  const raised = state.issues.find(x => x.title.includes('libc6'))
+  assert.match(raised.title, /P2\] ubuntu\/amd64 \/ libc6/); assert.match(raised.body, /使える公式修正版あり、High 以上/)
+  assert.match(state.issues.find(x => x === summary).body, new RegExp(`\\*\\*libc6\\*\\* 段階 P2／検知 1件（High 以上 1）／#${raised.number}`))
+  assert.match(state.comments.get(group.number)?.at(-1)?.body || '', /^検査結果に変更があります。[^]*\| なし \|/, 'the group records that nothing is left')
 })
 
 test('three complete scans without a finding comment once on its issue and never close it', async () => {
@@ -367,4 +375,75 @@ test('all writes of one run share the 25-write budget and the rest waits for the
   while (rounds++ < 10) { const before = state.writes.length; await run(api, state, many); assert.ok(state.writes.length - before <= 25); if (state.writes.length === before) break }
   assert.ok(rounds < 10, 'publication converges')
   assert.equal(state.issues.filter(x => x.title.includes('[Security: 脆弱性 P2]')).length, 40)
+})
+
+test('binaries of one Alpine source share an entry through the scanner source name; a profile still wins and digests stay stable', async () => {
+  const alpine = (name, values = {}) => finding(`alpine-runtime/amd64/alpine/${name}`, { id: 'CVE-2026-38754', fixed: '1.37.0-r31', severity: 'HIGH', ...values })
+  const merged = classify([report('images', [['alpine-runtime/amd64', [alpine('busybox', { source: 'busybox' }), alpine('busybox-binsh', { source: 'busybox' }),
+    alpine('ssl_client', { source: 'busybox' })]], ['alpine-runtime/arm64', [alpine('ssl_client', { source: 'busybox', component: 'alpine-runtime/arm64/alpine/ssl_client' })]]])], { ledger })
+  assert.equal(merged.entries.length, 1)
+  const entry = byKey(merged, 'runtime', 'busybox')
+  assert.deepEqual([...entry.binaries].sort(), ['busybox', 'busybox-binsh', 'ssl_client'])
+  assert.equal(entry.route, 'individual'); assert.equal(entry.tier, 'P1')
+  const plain = classify([report('images', [['alpine-runtime/amd64', [alpine('busybox')]]])], { ledger })
+  assert.equal(byKey(plain, 'runtime', 'busybox').key, entry.key, 'the source package keeps the key it had before')
+  const digest = values => { const c = classify([report('images', [['alpine-runtime/amd64', [alpine('busybox', values)]]])], { ledger }); return individualEntry(c.entries[0], c.environments.get('runtime')).digest }
+  assert.equal(digest({ source: 'busybox' }), digest({}), 'a source name equal to the binary changes nothing')
+  const profiled = classify([report('images', [['ubuntu/amd64', [finding('ubuntu/amd64/ubuntu/libc6', { source: 'other' })]]])],
+    { ledger, profiles: profileMap({ libc6: { source: 'glibc', version: '2.39', hasCode: true } }) })
+  assert.ok(byKey(profiled, 'ubuntu/amd64', 'glibc'), 'the package profile wins over the scanner source name')
+  assert.ok(byKey(classify([report('images', [['ubuntu/amd64', [finding('ubuntu/amd64/ubuntu/libc6', { source: 'glibc' })]]])], { ledger }), 'ubuntu/amd64', 'glibc'),
+    'without a profile the scanner source name is used')
+
+  const { api, state } = mockAPI()
+  const runtime = findings => [report('images', [['alpine-runtime/amd64', findings]])]
+  await run(api, state, runtime([alpine('busybox'), alpine('ssl_client')]))
+  const old = state.issues.find(x => x.title.endsWith('runtime / ssl_client')), kept = state.issues.find(x => x.title.endsWith('runtime / busybox'))
+  assert.ok(old && kept)
+  for (let i = 0; i < 4; i++) await run(api, state, runtime([alpine('busybox', { source: 'busybox' }), alpine('ssl_client', { source: 'busybox' })]))
+  assert.equal(state.issues.filter(x => x.title.includes('脆弱性')).length, 2, 'no new issue for the merged unit')
+  const notes = state.comments.get(old.number) || []
+  assert.equal(notes.length, 1); assert.match(notes[0].body, new RegExp(`バイナリを1件にまとめ、この検出は #${kept.number}`))
+  assert.ok(!notes.some(x => x.body.includes(':absent:')), 'a merged binary is not reported as disappeared')
+  assert.ok(state.issues.every(x => x.state === 'open'))
+})
+
+test('fix-only findings of environments captured from one pinned image share one issue; an earlier per-package issue is pointed there once', async () => {
+  const { api, state } = mockAPI()
+  const fixed = (arch, name, values = {}) => finding(`ubuntu/${arch}/ubuntu/${name}`, { fixed: '9.9-0ubuntu1', ...values })
+  const sources = ['gstreamer1.0', 'avahi', 'python3.12', 'shadow', 'gdk-pixbuf']
+  const all = arch => sources.map(name => fixed(arch, name))
+  await run(api, state, scan([...all('amd64'), fixed('amd64', 'curl', { severity: 'HIGH' })], all('arm64')))
+  const curl = state.issues.find(x => x.title.includes('ubuntu/amd64 / curl'))
+  assert.ok(curl, 'a sensitive High finding keeps its individual issue')
+  const groups = state.issues.filter(x => x.title.includes('更新でまとめて解消'))
+  assert.equal(groups.length, 1, 'ten fix-only findings of both CPUs are one action and one issue')
+  assert.equal(state.issues.filter(x => x.title.includes('脆弱性')).length, 1)
+  for (const arch of ['amd64', 'arm64']) for (const name of sources) assert.ok(groups[0].body.includes(`| ubuntu/${arch} | ${name} |`))
+  const fixOnly = scan([...all('amd64'), fixed('amd64', 'curl')], all('arm64'))
+  await run(api, state, fixOnly)
+  const pointer = (state.comments.get(curl.number) || []).filter(x => x.body.includes(':regrouped:'))
+  assert.equal(pointer.length, 1); assert.match(pointer[0].body, new RegExp(`使える公式修正版あり」だけが通知の理由のため、固定入力の更新でまとめて解消する #${groups[0].number}`))
+  assert.match(state.comments.get(groups[0].number).at(-1).body, /\| ubuntu\/amd64 \| curl \|/)
+  const writes = state.writes.length
+  await run(api, state, fixOnly)
+  assert.equal(state.writes.length, writes, 'a settled grouping writes nothing')
+  assert.ok(state.issues.every(x => x.state === 'open'))
+})
+
+test('a release-fixed tool is tracked by its update-candidate issue when the fix is the only reason', async () => {
+  const { api, state } = mockAPI()
+  const tool = severity => [report('tools', [['buildx/x86_64', [finding('buildx/x86_64/gobinary/stdlib', { severity, fixed: '1.27.6' })]]]),
+    report('native', [['updates/buildx', [], { status: 'findings', updates: [{ name: 'buildx', installed: '0.30.0', latest: '0.31.0', summary: 'new' }] }]])]
+  await run(api, state, tool('HIGH'))
+  const individual = state.issues.find(x => x.title.includes('P2] buildx / stdlib'))
+  const update = state.issues.find(x => x.title.includes('更新候補') && x.title.includes('buildx'))
+  assert.ok(individual && update)
+  await run(api, state, tool('MEDIUM'))
+  assert.equal(state.issues.filter(x => x.title.includes('脆弱性')).length, 1, 'no per-module issue duplicates the update candidate')
+  assert.equal(state.issues.filter(x => x.title.includes('更新でまとめて解消')).length, 0)
+  const pointer = (state.comments.get(individual.number) || []).filter(x => x.body.includes(':regrouped:'))
+  assert.equal(pointer.length, 1); assert.match(pointer[0].body, new RegExp(`固定したツール（buildx）の更新候補 #${update.number}`))
+  const summary = state.issues.find(x => x.body.includes(summaryMarker('buildx')))
+  assert.match(summary.body, new RegExp(`\\*\\*stdlib\\*\\* 段階 P2／検知 1件（High 以上 0）／公式修正版: buildx 0\\.31\\.0／更新候補（buildx） #${update.number}`))
 })

@@ -4,8 +4,9 @@ import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFile
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
-import { githubClient, list, mutationLimit, publish, render } from './security-issues.mjs'
-import { aliasesFor, classify, individualEntry, loadLedger, loadProfiles, publishSummaries, renderImpact, reviewEntries, staleEvidence } from './pinned-security-impact.mjs'
+import { githubClient, list, mutationLimit, publish, publishNotes, recoveryNote, render } from './security-issues.mjs'
+import { aliasesFor, classify, fixGroupEntries, individualEntry, loadLedger, loadProfiles, publishSummaries, renderFixGroup, renderImpact, reviewEntries,
+  staleEvidence } from './pinned-security-impact.mjs'
 import { compareVersion, groups, inventory, root, sha256 } from './pinned-security-inventory.mjs'
 import { msysSBOM } from './pinned-security-msys.mjs'
 import { classifyCNA, nvdPage } from './pinned-security-advisories.mjs'
@@ -75,9 +76,12 @@ async function payload(item, work, folderName) {
   return folder
 }
 
-function cve(tool, id, component, installed, fixed, severity, context, summary) {
+// source: the scanner's source package name (Trivy SrcName), only when it is
+// provided. It groups binaries of one source when no package profile exists.
+function cve(tool, id, component, installed, fixed, severity, context, summary, source) {
   return { tool, id: requiredString(id), component: requiredString(component), installed: String(installed || ''),
-    fixed: String(fixed || ''), severity: String(severity || 'UNKNOWN'), context, summary: String(summary || '').slice(0, 1000) }
+    fixed: String(fixed || ''), severity: String(severity || 'UNKNOWN'), context, summary: String(summary || '').slice(0, 1000),
+    ...(typeof source === 'string' && source.length > 0 && source.length <= 200 ? { source } : {}) }
 }
 
 export function trivyReport(raw, target, type) {
@@ -88,7 +92,7 @@ export function trivyReport(raw, target, type) {
   if (/^(ubuntu|alpine-)/.test(target.name)) assert.ok(['ubuntu', 'alpine'].includes(raw.Metadata?.OS?.Family), 'OS inventory missing')
   return raw.Results.flatMap(item => (item.Vulnerabilities || []).map(v => cve('pinned-trivy', v.VulnerabilityID,
     `${target.name}/${item.Type}/${v.PkgName}`, v.InstalledVersion, v.FixedVersion, v.Severity,
-    `${target.ref || target.sha256}; ${target.platform || 'static binary analysis'}`, v.Title)))
+    `${target.ref || target.sha256}; ${target.platform || 'static binary analysis'}`, v.Title, v.SrcName)))
 }
 
 export function grypeReport(raw, context, identities = new Map()) {
@@ -253,8 +257,11 @@ export function validateReport(report, input, group) {
   for (const result of report.results) {
     assert.ok(['clean', 'findings', 'partial', 'error'].includes(result.status))
     assert.ok(Array.isArray(result.findings))
-    for (const finding of result.findings) for (const key of ['tool', 'id', 'component', 'installed', 'fixed', 'severity', 'context', 'summary']) {
-      assert.ok(typeof finding[key] === 'string' && finding[key].length <= 1000)
+    for (const finding of result.findings) {
+      for (const key of ['tool', 'id', 'component', 'installed', 'fixed', 'severity', 'context', 'summary']) {
+        assert.ok(typeof finding[key] === 'string' && finding[key].length <= 1000)
+      }
+      assert.ok(finding.source === undefined || (typeof finding.source === 'string' && finding.source.length > 0 && finding.source.length <= 200))
     }
     assert.ok(result.findings.every(x => ['pinned-trivy', 'pinned-grype', 'pinned-cna', 'pinned-osv'].includes(x.tool) && x.id && x.component))
     assert.ok((result.gaps || []).every(x => typeof x === 'string' && x.length <= 1000))
@@ -274,8 +281,10 @@ export function impactContext(directory = root) {
 }
 
 // Non-vulnerability notices keep their per-target identities. Vulnerabilities
-// are judged by their path to the product: only entries whose decision is
-// "notify" become individual issues; the rest go to environment summaries.
+// are judged by their path to the product: entries whose decision is "notify"
+// become individual issues, except those notified only for an official fix,
+// which share one issue per fix group (package fixes) or are tracked by the
+// tool's update-candidate issue (release fixes). The rest go to summaries.
 export function analyzeReports(reports, context = impactContext()) {
   const values = new Map()
   const add = data => {
@@ -291,11 +300,24 @@ export function analyzeReports(reports, context = impactContext()) {
       installed: update.installed, latest: update.latest, detail: update.summary })
   }
   const classified = classify(reports, context), notifyKeys = new Set()
-  for (const entry of classified.entries) if (entry.decision === 'notify') {
+  for (const entry of classified.entries) if (entry.route === 'individual') {
     const item = individualEntry(entry, classified.environments.get(entry.environment))
     values.set(item.key, item); notifyKeys.add(item.key)
   }
+  for (const item of fixGroupEntries(classified, context.ledger, context.issues)) values.set(item.key, item)
   return { entries: [...values.values()].sort((a, b) => a.key.localeCompare(b.key)), classified, notifyKeys }
+}
+
+// Scan-error keys (see analyzeReports) of every report and target that
+// completed in this run. A missing or invalid report recovers nothing.
+export function recoveredKeys(reports) {
+  const key = component => sha256(JSON.stringify(['pinned-input-security', 'scan-error', component]))
+  const keys = ['workflow/validation', 'inventory/configuration', 'impact/ledger'].map(key)
+  for (const report of reports) if (report.schema === 1) {
+    keys.push(key(`${report.group}/report`))
+    for (const result of report.results) if (result.status !== 'error') keys.push(key(`${report.group}/${result.name}`))
+  }
+  return keys
 }
 
 export function reportEntries(reports, context) {
@@ -303,6 +325,7 @@ export function reportEntries(reports, context) {
 }
 
 export function renderPinned(entry, runURL) {
+  if (entry.data.kind === 'fix-group') return renderFixGroup(entry, runURL)
   if (entry.data.kind === 'vulnerability' && entry.data.scheme) return renderImpact(entry, runURL)
   if (entry.data.kind === 'vulnerability') {
     const result = render(entry, runURL)
@@ -334,9 +357,10 @@ export async function publishReports(env = process.env, apiFactory = githubClien
   const options = { respectClosed: true, deferOverflow: true, scope: 'pinned-inputs' }
   const monitor = env.CI_MONITOR_NEEDS_JSON ? await import('./ci-monitor.mjs') : null
   let jobEntries = []
+  const healthyJobs = []
   if (monitor) {
-    try { jobEntries = await monitor.monitorJobs(api, env) }
-    catch { jobEntries = [monitor.collectionErrorEntry(env)] }
+    try { jobEntries = await monitor.monitorJobs(api, env, { healthy: healthyJobs }) }
+    catch { jobEntries = [monitor.collectionErrorEntry(env)]; healthyJobs.length = 0 }
   }
   const renderer = (entry, url) => entry.data.kind.startsWith('ci-') ? monitor.renderMonitor(entry, url) : renderPinned(entry, url)
   const deliver = async (findings, extra = {}) => {
@@ -394,8 +418,8 @@ export async function publishReports(env = process.env, apiFactory = githubClien
     console.log(JSON.stringify(result))
     return result
   }
-  const { entries, classified, notifyKeys } = analyzeReports(reports, context)
   const before = (await list(api, 'issues?state=all')).filter(issue => !issue.pull_request && issue.user?.login === 'github-actions[bot]')
+  const { entries, classified, notifyKeys } = analyzeReports(reports, { ...context, issues: before })
   const aliases = aliasesFor(before, classified, notifyKeys)
   const result = await deliver([...entries, ...reviewEntries(context.ledger, today, context.stale)], { aliases, adoptionNotice:
     '通知の単位を「環境×ソースパッケージ」に変更しました。この Issue で以降の変化を追跡します。同じ単位にまとめた他の旧 Issue には案内のコメントを付けます。' })
@@ -404,8 +428,14 @@ export async function publishReports(env = process.env, apiFactory = githubClien
   const after = (await list(api, 'issues?state=all')).filter(issue => !issue.pull_request && issue.user?.login === 'github-actions[bot]')
   Object.assign(result, await publishSummaries(api, { classified, ledger: context.ledger, issues: after, runURL,
     budget: Math.max(0, mutationLimit - result.created - result.updated), notifyKeys, aliases }))
+  // Targets and jobs that completed in this run: an open scan-error or CI
+  // failure issue gets one recovery note (it is never closed automatically).
+  const used = result.created + result.updated + result.summariesCreated + result.summariesUpdated + result.absenceNotices + result.migrated + result.regrouped
+  const notes = await publishNotes(api, after, [...recoveredKeys(reports), ...healthyJobs].map(key => recoveryNote(key, runURL)),
+    Math.max(0, mutationLimit - used))
+  result.recovered = notes.written; result.pending += notes.pending
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY,
-    `\n| 環境ごとのまとめの作成・更新 | ${result.summariesCreated + result.summariesUpdated} |\n| 検出が消えた通知 | ${result.absenceNotices} |\n| 旧 Issue への案内 | ${result.migrated} |\n| 次回に回した書き込み | ${result.pending} |\n`)
+    `\n| 環境ごとのまとめの作成・更新 | ${result.summariesCreated + result.summariesUpdated} |\n| 検出が消えた通知 | ${result.absenceNotices} |\n| 旧 Issue への案内 | ${result.migrated + result.regrouped} |\n| 回復の記録 | ${result.recovered} |\n| 次回に回した書き込み | ${result.pending} |\n`)
   console.log(JSON.stringify(result))
   // Reported inspection failures are a completed monitoring run. Scanner CLI
   // and PR/release enforcement continue to use requireCollected separately.

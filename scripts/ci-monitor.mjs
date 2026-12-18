@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { appendFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { collect, confirmedFindings, entries, githubClient, publish, render } from './security-issues.mjs';
+import { collect, confirmedFindings, coveredNotes, entries, githubClient, list, mutationLimit, publish, publishNotes, recoveryNote, render } from './security-issues.mjs';
 import { hash } from './security-reports.mjs';
 
 const repository = 'ShiningWank0/Omni_Money';
@@ -121,7 +121,8 @@ export async function monitorJobs(api, env, options = {}) {
       const rawFailed = evidence?.steps.filter(step => ['failure', 'cancelled'].includes(step.outcome)) || [];
       const failed = steps.filter(step => ['failure', 'cancelled', 'timed_out', 'action_required', 'stale', 'startup_failure'].includes(step.conclusion));
       const failure = failed.length > 0 || !['success', 'neutral'].includes(job.conclusion);
-      if (!failure && !rawFailed.length && evidence) continue;
+      // Completed jobs are recorded so that an open failure issue can note recovery.
+      if (!failure && !rawFailed.length && evidence) { options.healthy?.push(jobEntry(workflow, name, 'success').key); continue; }
       if (!failure && !rawFailed.length && !evidence) {
         result.push(jobEntry(workflow, name, 'incomplete-step-results', [], [], job.id));
         continue;
@@ -133,6 +134,7 @@ export async function monitorJobs(api, env, options = {}) {
         [...new Set([...rawFailed.map(step => step.name), ...failed.map(step => step.name)])], skipped.map(step => step.name), job.id));
     }
   }
+  options.healthy?.push(collectionErrorEntry(env).key);
   return result;
 }
 
@@ -193,9 +195,9 @@ export async function main(env = process.env, options = {}) {
   const api = (options.apiFactory || githubClient)(env.GITHUB_TOKEN, env.GITHUB_REPOSITORY);
   const directory = options.directory || resolve('security-reports');
   const reports = (options.collectReports || collect)(directory, env.SECURITY_REPORT_DOWNLOAD_OUTCOME === 'success');
-  let diagnostics;
-  try { diagnostics = await monitorJobs(api, env, { directory, stepReports: options.stepReports }); }
-  catch { diagnostics = [collectionErrorEntry(env)]; }
+  let diagnostics, healthy = [];
+  try { diagnostics = await monitorJobs(api, env, { directory, stepReports: options.stepReports, healthy }); }
+  catch { diagnostics = [collectionErrorEntry(env)]; healthy = []; }
   const findings = [...entries(reports), ...diagnostics];
   let pullRequests;
   try { pullRequests = await dependabotTargets(api, findings); }
@@ -209,6 +211,14 @@ export async function main(env = process.env, options = {}) {
   const runURL = `https://github.com/${repository}/actions/runs/${env.GITHUB_RUN_ID}/attempts/${env.GITHUB_RUN_ATTEMPT}`;
   const publication = await publish(api, findings, runURL, renderMonitor,
     { respectClosed: true, deferOverflow: true, scope: 'ci-monitor', pullRequests });
+  // Scans and jobs that completed in this run note recovery on their open
+  // issues; image findings now notified by the pinned monitoring point there.
+  // Both share the per-run write budget with the publication above.
+  const recovered = [...reports.filter(report => report.status !== 'error').map(report => hash({ kind: 'scan-error', tool: report.scan })), ...healthy];
+  const open = (await list(api, 'issues?state=open')).filter(issue => !issue.pull_request && issue.user?.login === 'github-actions[bot]');
+  const notes = await publishNotes(api, open, [...recovered.map(key => recoveryNote(key, runURL)), ...coveredNotes(reports)],
+    Math.max(0, mutationLimit - publication.created - publication.updated));
+  Object.assign(publication, { noted: notes.written, notesPending: notes.pending });
   const summary = { schema: 1, status: 'reported',
     scansWithFindings: reports.filter(report => confirmedFindings(report).length > 0).length,
     incompleteScans: reports.filter(report => report.status === 'error').length,

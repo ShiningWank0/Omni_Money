@@ -42,7 +42,7 @@ flowchart TB
   R --> P[別jobがschema・全対象・入力hashを検証]
   T[mainの定期・手動実行のみ] --> P
   P --> J[影響の台帳とpackageの記録で段階・判定]
-  J --> N[個別Issue・環境ごとのまとめ・変更コメント]
+  J --> N[個別Issue・まとめて解消するIssue・環境ごとのまとめ・変更コメント]
 ```
 
 scanner jobは`contents: read` / `packages: read`だけを持つ。`issues: write`を持つ通知jobは、検査対象のarchiveやprogramを実行しない。PR、fork、main以外の手動実行からIssueを作成することも拒否する。
@@ -64,6 +64,10 @@ scanner jobは`contents: read` / `packages: read`だけを持つ。`issues: writ
 
 取得・解析・checksum/schema検証の失敗、対象やreportの欠落、未登録lock、通知失敗は引き続き失敗する。通知は収集jobの失敗後も動き、reportの取得失敗自体も検査エラーIssueにする。既存のnpm audit・gosec・govulncheck・配布imageのTrivyの必須判定はこの変更の対象外である。
 
+検査エラーと、このworkflowの検査・テストの問題（`[Bot][CI: 検査・テストの問題]`）のIssueがopenのまま、後の実行で同じ検査対象・jobが正常に完了したときは、「回復しました」と実行ログへのリンクを1回だけコメントする。自動では閉じない。回復のコメントはIssueの最新の状態として記録するため、同じ失敗がまた起きると変化としてコメントし、その後の回復も再び記録する。
+
+配布imageのTrivy検査（CIの「Docker image build」）は必須判定を続けるが、この監視が同じものを通知する部分のIssueは作らない。実行用imageの土台のOS packageは `images/alpine-runtime`（Dockerfileの最終stageの `FROM` と同じdigest。別のbase imageに替えても、Dockerfileのbase imageは自動で検査対象に入る）、`app/omni_money_server` と `draft-image-worker` のGo依存・Go標準ライブラリは `modules/go.mod` と `modules/Go-toolchain`（同じ `go.mod` から、同じGo版でbuildする）が、どちらもP1としてすべて個別に通知する。ほかのbinaryやpackageの検出は、CIのIssueとして従来どおり通知する。詳細は [セキュリティ監視](security-monitoring.md) を参照する。
+
 ### 製品に届く経路による脆弱性の判定
 
 件数の多さでは決めない。部品がリリースした製品に届く経路で段階を決め、段階・深刻度・使える公式修正版の有無で通知を決める。どの判定でも、検知は結果ファイルと環境ごとのまとめに全件残す。
@@ -81,11 +85,19 @@ scanner jobは`contents: read` / `packages: read`だけを持つ。`issues: writ
 - 台帳にない環境や、既定の段階を持たない環境で例外に当たらない部品は、P2の「役割が未登録」として個別に通知する。
 - P4は人の判断では決めない。固定環境を作るときに保存するpackageごとのファイル一覧の記録（`build/security/package-profiles/<環境>-<arch>.json`）で `hasCode: false` のものだけをP4にする。記録がない、読めない、`image` が今の固定値（`build/locks/` の値）と一致しない場合はP4にしない。P1の部品はP4にしない。
 - P4の部品でも、説明が `uapi`、header file、`include/`、`.h`、kernel headers、locale・翻訳ファイルなど、ヘッダーやデータ自体の欠陥と読めるものはP2に上げる。ネットワークの「header」のような語だけでは上げない。
-- バイナリ名からソースパッケージへの対応にもpackageの記録を使う。記録がなければバイナリ名のまま扱う。
+- バイナリ名からソースパッケージへの対応にもpackageの記録を使う。記録がない環境（Alpineなど）では、検査元が報告するソースパッケージ名（TrivyのSrcName）を使い、それもなければバイナリ名のまま扱う。記録がある場合は記録を優先する。
 
 ### Issue の単位と変化の判定
 
-個別Issueの単位は「環境×ソースパッケージ」とする。CPU違い（amd64/arm64、x86_64/aarch64）と、同じソースの複数バイナリは1件にまとめる。どのCPUを同じ環境とみなすかは台帳の `results` で決める。役割が異なるUbuntuのamd64とarm64は別の環境である。
+個別Issueの単位は「環境×ソースパッケージ」とする。CPU違い（amd64/arm64、x86_64/aarch64）と、同じソースの複数バイナリ（例: busyboxのbusybox・busybox-binsh・ssl_client）は1件にまとめる。どのCPUを同じ環境とみなすかは台帳の `results` で決める。役割が異なるUbuntuのamd64とarm64は別の環境である。
+
+個別に通知する理由が「使える公式修正版あり」だけのもの（P1ではなく、High以上・深刻度未評価・印のあるHigh以上・役割が未登録のどれにも当たらないもの）は、対応が「固定した入力を新しい版にする」1つにまとまるため、個別Issueを作らない。
+
+- 修正版をpackageで判定する環境（`fix.kind` が `package`）は、まとめて解消するIssue（`[Bot][Security: 更新でまとめて解消] <環境>`）1件に、環境・ソースパッケージ・CVE・深刻度・検出版・修正版を一覧で載せる。同じ保存イメージから記録を作る環境（`profile.pin` が同じ。Ubuntuのamd64とarm64）は、取り直しが1回で済むため1件にまとめる。変化の判定とコメントは個別Issueと同じ。一覧が空になったときは、関係する環境の完全な検査のあとに1回だけ記録する。
+- 修正版を新しいreleaseで判定するツール（`fix.kind` が `release`）は、同じ検査の更新候補Issue（`[Bot] [Security: 更新候補] 固定入力 <名前>`）を通知とし、別のIssueを作らない。
+- 環境ごとのまとめには「修正版の適用でまとめて解消するもの」として載せ、追跡しているIssueの番号を示す。
+
+P1、High以上などほかの条件にも当たるものは、これまでどおり個別Issueで追跡する。
 
 同じ状態のIssueは重複作成しない。変化の判定には、CVE、深刻度、修正版、検出版、段階、判定だけを使う。イメージのdigest（検査条件）や検査元の説明文が変わっただけではコメントしない。変化したらopen Issueにコメントする。人がcloseしたIssueも、同じ状態なら再通知しない。変化した場合は新しいIssueにし、自動reopen・自動closeは行わない。
 
@@ -99,9 +111,10 @@ scanner jobは`contents: read` / `packages: read`だけを持つ。`issues: writ
 
 1. 前回までの報告待ちと、個別通知（Issueの作成・コメント）。収まらない個別通知は、本文に全件を保存した報告待ちページ（`[Bot][Security: 報告待ち]`）に入れ、次回以降に優先して個別Issueにする。
 2. 環境ごとのまとめの作成・書き換え。
-3. 検出が消えたことのコメントと、旧Issueへの案内。
+3. 検出が消えたことのコメントと、旧Issue・単位を見直したIssueへの案内。
+4. 検査エラー・検査・テストの問題からの回復の記録。
 
-2と3で収まらなかったものは、次回の実行で同じ判定をやり直して書き込む。通知の内容は毎回の検査結果から作り直すため、失われない。
+2〜4で収まらなかったものは、次回の実行で同じ判定をやり直して書き込む。通知の内容は毎回の検査結果から作り直すため、失われない。
 
 ### 旧Issueからの移行
 
@@ -111,6 +124,7 @@ scanner jobは`contents: read` / `packages: read`だけを持つ。`issues: writ
 - 同じ単位の他の旧Issueと、まとめのみ・記録のみになった旧Issueには、引き継ぎ先または環境ごとのまとめへの案内を1回だけコメントする。
 - 最新の完全な検査で検出がない旧Issueには、その旨を1回だけコメントする。
 - 案内したあとの旧Issueには自動で書き込まない。閉じるかどうかは、対応の記録を確かめて人が判断する。旧単位の報告待ちページは、新しい単位に置き換わった時点で解消する。
+- 単位を見直したとき（修正版だけが理由になった個別Issue、ソースパッケージにまとめたバイナリの個別Issue）も、openのIssueに追跡先（まとめて解消するIssue、更新候補Issue、またはまとめたソースパッケージのIssue）への案内を、追跡先ごとに1回だけコメントする。自動では閉じない。まとめたバイナリは「検出が消えた」とは数えない。修正版だけが理由になった個別Issueは、High以上が出るなど条件が変わると、再びそのIssueで追跡する。
 
 ### 影響の台帳
 
@@ -122,8 +136,8 @@ scanner jobは`contents: read` / `packages: read`だけを持つ。`issues: writ
 | `results` | 当たる検査対象（`<group>/<検査対象名>`、`*` は任意の文字列）。CPU違いをここでまとめる |
 | `tier` | 既定の段階（`P1`〜`P3`）。`null` にすると、例外に当たらない部品はすべて「役割が未登録」になる。`P4` は書けない |
 | `sensitive` | 秘密情報やネットワーク入力を扱うかの印 |
-| `fix` | 使える公式修正版の判定方法。`package`（検査元の修正版）、`release`（`source` に `updates/<名前>`）、`none` |
-| `profile` | packageの記録の置き場所（`path`）と、比べる固定値（`pin.file` と JSON pointer の `pin.pointer`） |
+| `fix` | 使える公式修正版の判定方法。`package`（検査元の修正版）、`release`（`source` に `updates/<名前>`）、`none`。修正版だけが理由の通知は、`package` ならまとめて解消するIssue、`release` なら更新候補Issueで追跡する |
+| `profile` | packageの記録の置き場所（`path`）と、比べる固定値（`pin.file` と JSON pointer の `pin.pointer`）。同じ固定値を持つ環境は、まとめて解消するIssueを共有する |
 | `exceptions` | ソースパッケージまたはバイナリ名（`match`、`*` 可）ごとの例外。`tier` か `sensitive` の少なくとも一方を持つ。最初に当たった例外を使う |
 | `reason`・`evidence`・`review` | 判断の理由、根拠（`file`・`line`・その行にある `text`）、見直し期限（YYYY-MM-DD）。環境と例外のすべてに必須 |
 

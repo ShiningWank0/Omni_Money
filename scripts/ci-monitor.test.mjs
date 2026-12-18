@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { dependabotTargets, main, monitorJobs, renderMonitor } from './ci-monitor.mjs';
 import { main as recordSteps, stepReport } from './ci-monitor-record.mjs';
-import { scans } from './security-reports.mjs';
+import { hash, scans } from './security-reports.mjs';
 
 const bot = { login: 'github-actions[bot]' };
 const expected = {
@@ -260,4 +260,36 @@ test('PR, push, fork and non-main invocations cannot publish monitoring issues',
     { GITHUB_REF: 'refs/heads/review' }, { GITHUB_REPOSITORY: 'someone/fork' }]) {
     await assert.rejects(main({ ...environment, ...override }, { apiFactory: () => assert.fail('Unexpected API') }), /restricted/);
   }
+});
+
+test('recovered scans and jobs are noted once on open issues; old image issues now covered by the pinned monitoring are pointed there once', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'omni-ci-recovery-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const job = hash(['ci-monitor', 'CI/Go checks']), scan = hash({ kind: 'scan-error', tool: 'trivy' }), image = hash(['trivy', 'alpine:busybox']);
+  const issue = (number, key, state = 'open') => ({ number, state, user: bot, title: 'fixture',
+    body: `<!-- omni-security-monitor:v1:${key} -->\n<!-- omni-security-monitor:v1:revision:${'0'.repeat(64)} -->\n\nfixture` });
+  const issues = [issue(1, job), issue(2, scan), issue(3, image), issue(4, hash(['ci-monitor', 'CI/Frontend build']), 'closed')];
+  const comments = new Map(), writes = [];
+  const jobs = fixtures();
+  const api = async (method, path, body) => {
+    if (method === 'GET' && path.startsWith('actions/runs/123/attempts/2/jobs?')) return { total_count: jobs.length, jobs: structuredClone(jobs) };
+    if (method === 'GET' && path.startsWith('issues?')) return structuredClone(issues.filter(x => path.includes('state=all') || x.state === 'open'));
+    if (method === 'GET' && path.startsWith('pulls?')) return [];
+    if (method === 'GET') return structuredClone(comments.get(Number(path.match(/^issues\/(\d+)\/comments/)?.[1])) || []);
+    writes.push(path);
+    const number = Number(path.match(/^issues\/(\d+)\/comments$/)?.[1]);
+    assert.ok(number, `unexpected write ${path}`);
+    comments.set(number, [...comments.get(number) || [], { user: bot, body: body.body }]); return {};
+  };
+  const reports = cleanReports();
+  reports[reports.findIndex(r => r.scan === 'trivy')] = { schema: 1, scan: 'trivy', status: 'findings', findings: [{ tool: 'trivy', id: 'CVE-2026-38754',
+    component: 'alpine:busybox', severity: 'HIGH', installed: '1.37.0-r30', fixed: '1.37.0-r31', summary: 'Fixture', context: 'omni-money:ci', pinned: 'images' }] };
+  const run = () => main(environment, { directory, apiFactory: () => api, collectReports: () => reports, stepReports: recorded(jobs) });
+  const summary = await run();
+  assert.deepEqual(writes.sort(), ['issues/1/comments', 'issues/2/comments', 'issues/3/comments']);
+  assert.equal(summary.publication.noted, 3);
+  for (const number of [1, 2]) assert.match(comments.get(number)[0].body, /回復しました（\[検査ログ\]\(https:\/\/github\.com\/ShiningWank0\/Omni_Money\/actions\/runs\/123\/attempts\/2\)）/);
+  assert.match(comments.get(3)[0].body, /固定入力の監視（Pinned input security）が実行用イメージの土台/);
+  await run();
+  assert.equal(writes.length, 3, 'recoveries and pointers are written once');
 });
