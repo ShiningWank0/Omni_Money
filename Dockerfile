@@ -43,7 +43,7 @@ RUN VITE_APP_VERSION="$VERSION" VITE_OSS_TARGET="server-linux-${TARGETARCH}" npm
 RUN node /app/scripts/oss-notices.mjs package "server-linux-${TARGETARCH}"
 
 # ===== Stage 2: バックエンドのビルド =====
-FROM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS go-toolchain
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS go-toolchain
 FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:1cffde38f153986540c1a20726557d65f22a8a36c8df1c3da441b095d17e8895 AS backend-builder
 
 # Go updates remain independent of the frozen OS/package environment.
