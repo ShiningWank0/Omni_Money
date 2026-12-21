@@ -115,7 +115,7 @@ ADD --checksum=sha256:0fcfa5551d21c4b94d3a0092993f35c6fdc89ca96204153a81c27767b7
 
 FROM apks-${TARGETARCH} AS worker-apks
 
-FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:1cffde38f153986540c1a20726557d65f22a8a36c8df1c3da441b095d17e8895 AS runc
+FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:7693482d6a80486bea5069cf3de05ed42ca3066bd83391c55f1ea95a46c7a21e AS runc
 WORKDIR /src
 ENV CGO_ENABLED=1 GOTOOLCHAIN=local
 RUN go version | grep -F 'go1.27.5 '
