@@ -19,9 +19,9 @@
         "linux/amd64",
         "linux/arm64"
       ],
-      "image": "ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:88b5cdfed1855c078707b464dd2069454acf8b84a684f3afee972a8ded3510c6",
-      "sourceCommit": "fef167cea4c1545f05062204ef2d144971370686",
-      "runId": "48259908999"
+      "image": "ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:1cffde38f153986540c1a20726557d65f22a8a36c8df1c3da441b095d17e8895",
+      "sourceCommit": "0f21993071ddf65772f8e6c0026d4ba1f1935a16",
+      "runId": "50256076834"
     },
     "alpine-runtime": {
       "schema": 1,
@@ -30,9 +30,9 @@
         "linux/amd64",
         "linux/arm64"
       ],
-      "image": "ghcr.io/shiningwank0/omni_money-build-alpine-runtime@sha256:857fcc2e131f4e8f76b8397cc5af0bae08bbce2051d9a5db7c12651036a0405e",
-      "sourceCommit": "c49a2666f8a8ae66e9c3aaf2c90d00e4737a9718",
-      "runId": "47969613583"
+      "image": "ghcr.io/shiningwank0/omni_money-build-alpine-runtime@sha256:e45406038d7d8a44ff2a25d1840dbb2251eea605cbf5b0a2b935d83a41b8bb95",
+      "sourceCommit": "0f21993071ddf65772f8e6c0026d4ba1f1935a16",
+      "runId": "50256076834"
     }
   }
 }
