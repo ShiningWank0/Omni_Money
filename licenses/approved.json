@@ -52,7 +52,7 @@
       "sha256": "98bc73021dd2340584df9fa552528b7336d0ec2f2ef6cb72df0bb8d9dafdbc24"
     },
     "go:github.com/mattn/go-sqlite3": {
-      "version": "v1.14.53",
+      "version": "v1.14.55",
       "license": "MIT",
       "sha256": "31ccca318fd8aade366a73440061fd06b43ecf10f665bf2bad69ecf979c07f9e"
     },
@@ -97,7 +97,7 @@
       "sha256": "919203a9299dfc60b46679e20ef7f1290156b14e865cc8a5169ebbc17f31afbb"
     },
     "go:golang.org/x/crypto": {
-      "version": "v0.61.0",
+      "version": "v0.62.0",
       "license": "BSD-3-Clause",
       "sha256": "d4dbf5bb0080d2b598a694bdbd86c016472bcf54934aeddfa43fd1e078bb8564"
     },
@@ -152,22 +152,22 @@
       "sha256": "d3cb1db2abbc2407835d70bf69fe62f06e3b6759967fa0ea1b35f3c60b77cbf0"
     },
     "npm:@vue/reactivity": {
-      "version": "3.5.47",
+      "version": "3.5.48",
       "license": "MIT",
       "sha256": "28514ee18ef16f866ddc0c869aaef1dc39e3d37b92c94df606858b23dc856c8c"
     },
     "npm:@vue/runtime-core": {
-      "version": "3.5.47",
+      "version": "3.5.48",
       "license": "MIT",
       "sha256": "28514ee18ef16f866ddc0c869aaef1dc39e3d37b92c94df606858b23dc856c8c"
     },
     "npm:@vue/runtime-dom": {
-      "version": "3.5.47",
+      "version": "3.5.48",
       "license": "MIT",
       "sha256": "28514ee18ef16f866ddc0c869aaef1dc39e3d37b92c94df606858b23dc856c8c"
     },
     "npm:@vue/shared": {
-      "version": "3.5.47",
+      "version": "3.5.48",
       "license": "MIT",
       "sha256": "28514ee18ef16f866ddc0c869aaef1dc39e3d37b92c94df606858b23dc856c8c"
     },
@@ -177,12 +177,12 @@
       "sha256": "15b729b63309a82476f05e5132392f7dc275bd2338d2df7961b92e954219a604"
     },
     "npm:pinia": {
-      "version": "4.1.0",
+      "version": "4.1.1",
       "license": "MIT",
       "sha256": "9ef601416fdec1277f6246cdfe8c0c93cd5822ab66a4c5a89446608344653ebe"
     },
     "npm:vite": {
-      "version": "8.4.2",
+      "version": "8.4.4",
       "license": "MIT",
       "sha256": "614c975ac994720a48b213a04d4aa19e1913122e9c89f83d5c9f2a29429b1cfe"
     },

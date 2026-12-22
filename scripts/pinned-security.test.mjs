@@ -356,3 +356,52 @@ test('an invalid impact ledger is reported and does not silently judge vulnerabi
   assert.deepEqual(writes.map(x => x.body.title).sort(), ['[Bot][Security: まとめ] 固定入力 msys2', '[Bot][Security: 脆弱性 P3] msys2 / libssh2'])
   assert.equal(result.summariesCreated, 1)
 })
+
+test('Trivy source package names are kept when provided and validated as an optional field', () => {
+  const raw = { SchemaVersion: 2, Metadata: { OS: { Family: 'alpine' } }, Results: [{ Type: 'alpine', Packages: [{ Name: 'busybox' }], Vulnerabilities: [
+    { VulnerabilityID: 'CVE-2026-38754', PkgName: 'ssl_client', SrcName: 'busybox', InstalledVersion: '1.37.0-r30', Severity: 'HIGH' },
+    { VulnerabilityID: 'CVE-2099-1', PkgName: 'zlib', InstalledVersion: '1.3', Severity: 'LOW' }] }] }
+  const values = trivyReport(raw, { name: 'alpine-runtime/amd64', ref: 'digest' }, 'image')
+  assert.equal(values[0].source, 'busybox'); assert.equal(values[0].component, 'alpine-runtime/amd64/alpine/ssl_client')
+  assert.ok(!('source' in values[1]), 'findings without a source name keep their previous shape')
+  const input = inventory(), group = 'images'
+  const report = { schema: 1, group, inputIdentity: input.identity, results: expectedNames(input, group).map(name => ({ name, status: 'clean', findings: [] })) }
+  Object.assign(report.results[0], { status: 'findings', findings: [values[0], values[1]] })
+  validateReport(report, input, group)
+  for (const source of ['', 'x'.repeat(201), 7]) {
+    const changed = structuredClone(report); changed.results[0].findings[0].source = source
+    assert.throws(() => validateReport(changed, input, group))
+  }
+})
+
+test('a target or job that completes again notes recovery once on its open error issue, and a recurrence is recorded again', async t => {
+  const folder = mkdtempSync(join(tmpdir(), 'pinned-recovery-'))
+  t.after(() => rmSync(folder, { recursive: true, force: true }))
+  const input = inventory()
+  const cwd = process.cwd(); process.chdir(folder); t.after(() => process.chdir(cwd))
+  mkdirSync('security-reports')
+  for (const group of groups) writeFileSync(`security-reports/pinned-${group}.json`, JSON.stringify({ schema: 1, group, inputIdentity: input.identity,
+    results: expectedNames(input, group).map(name => ({ name, status: 'clean', findings: [] })) }))
+  const failed = reportEntries([{ group: 'images', results: [{ name: 'ubuntu/arm64', status: 'error', findings: [], error: 'fixture' }] }])[0]
+  const issues = [{ number: 14, state: 'open', user: bot, title: 'error', body: renderPinned(failed, runURL).body },
+    { number: 15, state: 'closed', user: bot, title: 'other', body: renderPinned(reportEntries([{ group: 'images', results: [{ name: 'ubuntu/amd64', status: 'error', findings: [] }] }])[0], runURL).body }]
+  const comments = new Map()
+  const api = async (method, path, body) => {
+    if (method === 'GET' && path.startsWith('issues?')) return Number(new URL(`https://x.test/${path}`).searchParams.get('page')) > 1 ? [] : structuredClone(issues)
+    if (method === 'GET') return structuredClone(comments.get(Number(path.match(/^issues\/(\d+)\/comments/)?.[1])) || [])
+    assert.match(path, /^issues\/14\/comments$/, 'only the open error issue is written')
+    comments.set(14, [...comments.get(14) || [], { user: bot, body: body.body }]); return {}
+  }
+  const env = { GITHUB_EVENT_NAME: 'schedule', GITHUB_REF: 'refs/heads/main', GITHUB_REPOSITORY: 'ShiningWank0/Omni_Money', GITHUB_RUN_ID: '124',
+    GITHUB_RUN_ATTEMPT: '1', GITHUB_TOKEN: 'fixture', PINNED_TEST_OUTCOME: 'success', PINNED_REPORT_DOWNLOAD_OUTCOME: 'success' }
+  const first = await publishReports(env, () => api, () => input, quietImpact, '2026-12-17')
+  assert.equal(first.recovered, 1); assert.equal(comments.get(14).length, 1)
+  assert.match(comments.get(14)[0].body, /回復しました（\[検査ログ\]\(https:\/\/github\.com\/ShiningWank0\/Omni_Money\/actions\/runs\/124\/attempts\/1\)）/)
+  await publishReports(env, () => api, () => input, quietImpact, '2026-12-17')
+  assert.equal(comments.get(14).length, 1, 'the recovery is noted once')
+  await publish(api, [failed], runURL, renderPinned, { respectClosed: true, deferOverflow: true, scope: 'pinned-inputs' })
+  assert.match(comments.get(14).at(-1).body, /^検査結果に変更があります/, 'the same error after a recovery is recorded again')
+  await publishReports(env, () => api, () => input, quietImpact, '2026-12-17')
+  assert.equal(comments.get(14).filter(x => x.body.includes('回復しました')).length, 2)
+  assert.equal(issues.every(x => x.state === (x.number === 15 ? 'closed' : 'open')), true, 'nothing is closed or reopened')
+})
