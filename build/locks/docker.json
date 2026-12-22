@@ -3,7 +3,7 @@
   "engineVersion": "29.10.2",
   "buildxVersion": "0.39.1",
   "composeVersion": "5.8.1",
-  "buildkitImage": "ghcr.io/shiningwank0/omni_money-build-buildkit@sha256:d27fb672ea486bf992989734e36e3f2c17185f8162a24d4e333e727a5476f665",
+  "buildkitImage": "ghcr.io/shiningwank0/omni_money-build-buildkit@sha256:3717b7bab74d4173d72021b44c2fd497dcdfbf969690fd58bc6c9a1660d028f3",
   "sbomImage": "docker/buildkit-syft-scanner:1.13.0@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430",
   "platforms": {
     "x86_64": {
@@ -66,8 +66,8 @@
     }
   },
   "buildkitCapture": {
-    "sourceCommit": "b95879bc149ec08a2483a6381c8133c1987ecc99",
-    "runId": "50256809554",
+    "sourceCommit": "800573a4f4a2b3429068cca22349a77dbc6b5dc9",
+    "runId": "50928279967",
     "platforms": [
       "linux/amd64",
       "linux/arm64"
