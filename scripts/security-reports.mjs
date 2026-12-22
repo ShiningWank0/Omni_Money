@@ -45,6 +45,20 @@ export function jsonStream(input) {
   return values;
 }
 
+// Parts of the server image (Dockerfile) that the pinned input monitoring
+// (scripts/pinned-security.mjs) already judges and notifies: the OS packages of
+// the pinned runtime base image (images/alpine-runtime, or any other Dockerfile
+// base image it adds) and the Go binaries built from the root go.mod with the
+// go.mod toolchain (modules/go.mod and modules/Go-toolchain). Their findings
+// keep failing this gate but are not reported again as CI issues. Anything
+// else in the image stays reported here.
+export const pinnedGoBinaries = ['app/omni_money_server', 'usr/local/libexec/omni-money/draft-image-worker'];
+export function pinnedCoverage(result) {
+  if (result.Class === 'os-pkgs' && result.Type === 'alpine') return 'images';
+  if (result.Class === 'lang-pkgs' && result.Type === 'gobinary' && pinnedGoBinaries.includes(String(result.Target || '').replace(/^\/+/, ''))) return 'modules';
+  return '';
+}
+
 export function parseReport(scan, input, root = process.cwd()) {
   if (scan.startsWith('govulncheck-')) {
     const messages = jsonStream(input);
@@ -105,8 +119,9 @@ export function parseReport(scan, input, root = process.cwd()) {
       'incomplete Trivy report');
     return data.Results.flatMap(result => (result.Vulnerabilities || [])
       .filter(v => high(v.Severity) && v.FixedVersion)
-      .map(v => finding('trivy', v.VulnerabilityID, `${result.Type}:${v.PkgName}`, v.Severity,
-        v.InstalledVersion, v.FixedVersion, v.Title || v.VulnerabilityID, result.Target)));
+      .map(v => ({ ...finding('trivy', v.VulnerabilityID, `${result.Type}:${v.PkgName}`, v.Severity,
+        v.InstalledVersion, v.FixedVersion, v.Title || v.VulnerabilityID, result.Target),
+      ...(pinnedCoverage(result) ? { pinned: pinnedCoverage(result) } : {}) })));
   }
   throw new Error('unknown scanner');
 }

@@ -214,7 +214,9 @@ export function updatesFrom(reports) {
 function classifyFinding(env, profile, result, finding, updates) {
   const binary = packageName(result, finding)
   const info = profile?.status === 'ok' ? profile.packages.get(binary) : undefined
-  const source = info?.source || binary
+  // The package profile wins; otherwise the scanner's source name (Trivy
+  // SrcName), and only then the binary name itself.
+  const source = info?.source || finding.source || binary
   const exception = env?.exceptions.find(x => matchesAny(x.match, source) || matchesAny(x.match, binary))
   let tier = exception?.tier ?? env?.tier ?? null
   const sensitive = exception?.sensitive ?? env?.sensitive ?? false
@@ -233,9 +235,21 @@ function classifyFinding(env, profile, result, finding, updates) {
     if (update) { fix = true; officialFix = `${update.name} ${update.latest}` }
   }
   const verdict = judge({ tier, sensitive, unregistered, high: isHigh(severity), unrated: isUnrated(severity), fix })
+  // Notified only because an official fix exists: no other rule applies.
+  const fixOnly = verdict.decision === 'notify' && verdict.reasons.length === 1 && verdict.reasons[0] === 'fix'
   if (raised) verdict.reasons.unshift('header-data-defect')
-  return { binary, source, tier, sensitive, unregistered, severity: severity || 'UNKNOWN', fix, officialFix, exception: exception?.id || '', ...verdict }
+  return { binary, source, tier, sensitive, unregistered, severity: severity || 'UNKNOWN', fix, officialFix, exception: exception?.id || '', fixOnly, ...verdict }
 }
+
+// Re-capturing one pinned image fixes every environment that is profiled from
+// it (for example Ubuntu amd64 and arm64), so they share one fix group.
+export function fixGroupOf(ledger, env) {
+  const id = env.profile ? `${env.profile.pin.file}#${env.profile.pin.pointer}` : env.id
+  const members = ledger.environments.filter(x => x.fix.kind === 'package' &&
+    (x.profile ? `${x.profile.pin.file}#${x.profile.pin.pointer}` : x.id) === id).map(x => x.id).sort()
+  return { key: sha(['pinned-impact-fix', id]), id, environments: members }
+}
+export const updateKey = name => sha(['pinned-input-security', 'update', name])
 
 export function oldKey(component) {
   return sha(['pinned-input-security', 'vulnerability', component])
@@ -245,6 +259,10 @@ const gapNames = result => new Set((result.gaps || []).map(gap => String(gap).sp
 
 // Groups findings into environment x source package entries. CPU variants of
 // one environment and binaries of one source share an entry.
+//
+// route says where a "notify" entry is tracked: its own issue (individual),
+// one issue per fix group when an official fix is the only reason (group), or
+// the tool's update-candidate issue for release-fixed tools (update).
 export function classify(reports, { ledger, profiles = new Map() }) {
   const updates = updatesFrom(reports)
   const environments = new Map(), entries = new Map(), oldKeys = new Map()
@@ -266,9 +284,11 @@ export function classify(reports, { ledger, profiles = new Map() }) {
     for (const finding of result.findings || []) {
       const item = classifyFinding(env, profiles.get(env?.id), result, finding, updates)
       const key = sha(['pinned-impact', group.id, item.source])
-      if (!entries.has(key)) entries.set(key, { key, environment: group.id, source: item.source, binaries: new Set(), results: new Set(), findings: [], oldKeys: new Set() })
+      if (!entries.has(key)) entries.set(key, { key, environment: group.id, env, source: item.source, binaries: new Set(), results: new Set(), findings: [], oldKeys: new Set(), formerKeys: new Set() })
       const entry = entries.get(key)
       entry.binaries.add(item.binary); entry.results.add(result.name); entry.oldKeys.add(oldKey(finding.component))
+      // The key this binary had when it was its own source (before merging).
+      if (item.binary !== item.source) entry.formerKeys.add(sha(['pinned-impact', group.id, item.binary]))
       entry.findings.push({ ...item, id: finding.id, installed: finding.installed, fixed: finding.fixed, summary: finding.summary, tool: finding.tool })
       oldKeys.set(oldKey(finding.component), key)
     }
@@ -283,7 +303,14 @@ export function classify(reports, { ledger, profiles = new Map() }) {
     entry.officialFix = [...new Set(entry.findings.map(f => f.officialFix).filter(Boolean))].sort().join(', ')
     entry.high = new Set(entry.findings.filter(f => isHigh(f.severity)).map(f => f.id)).size
     entry.ids = [...new Set(entry.findings.map(f => f.id))].sort()
+    const kind = entry.env?.fix.kind
+    entry.route = entry.decision !== 'notify' ? '' : !deciding.every(f => f.fixOnly) ? 'individual'
+      : kind === 'package' ? 'group' : kind === 'release' ? 'update' : 'individual'
+    if (entry.route === 'group') entry.fixGroup = fixGroupOf(ledger, entry.env)
+    if (entry.route === 'update') entry.update = updates.get(entry.env.fix.source).name
   }
+  const current = new Set(entries.keys())
+  for (const entry of entries.values()) for (const key of entry.formerKeys) if (current.has(key)) entry.formerKeys.delete(key)
   return { environments, entries: [...entries.values()].sort((a, b) => a.key.localeCompare(b.key)), oldKeys }
 }
 
@@ -325,6 +352,53 @@ export function renderImpact(entry, runURL) {
   return { marker, revision, title: `[Bot][Security: 脆弱性 ${d.tier}] ${d.environment} / ${d.source}`.replaceAll('@', '@​').replace(/[\r\n]/g, ' ').slice(0, 240), body }
 }
 
+// One issue per fix group for entries whose only reason to notify is an
+// official fix: the action (re-capturing the pinned environment) is shared.
+// Only the rows that this action fixes change the digest. A group that has an
+// open issue and no rows after complete scans of all its environments is
+// published once as empty, so the issue records that nothing is left.
+export function fixGroupEntries(classified, ledger = { environments: [] }, issues = []) {
+  const groups = new Map()
+  for (const env of ledger.environments) if (env.fix.kind === 'package') {
+    const group = fixGroupOf(ledger, env)
+    const scanned = group.environments.map(id => classified.environments.get(id))
+    const open = issues.some(issue => bot(issue) && issue.state !== 'closed' && String(issue.body || '').includes(`<!-- ${prefix}:${group.key} -->`))
+    if (open && scanned.every(x => x?.complete)) groups.set(group.key, { ...group, rows: new Map() })
+  }
+  for (const entry of classified.entries) if (entry.route === 'group') {
+    const group = groups.get(entry.fixGroup.key) || { ...entry.fixGroup, rows: new Map() }
+    for (const f of entry.findings) if (f.decision === 'notify') {
+      const row = [entry.environment, entry.source, f.id, f.severity, f.installed, f.fixed]
+      group.rows.set(JSON.stringify(row), row)
+    }
+    groups.set(group.key, group)
+  }
+  return [...groups.values()].map(group => {
+    const rows = [...group.rows.values()].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
+    const state = { scheme, kind: 'fix-group', group: group.id, rows }
+    return { key: group.key, digest: sha(state), data: { kind: 'fix-group', scheme, tool: 'pinned-inputs', group: group.id,
+      environments: group.environments, sources: new Set(rows.map(row => `${row[0]}/${row[1]}`)).size, rows } }
+  }).sort((a, b) => a.key.localeCompare(b.key))
+}
+
+export function renderFixGroup(entry, runURL) {
+  const d = entry.data
+  const marker = `<!-- ${prefix}:${entry.key} -->`, revision = `<!-- ${prefix}:revision:${entry.digest} -->`
+  const title = `[Bot][Security: 更新でまとめて解消] ${d.environments.join(', ')}`.replaceAll('@', '@​').replace(/[\r\n]/g, ' ').slice(0, 240)
+  for (const maxRows of [300, 150, 50, 10]) {
+    const rows = d.rows.length ? d.rows.slice(0, maxRows).map(row => `| ${row.map(x => safe(x || '未提供')).join(' | ')} |`)
+      : ['| なし | | | | | |', '', 'この回の完全な検査では、固定入力の更新でまとめて解消する検出はありません。自動では閉じません。対応の記録を確かめ、閉じるかどうかを判断してください。']
+    const more = d.rows.length > maxRows ? `\n\n他${d.rows.length - maxRows}件は同じ run の pinned-report artifact と環境ごとのまとめを参照してください。` : ''
+    const body = `${marker}\n${revision}\n<!-- ${prefix}:scheme:${scheme} -->\n\nGitHub Actions（github-actions[bot]）が定期・手動CIから自動作成した報告です。次の検出は「使える公式修正版あり」だけが通知の理由です。固定した入力を新しい版にする（保存環境の取り直し、または \`build/locks/\` などの固定値の更新）とまとめて解消するため、1件にまとめています。\n\n` +
+      `- 環境: ${safe(d.environments.join(', '))}\n- 固定値: ${safe(d.group)}\n- ソースパッケージ: ${d.sources}件\n\n` +
+      `| 環境 | ソースパッケージ | 識別子 | 深刻度 | 検出版 | 修正版（検査元） |\n| --- | --- | --- | --- | --- | --- |\n${rows.join('\n')}${more}\n\n` +
+      `P1（製品に入る）、High 以上、深刻度が未評価、役割が未登録など、ほかの条件にも当たるものは、環境×ソースパッケージの個別 Issue で追跡します。\n\n` +
+      `[検査ログ・証跡](${runURL})\n\n以降の変化（CVE・深刻度・修正版・検出版）だけをコメントに記録します。自動クローズ・再オープンは行いません。`
+    if (Buffer.byteLength(body) <= 55_000) return { marker, revision, title, body }
+  }
+  throw new Error('Fix group report is too large to publish')
+}
+
 export function reviewEntries(ledger, today, stale = new Map()) {
   const values = []
   for (const env of ledger.environments) for (const item of [env, ...env.exceptions]) {
@@ -362,8 +436,9 @@ export function readState(body) {
 }
 
 // Absence is counted only on complete scans of the environment. A binary that
-// lost scanner coverage (partial result gap) is not counted as fixed.
-export function nextState(previous, envInfo, current, issueNumbers) {
+// lost scanner coverage (partial result gap) is not counted as fixed. A key
+// merged into its source package (merged) did not disappear: it is dropped.
+export function nextState(previous, envInfo, current, issueNumbers, merged = new Set()) {
   const state = { v: 1, entries: {}, absent: {}, adopted: { ...previous.adopted } }
   const notices = []
   for (const entry of current) {
@@ -373,7 +448,7 @@ export function nextState(previous, envInfo, current, issueNumbers) {
   const seen = new Set(current.map(entry => entry.key))
   const earlier = new Map([...Object.entries(previous.absent), ...Object.entries(previous.entries).map(([key, value]) => [key, { ...previous.absent[key], ...value, count: previous.absent[key]?.count || 0 }])])
   for (const [key, value] of earlier) {
-    if (seen.has(key)) continue
+    if (seen.has(key) || merged.has(key)) continue
     const binaries = Array.isArray(value.binaries) ? value.binaries : []
     const uncovered = binaries.length > 0 && binaries.every(name => envInfo.gaps.has(name))
     if (!envInfo.complete || uncovered) { state.absent[key] = { ...value, count: value.count || 0 }; continue }
@@ -392,7 +467,7 @@ export function nextState(previous, envInfo, current, issueNumbers) {
 
 const bodyLimit = 60_000
 
-export function renderSummary(envInfo, current, state, runURL, issueNumbers) {
+export function renderSummary(envInfo, current, state, runURL, issueNumbers, links = new Map()) {
   const marker = summaryMarker(envInfo.id)
   const env = envInfo.env
   const byDecision = decision => current.filter(entry => entry.decision === decision).sort((a, b) => a.source.localeCompare(b.source))
@@ -402,7 +477,9 @@ export function renderSummary(envInfo, current, state, runURL, issueNumbers) {
       const ids = cap > 0 ? `／CVE: ${entry.ids.slice(0, cap).map(safe).join(', ')}${entry.ids.length > cap ? ` ほか${entry.ids.length - cap}件` : ''}` : ''
       return `- [ ] **${safe(entry.source)}**（${safe([...entry.binaries].sort().join(', '))}）段階 ${entry.tier}${entry.sensitive ? '・印あり' : ''}／検知 ${entry.findings.length}件（High 以上 ${entry.high}）／公式修正版: ${safe(entry.officialFix || 'なし')}${ids}`
     }
-    const notify = byDecision('notify').map(entry => `- **${safe(entry.source)}** 段階 ${entry.tier}／検知 ${entry.findings.length}件（High 以上 ${entry.high}）${issueNumbers.get(entry.key) ? `／#${issueNumbers.get(entry.key)}` : '／Issue の作成待ち'}`)
+    const grouped = entry => ['group', 'update'].includes(entry.route)
+    const notify = byDecision('notify').filter(entry => !grouped(entry)).map(entry => `- **${safe(entry.source)}** 段階 ${entry.tier}／検知 ${entry.findings.length}件（High 以上 ${entry.high}）${issueNumbers.get(entry.key) ? `／#${issueNumbers.get(entry.key)}` : '／Issue の作成待ち'}`)
+    const fixes = byDecision('notify').filter(grouped).map(entry => `- **${safe(entry.source)}** 段階 ${entry.tier}／検知 ${entry.findings.length}件（High 以上 ${entry.high}）／公式修正版: ${safe(entry.officialFix || 'なし')}／${links.get(entry.key) || (entry.route === 'group' ? '更新でまとめて解消する Issue の作成待ち' : '更新候補の Issue の作成待ち')}`)
     const summary = byDecision('summary').map(line)
     const record = byDecision('record').map(entry => `- **${safe(entry.source)}**（${safe([...entry.binaries].sort().join(', '))}）検知 ${entry.findings.length}件（High 以上 ${entry.high}）`)
     const absent = Object.values(state.absent).filter(x => x.count > 0).sort((a, b) => String(a.source).localeCompare(String(b.source)))
@@ -412,6 +489,7 @@ export function renderSummary(envInfo, current, state, runURL, issueNumbers) {
       `GitHub Actions（github-actions[bot]）が自動で更新する、環境ごとのまとめです。検査のたびに本文を書き換え、コメントは追加しません。本文のチェックや編集は保持されません。`,
       `- 環境: ${safe(envInfo.id)}\n- 既定の段階: ${env ? `${env.tier ?? '未設定（例外にない部品は未登録）'}${env.sensitive ? '・秘密情報やネットワーク入力を扱う' : ''}` : '台帳に未登録'}\n- 経路: ${safe(env?.reason || '台帳に未登録')}\n- パッケージの記録: ${profile}\n- 最新の検査: ${envInfo.complete ? '完全' : '一部が失敗（検出が消えたかどうかを数えない）'}`,
       section('個別に通知しているもの', notify, 'なし'),
+      section('修正版の適用でまとめて解消するもの（使える公式修正版だけが通知の理由）', fixes, 'なし'),
       section('まとめのみ（状態が変わると個別通知に上がる）', summary, 'なし'),
       section('記録のみ（実行コードを含まない）', record, 'なし'),
       section('検出が消えたもの', absent, 'なし'),
@@ -496,18 +574,35 @@ function componentResult(component, resultIds) {
 }
 
 export async function publishSummaries(api, { classified, ledger, issues, runURL, budget, notifyKeys, aliases }) {
-  const result = { summariesCreated: 0, summariesUpdated: 0, absenceNotices: 0, migrated: 0, pending: 0 }
+  const result = { summariesCreated: 0, summariesUpdated: 0, absenceNotices: 0, migrated: 0, regrouped: 0, pending: 0 }
   const botIssues = issues.filter(bot)
+  const byMarker = key => botIssues.filter(issue => String(issue.body || '').includes(`<!-- ${prefix}:${key} -->`))
+    .sort((a, b) => (a.state === 'closed') - (b.state === 'closed') || b.number - a.number)[0]
   const individual = new Map()
   for (const entry of classified.entries) {
-    const found = botIssues.filter(issue => String(issue.body || '').includes(`<!-- ${prefix}:${entry.key} -->`))
-      .sort((a, b) => (a.state === 'closed') - (b.state === 'closed') || b.number - a.number)[0] || aliases.get(entry.key)
+    const found = byMarker(entry.key) || aliases.get(entry.key)
     if (found && notifyKeys.has(entry.key)) individual.set(entry.key, found.number)
   }
+  // Entries notified only for an official fix are tracked by their fix-group
+  // issue, or by the update-candidate issue of a release-fixed tool.
+  const grouped = new Map(), links = new Map()
+  for (const entry of classified.entries) {
+    const found = entry.route === 'group' ? byMarker(entry.fixGroup.key) : entry.route === 'update' ? byMarker(updateKey(entry.update)) : undefined
+    if (!found) continue
+    grouped.set(entry.key, found.number)
+    links.set(entry.key, `${entry.route === 'group' ? '更新でまとめて解消' : `更新候補（${safe(entry.update)}）`} #${found.number}`)
+  }
+  const merged = new Set(classified.entries.flatMap(entry => [...entry.formerKeys]))
   const summaries = new Map()
   for (const issue of botIssues) for (const [envId] of classified.environments) {
     if (String(issue.body || '').includes(summaryMarker(envId)) && (!summaries.has(envId) || issue.state !== 'closed')) summaries.set(envId, issue)
   }
+  const isGrouped = entry => ['group', 'update'].includes(entry.route)
+  const trackedAt = entry => notifyKeys.has(entry.key) ? individual.get(entry.key)
+    : isGrouped(entry) ? grouped.get(entry.key) : summaries.get(entry.environment)?.number
+  const where = (entry, target) => notifyKeys.has(entry.key) ? `#${target}（${safe(entry.environment)} / ${safe(entry.source)}）`
+    : entry.route === 'group' ? `固定入力の更新でまとめて解消する #${target}`
+      : entry.route === 'update' ? `固定したツール（${safe(entry.update)}）の更新候補 #${target}` : `環境ごとのまとめ #${target}`
   // Summaries of environments that no longer produce results keep their state.
   const plans = []
   for (const [envId, envInfo] of classified.environments) {
@@ -515,9 +610,9 @@ export async function publishSummaries(api, { classified, ledger, issues, runURL
     const existing = summaries.get(envId)
     const previous = readState(existing?.body)
     if (!current.length && !existing) continue
-    const { state, notices } = nextState(previous, envInfo, current, individual)
+    const { state, notices } = nextState(previous, envInfo, current, individual, merged)
     for (const entry of current) if (aliases.get(entry.key) && notifyKeys.has(entry.key)) state.adopted[entry.key] = aliases.get(entry.key).number
-    const view = renderSummary(envInfo, current, state, runURL, individual)
+    const view = renderSummary(envInfo, current, state, runURL, individual, links)
     plans.push({ envId, existing, view, notices, changed: !String(existing?.body || '').includes(view.revision) })
   }
   let remaining = budget
@@ -541,11 +636,13 @@ export async function publishSummaries(api, { classified, ledger, issues, runURL
     const entry = classified.entries.find(x => x.key === key)
     let text
     if (entry) {
-      const target = notifyKeys.has(entry.key) ? individual.get(entry.key) : summaries.get(entry.environment)?.number
+      const target = trackedAt(entry)
       if (!target) { result.pending++; continue }
       text = notifyKeys.has(entry.key)
-        ? `通知の単位を「環境×ソースパッケージ」に変更しました。この検出は #${target}（${safe(entry.environment)} / ${safe(entry.source)}）で追跡します。この Issue には今後、自動で書き込みません。`
-        : `通知の単位を「環境×ソースパッケージ」に変更しました。この検出は製品への影響の経路で「${decisionLabels[entry.decision]}」と判定され、環境ごとのまとめ #${target} に載せます。この Issue には今後、自動で書き込みません。閉じるかどうかは対応の記録を確かめて判断してください。`
+        ? `通知の単位を「環境×ソースパッケージ」に変更しました。この検出は ${where(entry, target)}で追跡します。この Issue には今後、自動で書き込みません。`
+        : isGrouped(entry)
+          ? `通知の単位を「環境×ソースパッケージ」に変更しました。この検出は使える公式修正版だけが通知の理由のため、${where(entry, target)} で追跡します。この Issue には今後、自動で書き込みません。閉じるかどうかは対応の記録を確かめて判断してください。`
+          : `通知の単位を「環境×ソースパッケージ」に変更しました。この検出は製品への影響の経路で「${decisionLabels[entry.decision]}」と判定され、環境ごとのまとめ #${target} に載せます。この Issue には今後、自動で書き込みません。閉じるかどうかは対応の記録を確かめて判断してください。`
     } else {
       const component = legacyComponent(issue)
       const resultId = component && componentResult(component, resultIds)
@@ -557,6 +654,24 @@ export async function publishSummaries(api, { classified, ledger, issues, runURL
     }
     const marker = `<!-- ${prefix}:migrated:${scheme} -->`
     comments.push({ number: issue.number, marker, body: `${marker}\n\n${text}`, kind: 'migrated' })
+  }
+  // Open issues of the current scheme whose unit changed: an individual issue
+  // whose only reason is now an official fix, or a binary issue merged into its
+  // source package. Point to the new place once per target; never close them.
+  const pointed = new Set()
+  for (const entry of classified.entries) for (const key of [...(isGrouped(entry) ? [entry.key] : []), ...entry.formerKeys]) {
+    const issue = byMarker(key)
+    if (!issue || issue.state === 'closed' || pointed.has(issue.number) || !String(issue.body || '').includes(`${prefix}:scheme:${scheme}`)) continue
+    const target = trackedAt(entry)
+    if (!target) { result.pending++; continue }
+    if (target === issue.number) continue
+    pointed.add(issue.number)
+    const marker = `<!-- ${prefix}:regrouped:${key}:${target} -->`
+    const text = key === entry.key
+      ? `通知の単位を見直しました。この検出は「使える公式修正版あり」だけが通知の理由のため、${where(entry, target)} で追跡します。通知の条件が変わったとき（High 以上が出たなど）は、この Issue で再び追跡します。`
+      : `通知の単位を見直しました。同じソースパッケージ（${safe(entry.source)}）のバイナリを1件にまとめ、この検出は ${where(entry, target)} で追跡します。この Issue には今後、自動で書き込みません。`
+    comments.push({ number: issue.number, marker, kind: 'regrouped',
+      body: `${marker}\n\n${text}自動では閉じません。閉じるかどうかは対応の記録を確かめて判断してください。` })
   }
   for (const comment of comments) {
     if (remaining <= 0) { result.pending++; continue }

@@ -52,7 +52,7 @@
       "sha256": "98bc73021dd2340584df9fa552528b7336d0ec2f2ef6cb72df0bb8d9dafdbc24"
     },
     "go:github.com/mattn/go-sqlite3": {
-      "version": "v1.14.53",
+      "version": "v1.14.55",
       "license": "MIT",
       "sha256": "31ccca318fd8aade366a73440061fd06b43ecf10f665bf2bad69ecf979c07f9e"
     },
@@ -97,7 +97,7 @@
       "sha256": "919203a9299dfc60b46679e20ef7f1290156b14e865cc8a5169ebbc17f31afbb"
     },
     "go:golang.org/x/crypto": {
-      "version": "v0.61.0",
+      "version": "v0.62.0",
       "license": "BSD-3-Clause",
       "sha256": "d4dbf5bb0080d2b598a694bdbd86c016472bcf54934aeddfa43fd1e078bb8564"
     },

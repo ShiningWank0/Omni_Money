@@ -1243,7 +1243,7 @@
     {
       "id": "go:github.com/mattn/go-sqlite3",
       "name": "github.com/mattn/go-sqlite3",
-      "version": "v1.14.53",
+      "version": "v1.14.55",
       "dependencyType": "direct",
       "distribution": "included",
       "targets": [
@@ -1909,7 +1909,7 @@
     {
       "id": "go:golang.org/x/crypto",
       "name": "golang.org/x/crypto",
-      "version": "v0.61.0",
+      "version": "v0.62.0",
       "dependencyType": "direct",
       "distribution": "included",
       "targets": [
@@ -1985,7 +1985,7 @@
     {
       "id": "go:golang.org/x/net",
       "name": "golang.org/x/net",
-      "version": "v0.64.0",
+      "version": "v0.65.0",
       "dependencyType": "indirect",
       "distribution": "excluded",
       "targets": [],

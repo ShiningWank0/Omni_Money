@@ -543,7 +543,7 @@
       "evidence": [
         {
           "file": "scripts/pinned-security.mjs",
-          "line": 41,
+          "line": 42,
           "text": "read-only GHCR credentials are required"
         }
       ],
@@ -565,7 +565,7 @@
       "evidence": [
         {
           "file": "scripts/pinned-security.mjs",
-          "line": 182,
+          "line": 186,
           "text": "execute('grype', ['sbom:' + sbom"
         }
       ],
