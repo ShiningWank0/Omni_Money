@@ -44,7 +44,7 @@ RUN node /app/scripts/oss-notices.mjs package "server-linux-${TARGETARCH}"
 
 # ===== Stage 2: バックエンドのビルド =====
 FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS go-toolchain
-FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:1cffde38f153986540c1a20726557d65f22a8a36c8df1c3da441b095d17e8895 AS backend-builder
+FROM ghcr.io/shiningwank0/omni_money-build-alpine-builder@sha256:7693482d6a80486bea5069cf3de05ed42ca3066bd83391c55f1ea95a46c7a21e AS backend-builder
 
 # Go updates remain independent of the frozen OS/package environment.
 RUN rm -rf /usr/local/go
@@ -89,7 +89,7 @@ RUN CGO_ENABLED=1 \
     LD_LIBRARY_PATH=/usr/local/lib /omni_money_server 2>&1 | grep -q "CONTROL_DB_PATH is required"
 
 # ===== Stage 3: 軽量ランタイム =====
-FROM ghcr.io/shiningwank0/omni_money-build-alpine-runtime@sha256:e45406038d7d8a44ff2a25d1840dbb2251eea605cbf5b0a2b935d83a41b8bb95
+FROM ghcr.io/shiningwank0/omni_money-build-alpine-runtime@sha256:715d08c0b391469565fa7432bb26ac4ab39291e8a779bf18e82c031179567c4f
 
 # バージョン情報を実行時環境変数として参照可能にする（§8.3準拠）
 ARG VERSION

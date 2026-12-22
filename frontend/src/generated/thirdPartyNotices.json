@@ -182,8 +182,8 @@
     {
       "id": "go:github.com/mattn/go-sqlite3",
       "name": "github.com/mattn/go-sqlite3",
-      "version": "v1.14.53",
-      "url": "https://pkg.go.dev/github.com/mattn/go-sqlite3@v1.14.53",
+      "version": "v1.14.55",
+      "url": "https://pkg.go.dev/github.com/mattn/go-sqlite3@v1.14.55",
       "targets": [
         "desktop-darwin-amd64",
         "desktop-darwin-arm64",
@@ -353,8 +353,8 @@
     {
       "id": "go:golang.org/x/crypto",
       "name": "golang.org/x/crypto",
-      "version": "v0.61.0",
-      "url": "https://pkg.go.dev/golang.org/x/crypto@v0.61.0",
+      "version": "v0.62.0",
+      "url": "https://pkg.go.dev/golang.org/x/crypto@v0.62.0",
       "targets": [
         "desktop-darwin-amd64",
         "desktop-darwin-arm64",
@@ -595,9 +595,9 @@
     {
       "id": "npm:@vue/reactivity",
       "name": "@vue/reactivity",
-      "version": "3.5.47",
+      "version": "3.5.48",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@vue/reactivity/v/3.5.47",
+      "url": "https://www.npmjs.com/package/@vue/reactivity/v/3.5.48",
       "targets": [
         "desktop-darwin-amd64",
         "desktop-darwin-arm64",
@@ -616,9 +616,9 @@
     {
       "id": "npm:@vue/runtime-core",
       "name": "@vue/runtime-core",
-      "version": "3.5.47",
+      "version": "3.5.48",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@vue/runtime-core/v/3.5.47",
+      "url": "https://www.npmjs.com/package/@vue/runtime-core/v/3.5.48",
       "targets": [
         "desktop-darwin-amd64",
         "desktop-darwin-arm64",
@@ -637,9 +637,9 @@
     {
       "id": "npm:@vue/runtime-dom",
       "name": "@vue/runtime-dom",
-      "version": "3.5.47",
+      "version": "3.5.48",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@vue/runtime-dom/v/3.5.47",
+      "url": "https://www.npmjs.com/package/@vue/runtime-dom/v/3.5.48",
       "targets": [
         "desktop-darwin-amd64",
         "desktop-darwin-arm64",
@@ -658,9 +658,9 @@
     {
       "id": "npm:@vue/shared",
       "name": "@vue/shared",
-      "version": "3.5.47",
+      "version": "3.5.48",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/@vue/shared/v/3.5.47",
+      "url": "https://www.npmjs.com/package/@vue/shared/v/3.5.48",
       "targets": [
         "desktop-darwin-amd64",
         "desktop-darwin-arm64",
@@ -700,9 +700,9 @@
     {
       "id": "npm:pinia",
       "name": "pinia",
-      "version": "4.1.0",
+      "version": "4.1.1",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/pinia/v/4.1.0",
+      "url": "https://www.npmjs.com/package/pinia/v/4.1.1",
       "targets": [
         "desktop-darwin-amd64",
         "desktop-darwin-arm64",
@@ -721,9 +721,9 @@
     {
       "id": "npm:vite",
       "name": "vite",
-      "version": "8.4.2",
+      "version": "8.4.4",
       "license": "MIT",
-      "url": "https://www.npmjs.com/package/vite/v/8.4.2",
+      "url": "https://www.npmjs.com/package/vite/v/8.4.4",
       "targets": [
         "desktop-darwin-amd64",
         "desktop-darwin-arm64",
