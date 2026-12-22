@@ -358,8 +358,10 @@ test('an invalid impact ledger is reported and does not silently judge vulnerabi
 })
 
 test('Trivy source package names are kept when provided and validated as an optional field', () => {
-  const raw = { SchemaVersion: 2, Metadata: { OS: { Family: 'alpine' } }, Results: [{ Type: 'alpine', Packages: [{ Name: 'busybox' }], Vulnerabilities: [
-    { VulnerabilityID: 'CVE-2026-38754', PkgName: 'ssl_client', SrcName: 'busybox', InstalledVersion: '1.37.0-r30', Severity: 'HIGH' },
+  const raw = { SchemaVersion: 2, Metadata: { OS: { Family: 'alpine' } }, Results: [{ Type: 'alpine', Packages: [
+    { ID: 'busybox@1.37.0-r30', Name: 'busybox', SrcName: 'busybox' }, { ID: 'ssl_client@1.37.0-r30', Name: 'ssl_client', SrcName: 'busybox' },
+    { ID: 'zlib@1.3', Name: 'zlib' }], Vulnerabilities: [
+    { VulnerabilityID: 'CVE-2026-38754', PkgID: 'ssl_client@1.37.0-r30', PkgName: 'ssl_client', InstalledVersion: '1.37.0-r30', Severity: 'HIGH' },
     { VulnerabilityID: 'CVE-2099-1', PkgName: 'zlib', InstalledVersion: '1.3', Severity: 'LOW' }] }] }
   const values = trivyReport(raw, { name: 'alpine-runtime/amd64', ref: 'digest' }, 'image')
   assert.equal(values[0].source, 'busybox'); assert.equal(values[0].component, 'alpine-runtime/amd64/alpine/ssl_client')

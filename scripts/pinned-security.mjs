@@ -76,7 +76,7 @@ async function payload(item, work, folderName) {
   return folder
 }
 
-// source: the scanner's source package name (Trivy SrcName), only when it is
+// source: the scanner's source package name (Trivy Packages[].SrcName), only when it is
 // provided. It groups binaries of one source when no package profile exists.
 function cve(tool, id, component, installed, fixed, severity, context, summary, source) {
   return { tool, id: requiredString(id), component: requiredString(component), installed: String(installed || ''),
@@ -90,9 +90,13 @@ export function trivyReport(raw, target, type) {
   assert.ok(catalogs.length, 'scanner did not inventory packages')
   if (type === 'rootfs') assert.ok(catalogs.some(x => x.Type === 'gobinary'), 'Go binary inventory missing')
   if (/^(ubuntu|alpine-)/.test(target.name)) assert.ok(['ubuntu', 'alpine'].includes(raw.Metadata?.OS?.Family), 'OS inventory missing')
-  return raw.Results.flatMap(item => (item.Vulnerabilities || []).map(v => cve('pinned-trivy', v.VulnerabilityID,
-    `${target.name}/${item.Type}/${v.PkgName}`, v.InstalledVersion, v.FixedVersion, v.Severity,
-    `${target.ref || target.sha256}; ${target.platform || 'static binary analysis'}`, v.Title, v.SrcName)))
+  return raw.Results.flatMap(item => {
+    // Trivy lists the source package in Packages, not on each vulnerability.
+    const sources = new Map((item.Packages || []).map(p => [p.Name, p.SrcName]))
+    return (item.Vulnerabilities || []).map(v => cve('pinned-trivy', v.VulnerabilityID,
+      `${target.name}/${item.Type}/${v.PkgName}`, v.InstalledVersion, v.FixedVersion, v.Severity,
+      `${target.ref || target.sha256}; ${target.platform || 'static binary analysis'}`, v.Title, sources.get(v.PkgName)))
+  })
 }
 
 export function grypeReport(raw, context, identities = new Map()) {
