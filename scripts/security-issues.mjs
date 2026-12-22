@@ -22,6 +22,7 @@ export function collect(directory, downloadSucceeded = true) {
           if (typeof f[key] !== 'string' || f[key].length > 1000) throw new Error();
         }
         if (f.tool !== scan.split('-')[0] || !f.id || !f.component) throw new Error();
+        if (f.pinned !== undefined && (f.tool !== 'trivy' || !['images', 'modules'].includes(f.pinned))) throw new Error();
       }
       return r;
     } catch {
@@ -44,6 +45,8 @@ export function entries(reports) {
       grouped.set(hash(data), [data]);
     }
     for (const f of confirmedFindings(report)) {
+      // The pinned input monitoring already notifies these (see pinnedCoverage).
+      if (f.pinned) continue;
       // Vulnerabilities group per scanner and package so every advisory for
       // the same dependency shares one issue. Static analysis stays per rule
       // and location because the rule identifies the defect.
@@ -64,6 +67,45 @@ export function entries(reports) {
     }
     return { key, digest: hash(data), data };
   });
+}
+
+// Earlier per-package image issues whose findings are now notified by the
+// pinned input monitoring get one pointer; they are never closed.
+export function coveredNotes(reports) {
+  const notes = new Map();
+  for (const report of reports) for (const f of confirmedFindings(report)) if (f.pinned) {
+    const key = hash([f.tool, f.component]), marker = `<!-- ${prefix}:covered-by-pinned -->`;
+    notes.set(key, { key, marker, body: `${marker}\n\nこの検出（${clean(f.component)}）は、固定入力の監視（Pinned input security）が${f.pinned === 'images' ? '実行用イメージの土台（images/alpine-runtime）' : 'アプリの Go 依存と Go 標準ライブラリ（modules/go.mod・modules/Go-toolchain）'}の検査で、製品に入る P1 として個別に通知します。CI の検査はこれまでどおり合否の判定に使いますが、この Issue には今後、自動で書き込みません。自動では閉じません。閉じるかどうかは対応の記録を確かめて判断してください。` });
+  }
+  return [...notes.values()];
+}
+
+// A recovery is written as a new report state of the issue (its marker and a
+// fixed revision), so publish() records a later recurrence of the same error
+// as a change, and the next recovery is noted again.
+export function recoveryNote(key, runURL) {
+  const marker = `<!-- ${prefix}:${key} -->`, revision = `<!-- ${prefix}:revision:${hash(['recovered', key])} -->`;
+  return { key, revision, body: `${marker}\n${revision}\n\n回復しました（[検査ログ](${runURL})）。この回は同じ対象・job が正常に完了しました。自動では閉じません。一時的な失敗だったかを確かめ、閉じるかどうかを判断してください。` };
+}
+
+// One comment on the open Bot issue that carries each key's marker. A note
+// with a revision is written when the issue's latest report is not already
+// that state; a note with a marker is written once. Writes share the budget.
+export async function publishNotes(api, issues, notes, budget) {
+  const result = { written: 0, pending: 0 };
+  for (const note of notes) {
+    const marker = `<!-- ${prefix}:${note.key} -->`;
+    const issue = issues.filter(x => x.state !== 'closed' && x.user?.login === 'github-actions[bot]' && !x.pull_request && x.body?.includes(marker))
+      .sort((a, b) => b.number - a.number)[0];
+    if (!issue) continue;
+    const done = note.revision ? (await latestReport(api, issue, marker)).includes(note.revision)
+      : (await list(api, `issues/${issue.number}/comments`)).some(c => c.user?.login === 'github-actions[bot]' && c.body?.includes(note.marker));
+    if (done) continue;
+    if (result.written >= budget) { result.pending++; continue; }
+    await api('POST', `issues/${issue.number}/comments`, { body: note.body });
+    result.written++;
+  }
+  return result;
 }
 
 export function render(entry, runURL) {

@@ -566,3 +566,29 @@ test('formal contract violations are separate static-analysis issues for each fu
   assert.deepEqual(mixed.filter(e => e.data.kind === 'static-analysis'), violations);
   assert.deepEqual(mixed.filter(e => e.data.kind === 'scan-error'), incomplete);
 });
+
+test('image findings the pinned monitoring covers still fail the gate but open no CI issue; anything else is still reported', () => {
+  const vuln = (id, PkgName) => ({ VulnerabilityID: id, PkgName, Severity: 'HIGH', InstalledVersion: '1.0', FixedVersion: '1.1', Title: 'Example' });
+  const image = { SchemaVersion: 2, ArtifactName: 'omni-money:ci', Results: [
+    { Class: 'os-pkgs', Type: 'alpine', Target: 'omni-money:ci (alpine 3.24.1)', Vulnerabilities: [vuln('CVE-2026-38754', 'busybox')] },
+    { Class: 'lang-pkgs', Type: 'gobinary', Target: 'app/omni_money_server', Vulnerabilities: [vuln('GO-2099-1', 'stdlib')] },
+    { Class: 'lang-pkgs', Type: 'gobinary', Target: '/usr/local/libexec/omni-money/draft-image-worker', Vulnerabilities: [vuln('GO-2099-2', 'golang.org/x/image')] },
+    { Class: 'lang-pkgs', Type: 'gobinary', Target: 'usr/bin/unknown-tool', Vulnerabilities: [vuln('GO-2099-3', 'example.com/lib')] },
+    { Class: 'lang-pkgs', Type: 'node-pkg', Target: 'app/frontend/package.json', Vulnerabilities: [vuln('GHSA-aaaa-bbbb-cccc', 'lib')] },
+  ] };
+  const report = normalize('trivy', JSON.stringify(image), 0);
+  assert.equal(report.status, 'findings', 'the security gate still rejects covered findings');
+  assert.deepEqual(report.findings.map(f => f.pinned || ''), ['images', 'modules', 'modules', '', '']);
+  const directory = mkdtempSync(join(tmpdir(), 'omni-covered-'));
+  try {
+    writeFileSync(join(directory, 'trivy.json'), JSON.stringify(report));
+    const collected = collect(directory).find(r => r.scan === 'trivy');
+    assert.equal(collected.status, 'findings');
+    const issues = entries([collected]);
+    assert.deepEqual(issues.map(x => x.data.component).sort(), ['gobinary:example.com/lib', 'node-pkg:lib'], 'uncovered findings keep their issues');
+    for (const bad of [{ pinned: 'other' }, { tool: 'npm', pinned: 'images' }]) {
+      writeFileSync(join(directory, 'trivy.json'), JSON.stringify({ ...report, findings: [{ ...report.findings[0], ...bad }] }));
+      assert.equal(collect(directory).find(r => r.scan === 'trivy').status, 'error');
+    }
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
