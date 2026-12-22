@@ -565,7 +565,7 @@
       "evidence": [
         {
           "file": "scripts/pinned-security.mjs",
-          "line": 186,
+          "line": 190,
           "text": "execute('grype', ['sbom:' + sbom"
         }
       ],
