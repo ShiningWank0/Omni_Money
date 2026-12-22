@@ -17,17 +17,17 @@
   },
   "dependencies": {
     "chart.js": "^4.6.3",
-    "pinia": "^4.1.0",
-    "vue": "^3.5.47",
+    "pinia": "^4.1.1",
+    "vue": "^3.5.48",
     "vue-chartjs": "^5.3.7"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
-    "@vitejs/plugin-vue": "^6.1.1",
+    "@playwright/test": "1.66.1",
+    "@vitejs/plugin-vue": "^6.1.2",
     "@vue/test-utils": "^2.6.0",
-    "jsdom": "^31.2.0",
-    "postcss": "^8.5.34",
-    "vite": "^8.4.2",
+    "jsdom": "^31.3.0",
+    "postcss": "^8.5.35",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2",
     "picomatch": "file:vendor/picomatch",
     "fill-range": "7.1.1"
