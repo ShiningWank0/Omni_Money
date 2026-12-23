@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "grype": {
-    "version": "0.122.1",
-    "url": "https://github.com/anchore/grype/releases/download/v0.122.1/grype_0.122.1_linux_amd64.tar.gz",
-    "sha256": "f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538"
+    "version": "0.124.0",
+    "url": "https://github.com/anchore/grype/releases/download/v0.124.0/grype_0.124.0_linux_amd64.tar.gz",
+    "sha256": "eac3d7bfde660dcf286c32da3e470e1dd957fe5fe31bf4b32967587b35fb28fe"
   },
   "oras": {
-    "version": "1.4.0",
-    "url": "https://github.com/oras-project/oras/releases/download/v1.4.0/oras_1.4.0_linux_amd64.tar.gz",
-    "sha256": "d8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1"
+    "version": "1.5.0",
+    "url": "https://github.com/oras-project/oras/releases/download/v1.5.0/oras_1.5.0_linux_amd64.tar.gz",
+    "sha256": "a3f9600ede822fa0eacc1160cb27243c1253f62cf2ddada7bebe203c551e6bb6"
   }
 }
