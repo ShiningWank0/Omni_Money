@@ -2,7 +2,7 @@
   "schema": 1,
   "environment": "ubuntu",
   "arch": "arm64",
-  "image": "ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:86fbc3607d48554d91bc06b831e91604f828a1754121c69e5334842cd33c1d69",
+  "image": "ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:f3c59f15cee8ed480c9d9bef67bfcde2c85aa32c9fe44b87bf367afe4ce2630f",
   "packages": {
     "adwaita-icon-theme": {
       "source": "adwaita-icon-theme",
@@ -106,7 +106,7 @@
     },
     "curl": {
       "source": "curl",
-      "version": "8.5.0-2ubuntu10.16",
+      "version": "8.5.0-2ubuntu10.17",
       "hasCode": true
     },
     "dash": {
@@ -316,7 +316,7 @@
     },
     "gir1.2-gdkpixbuf-2.0": {
       "source": "gdk-pixbuf",
-      "version": "2.42.10+dfsg-3ubuntu3.3",
+      "version": "2.42.10+dfsg-3ubuntu3.4",
       "hasCode": false
     },
     "gir1.2-girepository-2.0": {
@@ -466,7 +466,7 @@
     },
     "jq": {
       "source": "jq",
-      "version": "1.7.1-3ubuntu0.24.04.3",
+      "version": "1.7.1-3ubuntu0.24.04.4",
       "hasCode": true
     },
     "libaa1": {
@@ -581,17 +581,17 @@
     },
     "libavahi-client3": {
       "source": "avahi",
-      "version": "0.8-13ubuntu6.2",
+      "version": "0.8-13ubuntu6.3",
       "hasCode": true
     },
     "libavahi-common-data": {
       "source": "avahi",
-      "version": "0.8-13ubuntu6.2",
+      "version": "0.8-13ubuntu6.3",
       "hasCode": false
     },
     "libavahi-common3": {
       "source": "avahi",
-      "version": "0.8-13ubuntu6.2",
+      "version": "0.8-13ubuntu6.3",
       "hasCode": true
     },
     "libavc1394-0": {
@@ -661,7 +661,7 @@
     },
     "libcaca0": {
       "source": "libcaca",
-      "version": "0.99.beta20-4ubuntu0.2",
+      "version": "0.99.beta20-4ubuntu0.3",
       "hasCode": true
     },
     "libcairo-gobject2": {
@@ -746,12 +746,12 @@
     },
     "libcurl3t64-gnutls": {
       "source": "curl",
-      "version": "8.5.0-2ubuntu10.16",
+      "version": "8.5.0-2ubuntu10.17",
       "hasCode": true
     },
     "libcurl4t64": {
       "source": "curl",
-      "version": "8.5.0-2ubuntu10.16",
+      "version": "8.5.0-2ubuntu10.17",
       "hasCode": true
     },
     "libdatrie-dev": {
@@ -881,7 +881,7 @@
     },
     "liberror-perl": {
       "source": "liberror-perl",
-      "version": "0.17029-2",
+      "version": "0.17029-2ubuntu0.1",
       "hasCode": true
     },
     "libevdev2": {
@@ -986,22 +986,22 @@
     },
     "libgdk-pixbuf-2.0-0": {
       "source": "gdk-pixbuf",
-      "version": "2.42.10+dfsg-3ubuntu3.3",
+      "version": "2.42.10+dfsg-3ubuntu3.4",
       "hasCode": true
     },
     "libgdk-pixbuf-2.0-dev": {
       "source": "gdk-pixbuf",
-      "version": "2.42.10+dfsg-3ubuntu3.3",
+      "version": "2.42.10+dfsg-3ubuntu3.4",
       "hasCode": true
     },
     "libgdk-pixbuf2.0-bin": {
       "source": "gdk-pixbuf",
-      "version": "2.42.10+dfsg-3ubuntu3.3",
+      "version": "2.42.10+dfsg-3ubuntu3.4",
       "hasCode": true
     },
     "libgdk-pixbuf2.0-common": {
       "source": "gdk-pixbuf",
-      "version": "2.42.10+dfsg-3ubuntu3.3",
+      "version": "2.42.10+dfsg-3ubuntu3.4",
       "hasCode": false
     },
     "libgif7": {
@@ -1161,7 +1161,7 @@
     },
     "libgssapi-krb5-2": {
       "source": "krb5",
-      "version": "1.20.1-6ubuntu2.12",
+      "version": "1.20.1-6ubuntu2.13",
       "hasCode": true
     },
     "libgstreamer-gl1.0-0": {
@@ -1181,7 +1181,7 @@
     },
     "libgstreamer1.0-0": {
       "source": "gstreamer1.0",
-      "version": "1.24.2-1ubuntu0.2",
+      "version": "1.24.2-1ubuntu0.3",
       "hasCode": true
     },
     "libgtk-3-0t64": {
@@ -1236,12 +1236,12 @@
     },
     "libheif-plugin-aomdec": {
       "source": "libheif",
-      "version": "1.17.6-1ubuntu4.11",
+      "version": "1.17.6-1ubuntu4.12",
       "hasCode": true
     },
     "libheif1": {
       "source": "libheif",
-      "version": "1.17.6-1ubuntu4.11",
+      "version": "1.17.6-1ubuntu4.12",
       "hasCode": true
     },
     "libhogweed6t64": {
@@ -1396,7 +1396,7 @@
     },
     "libjq1": {
       "source": "jq",
-      "version": "1.7.1-3ubuntu0.24.04.3",
+      "version": "1.7.1-3ubuntu0.24.04.4",
       "hasCode": true
     },
     "libjxl0.7": {
@@ -1406,7 +1406,7 @@
     },
     "libk5crypto3": {
       "source": "krb5",
-      "version": "1.20.1-6ubuntu2.12",
+      "version": "1.20.1-6ubuntu2.13",
       "hasCode": true
     },
     "libkeyutils1": {
@@ -1416,12 +1416,12 @@
     },
     "libkrb5-3": {
       "source": "krb5",
-      "version": "1.20.1-6ubuntu2.12",
+      "version": "1.20.1-6ubuntu2.13",
       "hasCode": true
     },
     "libkrb5support0": {
       "source": "krb5",
-      "version": "1.20.1-6ubuntu2.12",
+      "version": "1.20.1-6ubuntu2.13",
       "hasCode": true
     },
     "liblcms2-2": {
@@ -1711,7 +1711,7 @@
     },
     "libperl5.38t64": {
       "source": "perl",
-      "version": "5.38.2-3.2ubuntu0.8",
+      "version": "5.38.2-3.2ubuntu0.9",
       "hasCode": true
     },
     "libpixman-1-0": {
@@ -1776,12 +1776,12 @@
     },
     "libpython3.12-minimal": {
       "source": "python3.12",
-      "version": "3.12.3-1ubuntu0.18",
+      "version": "3.12.3-1ubuntu0.19",
       "hasCode": true
     },
     "libpython3.12-stdlib": {
       "source": "python3.12",
-      "version": "3.12.3-1ubuntu0.18",
+      "version": "3.12.3-1ubuntu0.19",
       "hasCode": true
     },
     "libraw1394-11": {
@@ -2506,12 +2506,12 @@
     },
     "linux-libc-dev": {
       "source": "linux",
-      "version": "6.8.0-155.155",
+      "version": "6.8.0-163.163",
       "hasCode": false
     },
     "login": {
       "source": "shadow",
-      "version": "1:4.13+dfsg1-4ubuntu3.2",
+      "version": "1:4.13+dfsg1-4ubuntu3.4",
       "hasCode": true
     },
     "logsave": {
@@ -2581,7 +2581,7 @@
     },
     "passwd": {
       "source": "shadow",
-      "version": "1:4.13+dfsg1-4ubuntu3.2",
+      "version": "1:4.13+dfsg1-4ubuntu3.4",
       "hasCode": true
     },
     "patch": {
@@ -2591,17 +2591,17 @@
     },
     "perl": {
       "source": "perl",
-      "version": "5.38.2-3.2ubuntu0.8",
+      "version": "5.38.2-3.2ubuntu0.9",
       "hasCode": true
     },
     "perl-base": {
       "source": "perl",
-      "version": "5.38.2-3.2ubuntu0.8",
+      "version": "5.38.2-3.2ubuntu0.9",
       "hasCode": true
     },
     "perl-modules-5.38": {
       "source": "perl",
-      "version": "5.38.2-3.2ubuntu0.8",
+      "version": "5.38.2-3.2ubuntu0.9",
       "hasCode": true
     },
     "pkg-config": {
@@ -2651,12 +2651,12 @@
     },
     "python3.12": {
       "source": "python3.12",
-      "version": "3.12.3-1ubuntu0.18",
+      "version": "3.12.3-1ubuntu0.19",
       "hasCode": true
     },
     "python3.12-minimal": {
       "source": "python3.12",
-      "version": "3.12.3-1ubuntu0.18",
+      "version": "3.12.3-1ubuntu0.19",
       "hasCode": true
     },
     "readline-common": {
