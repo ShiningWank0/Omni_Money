@@ -62,10 +62,10 @@ harfbuzz 8.3.0-2ubuntu0.1
 cyrus-sasl2 2.1.28+dfsg1-5ubuntu3.2
 icu 74.2-1ubuntu3.3
 openssl 3.0.13-0ubuntu3.18
-python3.12 3.12.3-1ubuntu0.18
+python3.12 3.12.3-1ubuntu0.19
 expat 2.6.1-2ubuntu0.9
 tiff 4.5.1+git230720-4ubuntu2.7
-jq 1.7.1-3ubuntu0.24.04.3
+jq 1.7.1-3ubuntu0.24.04.4
 alsa-lib 1.2.11-1ubuntu0.6
 gst-plugins-good1.0 1.24.2-1ubuntu1.10
 zip 3.0-13ubuntu0.3
@@ -83,6 +83,14 @@ patch 2.7.6-7ubuntu0.24.04.1
 pango1.0 1.52.1+ds-1ubuntu0.24.04.1
 sudo 1.9.15p5-3ubuntu5.24.04.5
 libxtst 2:1.2.3-1.1ubuntu0.1
+avahi 0.8-13ubuntu6.3
+curl 8.5.0-2ubuntu10.17
+gdk-pixbuf 2.42.10+dfsg-3ubuntu3.4
+gstreamer1.0 1.24.2-1ubuntu0.3
+krb5 1.20.1-6ubuntu2.13
+liberror-perl 0.17029-2ubuntu0.1
+perl 5.38.2-3.2ubuntu0.9
+shadow 1:4.13+dfsg1-4ubuntu3.4
 EOF
 rm /tmp/noble-installed.tsv
 
@@ -102,11 +110,11 @@ libharfbuzz0b 8.3.0-2ubuntu0.1
 libsasl2-2 2.1.28+dfsg1-5ubuntu3.2
 libicu74 74.2-1ubuntu3.3
 libssl3t64 3.0.13-0ubuntu3.18
-python3.12 3.12.3-1ubuntu0.18
+python3.12 3.12.3-1ubuntu0.19
 libexpat1 2.6.1-2ubuntu0.9
 libtiff6 4.5.1+git230720-4ubuntu2.7
 libtiff-dev 4.5.1+git230720-4ubuntu2.7
-jq 1.7.1-3ubuntu0.24.04.3
+jq 1.7.1-3ubuntu0.24.04.4
 libasound2t64 1.2.11-1ubuntu0.6
 gstreamer1.0-plugins-good 1.24.2-1ubuntu1.10
 zip 3.0-13ubuntu0.3
@@ -142,6 +150,11 @@ libgprofng0 2.42-4ubuntu2.12
 sudo 1.9.15p5-3ubuntu5.24.04.5
 libxtst6 2:1.2.3-1.1ubuntu0.1
 libxtst-dev 2:1.2.3-1.1ubuntu0.1
+curl 8.5.0-2ubuntu10.17
+liberror-perl 0.17029-2ubuntu0.1
+perl 5.38.2-3.2ubuntu0.9
+passwd 1:4.13+dfsg1-4ubuntu3.4
+login 1:4.13+dfsg1-4ubuntu3.4
 EOF
 
 pkg-config --modversion xi xtst harfbuzz sqlite3 > "$inventory/backport-sources/pkg-config-versions.txt"
