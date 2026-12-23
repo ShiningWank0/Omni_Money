@@ -6,8 +6,8 @@ if ($lock.schema -ne 1 -or $lock.artifact -notmatch '^ghcr.io/shiningwank0/omni_
 $work = Join-Path $env:RUNNER_TEMP 'omni-webview2'
 New-Item -ItemType Directory $work | Out-Null
 $zip = Join-Path $work 'oras.zip'
-Invoke-WebRequest 'https://github.com/oras-project/oras/releases/download/v1.4.0/oras_1.4.0_windows_amd64.zip' -OutFile $zip
-if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'c70d25e3463a161a5aeeddd9fe5ef882c811dde8115ab0883c0b87d3f0c50832') { throw 'ORAS checksum mismatch' }
+Invoke-WebRequest 'https://github.com/oras-project/oras/releases/download/v1.5.0/oras_1.5.0_windows_amd64.zip' -OutFile $zip
+if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '251dd31946534b14b771f965ec96ebe6547e8e07d85a232754ce3ff9e966a643') { throw 'ORAS checksum mismatch' }
 Expand-Archive $zip (Join-Path $work 'oras')
 $oras = Join-Path $work 'oras/oras.exe'
 $env:DOCKER_CONFIG = Join-Path $work 'registry-config'
