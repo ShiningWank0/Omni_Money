@@ -5,7 +5,8 @@ import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { groups, inputFiles, inventory, root } from './pinned-security-inventory.mjs'
 import { attempt, expectedNames, get, grypeReport, impactContext, publishReports, releaseUpdates, renderPinned,
-  reportEntries, reportSummary, requireCollected, scanEnvironment, scanImages, scanTools, trivyReport, validateReport } from './pinned-security.mjs'
+  reportEntries, reportSummary, requireCollected, scanAdvisories, scanEnvironment, scanImages, scanTools, trivyReport, validateReport } from './pinned-security.mjs'
+import { classify, loadLedger } from './pinned-security-impact.mjs'
 import { publish } from './security-issues.mjs'
 
 function fixture(t) {
@@ -37,6 +38,8 @@ test('inventory includes OS images, both architectures, Go tools and reviewed na
     assert.equal(input.native.find(x => x.name === name)?.cpe, `cpe:2.3:a:apple:xcode:${pin.version}:*:*:*:*:*:*:*`)
   }
   assert.ok(input.advisories.some(x => x.name === 'webview2'))
+  assert.equal(input.advisories.find(x => x.name === 'sqlite')?.version,
+    readFileSync(new URL('../scripts/build-sqlcipher-linux.sh', import.meta.url), 'utf8').match(/SQLCIPHER_SQLITE_VERSION="([^"]+)"/)[1])
   assert.ok(input.modules.some(x => /gosec/.test(x.path)))
   assert.ok(input.remoteModules.some(x => x.module === 'golang.org/x/vuln') || input.modules.some(x => /govulncheck/.test(x.path)))
   assert.equal(new Set(input.images.map(x => x.name)).size, input.images.length)
@@ -53,6 +56,47 @@ test('source version mismatches and newly unregistered locks fail inventory vali
   assert.equal(inventory(folder).identity, initial.identity)
   writeFileSync(join(folder, 'build/locks/new-tool.json'), '{"schema":1}')
   assert.throws(() => inventory(folder), /unregistered fixed input/)
+})
+
+test('the SQLite version recorded for SQLCipher must be present and equal in every build script', t => {
+  const folder = fixture(t)
+  const path = join(folder, 'scripts/build-sqlcipher-darwin.sh')
+  const original = readFileSync(path, 'utf8')
+  for (const value of ['SQLCIPHER_SQLITE_VERSION="3.0.0"', '']) {
+    writeFileSync(path, original.replace(/SQLCIPHER_SQLITE_VERSION="[^"]+"/, value))
+    assert.throws(() => inventory(folder), /SQLCIPHER_SQLITE_VERSION/)
+  }
+  for (const os of ['linux', 'darwin', 'windows']) {
+    assert.match(readFileSync(join(folder, `scripts/build-sqlcipher-${os}.sh`), 'utf8'), /sqlite_version="\$\(cat "\$source_dir\/VERSION"\)"/)
+  }
+})
+
+test('SQLite CVEs are collected from NVD and the publisher, and reach the SQLCipher role as P1', async t => {
+  const folder = mkdtempSync(join(tmpdir(), 'sqlite-advisories-'))
+  t.after(() => rmSync(folder, { recursive: true, force: true }))
+  const source = { name: 'sqlite', version: '3.55.0', keyword: 'SQLite', product: 'sqlite', names: ['sqlite', 'sqlite3'], cpe: 'sqlite:sqlite' }
+  const cpe = name => [{ nodes: [{ cpeMatch: [{ vulnerable: true, criteria: `cpe:2.3:a:${name}:*:*:*:*:*:*:*:*` }] }] }]
+  const items = [{ id: 'CVE-2099-0001' }, { id: 'CVE-2099-0002', configurations: cpe('example:app') }, { id: 'CVE-2099-0003', configurations: cpe('sqlite:sqlite') }, { id: 'CVE-2099-0004' }]
+  const affected = { 'CVE-2099-0001': [{ product: 'SQLite', defaultStatus: 'unaffected', versions: [{ version: '0', lessThanOrEqual: '3.55.0', status: 'affected' }] }],
+    'CVE-2099-0003': [{ product: 'n/a' }], 'CVE-2099-0004': [{ product: 'n/a' }] }
+  let failures = 1
+  const requested = []
+  const isNVD = url => new URL(url).hostname === 'services.nvd.nist.gov'
+  const download = async url => {
+    if (isNVD(url)) return JSON.stringify({ totalResults: items.length, startIndex: 0, vulnerabilities: items.map(cve => ({ cve })) })
+    const id = url.split('/').at(-1); requested.push(id)
+    if (failures-- > 0) throw new Error('temporary failure')
+    return JSON.stringify({ dataType: 'CVE_RECORD', cveMetadata: { cveId: id, state: 'PUBLISHED' }, containers: { cna: { affected: affected[id] } } })
+  }
+  const result = await scanAdvisories(source, folder, download, 0)
+  assert.deepEqual(result.findings.map(x => x.id), ['CVE-2099-0001', 'CVE-2099-0003'])
+  assert.equal(result.reviews.length, 1); assert.match(result.reviews[0], /^CVE-2099-0004:/)
+  assert.ok(!requested.includes('CVE-2099-0002'))
+  const classified = classify([{ group: 'native', results: [{ name: 'advisories/sqlite', status: 'findings', ...result }] }], { ledger: loadLedger(root) })
+  assert.equal(classified.entries.length, 1)
+  const [entry] = classified.entries
+  assert.deepEqual([entry.environment, entry.source, entry.tier, entry.decision, entry.route], ['sqlcipher', 'sqlite', 'P1', 'notify', 'individual'])
+  await assert.rejects(scanAdvisories(source, folder, async url => { if (isNVD(url)) return download(url); throw new Error('down') }, 0), /down/)
 })
 
 test('Docker buildx and compose accept repository-owned GHCR fixed archives and reject mismatched URLs', t => {

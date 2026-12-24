@@ -8,6 +8,9 @@ set -eu
 
 SQLCIPHER_VERSION="4.22.0"
 SQLCIPHER_SHA256="da37fa00352b7f95fbea49edbe564bceb6279ba780fe011caf6c3bf4d9807089"
+# SQLite inside this SQLCipher release (its VERSION file). The advisory monitor
+# matches SQLite CVEs against this value, so the build rejects a mismatch.
+SQLCIPHER_SQLITE_VERSION="3.55.0"
 : "${OPENSSL_PREFIX:?OPENSSL_PREFIX must name the checksum-pinned OpenSSL build}"
 SQLCIPHER_PREFIX="${SQLCIPHER_PREFIX:-/ucrt64/omni-sqlcipher-${SQLCIPHER_VERSION}}"
 
@@ -82,6 +85,9 @@ printf '%s  %s\n' "$SQLCIPHER_SHA256" "$archive" | sha256sum -c -
 tar -xzf "$archive" -C "$work_dir"
 
 source_dir="$work_dir/sqlcipher-${SQLCIPHER_VERSION}"
+sqlite_version="$(cat "$source_dir/VERSION")"
+[ "$sqlite_version" = "$SQLCIPHER_SQLITE_VERSION" ] || \
+  fail "SQLCipher contains SQLite $sqlite_version, but $SQLCIPHER_SQLITE_VERSION is recorded"
 build_dir="$work_dir/build"
 mkdir -p "$build_dir"
 cd "$build_dir"

@@ -12,6 +12,7 @@
 | MSYS2全package | 保存済みOCI artifactからhash検証したpackages.txtだけを取得。公式SRCINFOとCycloneDXのCPE/PURLを使い、保存していた版のSBOMをGrypeで検査する |
 | OpenSSL・Tcl・Node・Xcode | 実際のsource lock・版定義からCPE付きSBOMを作り、Grypeで照合する |
 | SQLCipher・CI用WebView2 Runtime | NVDの製品keywordに一致するCVEを収集し、CVE CNAの製品名・version範囲で照合する。判定不能な記法・製品名はAdvisory要確認Issueにする。Edgeの版をWebView2の版として扱わない |
+| SQLCipherに入っているSQLite | 各OSのビルドスクリプトに記録したSQLiteの版（`SQLCIPHER_SQLITE_VERSION`）を、NVDのCPEのversion範囲とCVE CNAのversion範囲の両方で照合する。どちらかが該当すれば検知とする |
 | アプリとGo製CIツール | 通常のgo.mod/sum、旧gosec.mod/sum、専用tool moduleを自動検出し、選択中のmodule graphをOSVで検査する。固定版を直接取得する旧govulncheck・actionlint・Wails 2 CLIとGo標準ライブラリも対象にする |
 
 Go検査は、過去のgo.sum全行を使用中の依存とみなさず、コピーしたmanifestから`-mod=readonly`で選んだ版を使用する。検査はCI内で行い、アプリのbuildや取得したツールの実行を必要としない。OSVの版照合は、既存govulncheckの「到達可能な脆弱性」検査と区別する。
@@ -155,6 +156,17 @@ High 以上、および対象の処理に外部入力が届くなど実害が見
 自主ビルド、バックポート、依存・機能の除外で緩和した PR では `Refs #番号` を使い、元の Issue を開いたままにする。対象ベンダーの公式修正版を固定し、対象 CPU の実際の配布物で元の報告を再検査して CI が成功したら、その取り込み PR に `Closes #番号` を設定する。集約 Issue は残っている対象も続けて追跡する。
 
 OpenSSLのrelease通知は使用中のmajor/minor系列に限定する。4系への移行は自動提案・適用しない。他のversion更新も、通知を確認した更新PRとして扱い、自動でconsumer digestや取得先を差し替えない。
+
+## SQLCipherに入っているSQLite
+
+SQLiteのCVEは説明文でSQLCipherに触れないため、SQLiteの版を別に記録して照合する。結果は影響の台帳の `sqlcipher`（P1）に入り、使える公式修正版の有無は新しいSQLCipherのreleaseで判定する。
+
+- NVDは新しいCVEにCPEを付けるまで時間がかかることがあり、古いCVEはCNAのversion範囲が読めないことがある。片方だけでは漏れるため、どちらかが「該当」なら検知とする。
+- 「SQLite」はSQLiteを使う別の製品のCVEにも一致する。製品名が `SQLite`・`SQLite3` と完全に一致するもの、またはCPEが `sqlite:sqlite` のものだけをSQLiteのCVEとして扱い、別の製品名だけが書かれたCVEは対象にしない。NVDのCPEもCNAの製品名もないCVEは「Advisory要確認」にする。
+- SQLiteの不具合でも、CPEが別の製品（ブラウザーなど）だけのCVEは、SQLiteの版で判定できないため対象にならない。
+- 製品で無効にしているSQLiteの機能（FTS5など）のCVEも、版が一致すれば通知する。影響の有無はIssueで確認して記録する。
+
+SQLCipherを更新するときは、新しいsourceの `VERSION` ファイルの値を3つのビルドスクリプトの `SQLCIPHER_SQLITE_VERSION` に書く。値がsourceと違えばビルドが、スクリプト同士で違えばinventoryの検証が失敗する。
 
 ## 検知できる範囲
 
