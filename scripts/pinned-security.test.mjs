@@ -81,8 +81,9 @@ test('SQLite CVEs are collected from NVD and the publisher, and reach the SQLCip
     'CVE-2099-0003': [{ product: 'n/a' }], 'CVE-2099-0004': [{ product: 'n/a' }] }
   let failures = 1
   const requested = []
+  const isNVD = url => new URL(url).hostname === 'services.nvd.nist.gov'
   const download = async url => {
-    if (url.includes('nvd.nist.gov')) return JSON.stringify({ totalResults: items.length, startIndex: 0, vulnerabilities: items.map(cve => ({ cve })) })
+    if (isNVD(url)) return JSON.stringify({ totalResults: items.length, startIndex: 0, vulnerabilities: items.map(cve => ({ cve })) })
     const id = url.split('/').at(-1); requested.push(id)
     if (failures-- > 0) throw new Error('temporary failure')
     return JSON.stringify({ dataType: 'CVE_RECORD', cveMetadata: { cveId: id, state: 'PUBLISHED' }, containers: { cna: { affected: affected[id] } } })
@@ -95,7 +96,7 @@ test('SQLite CVEs are collected from NVD and the publisher, and reach the SQLCip
   assert.equal(classified.entries.length, 1)
   const [entry] = classified.entries
   assert.deepEqual([entry.environment, entry.source, entry.tier, entry.decision, entry.route], ['sqlcipher', 'sqlite', 'P1', 'notify', 'individual'])
-  await assert.rejects(scanAdvisories(source, folder, async url => { if (url.includes('nvd')) return download(url); throw new Error('down') }, 0), /down/)
+  await assert.rejects(scanAdvisories(source, folder, async url => { if (isNVD(url)) return download(url); throw new Error('down') }, 0), /down/)
 })
 
 test('Docker buildx and compose accept repository-owned GHCR fixed archives and reject mismatched URLs', t => {

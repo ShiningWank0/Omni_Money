@@ -32,7 +32,8 @@ const sqlite = { name: 'sqlite', product: 'sqlite', names: ['sqlite', 'sqlite3']
 const named = (product, versions) => { const value = record(versions); value.containers.cna.affected[0].product = product; return value }
 const range = [{ version: '0', lessThanOrEqual: '3.55.0', versionType: 'semver', status: 'affected' }]
 const nvd = (...cpeMatch) => ({ configurations: [{ nodes: [{ operator: 'OR', cpeMatch: cpeMatch.map(x => ({ vulnerable: true, ...x })) }] }] })
-const any = 'cpe:2.3:a:sqlite:sqlite:*:*:*:*:*:*:*:*'
+const cpe = version => `cpe:2.3:a:sqlite:sqlite:${version}:*:*:*:*:*:*:*`
+const any = cpe('*')
 
 test('an exactly named product ignores other products but keeps records without a product name for review', () => {
   assert.equal(classifyCNA(named('SQLite', range), sqlite), 'affected')
@@ -52,9 +53,9 @@ test('NVD CPE ranges are evaluated for the bundled SQLite version', () => {
   assert.equal(classifyNVD(nvd({ criteria: any, versionStartIncluding: '3.55.0', versionEndIncluding: '3.55.0' }), sqlite), 'affected')
   assert.equal(classifyNVD(nvd({ criteria: any, versionStartExcluding: '3.55.0' }), sqlite), 'unaffected')
   assert.equal(classifyNVD(nvd({ criteria: any }), sqlite), 'affected')
-  assert.equal(classifyNVD(nvd({ criteria: any.replace('*', '3.55.0') }), sqlite), 'affected')
-  assert.equal(classifyNVD(nvd({ criteria: any.replace('*', '3.54.1') }), sqlite), 'unaffected')
-  assert.equal(classifyNVD(nvd({ criteria: any.replace('*', '-') }), sqlite), 'review')
+  assert.equal(classifyNVD(nvd({ criteria: cpe('3.55.0') }), sqlite), 'affected')
+  assert.equal(classifyNVD(nvd({ criteria: cpe('3.54.1') }), sqlite), 'unaffected')
+  assert.equal(classifyNVD(nvd({ criteria: cpe('-') }), sqlite), 'review')
   assert.equal(classifyNVD(nvd({ criteria: 'cpe:2.3:a:example:app:*:*:*:*:*:*:*:*' }), sqlite), 'other')
   assert.equal(classifyNVD(nvd({ criteria: any, vulnerable: false }), sqlite), 'unanalyzed')
   assert.equal(classifyNVD({}, sqlite), 'unanalyzed')
