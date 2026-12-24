@@ -9,7 +9,7 @@ import { aliasesFor, classify, fixGroupEntries, individualEntry, loadLedger, loa
   staleEvidence } from './pinned-security-impact.mjs'
 import { compareVersion, groups, inventory, root, sha256 } from './pinned-security-inventory.mjs'
 import { msysSBOM } from './pinned-security-msys.mjs'
-import { classifyCNA, nvdPage } from './pinned-security-advisories.mjs'
+import { classifyCNA, classifyNVD, combineDecisions, nvdPage, nvdSeverity } from './pinned-security-advisories.mjs'
 import { auditModules, osvBatch } from './pinned-security-modules.mjs'
 
 const limit = 32 * 1024 * 1024
@@ -201,36 +201,56 @@ async function scanNative(input, execute, work, evidence) {
     return { findings: value.sbom.components.length ? grypeReport(readJSON(output), 'msys2', value.identities) : [], gaps: value.gaps,
       input: { artifact: input.msys.artifact, installed: value.installedCount, mapped: value.mappedCount } }
   }))
-  for (const source of input.advisories) results.push(await attempt('advisories/' + source.name, async () => {
-    const ids = new Set(); let start = 0
-    do {
-      // NVD and CVE CNA records cover products that do not have a reliable
-      // package ecosystem identifier. Unsupported ranges are review notices.
-      const url = new URL('https://services.nvd.nist.gov/rest/json/cves/2.0')
-      url.searchParams.set('keywordSearch', source.keyword); url.searchParams.set('keywordExactMatch', '')
-      url.searchParams.set('resultsPerPage', '2000'); url.searchParams.set('startIndex', String(start))
-      const data = JSON.parse(await get(url.href))
-      for (const id of nvdPage(data, start)) ids.add(id)
-      start += data.vulnerabilities.length
-      if (start >= data.totalResults) break
-      assert.ok(start < 10000, 'NVD pagination limit exceeded')
-    } while (true)
-    const findings = [], reviews = []
-    for (const id of ids) {
-      const record = JSON.parse(await get(`https://cveawg.mitre.org/api/cve/${id}`))
-      assert.equal(record.cveMetadata?.cveId, id)
-      const status = classifyCNA(record, source)
-      if (status === 'affected') findings.push(cve('pinned-cna', id, source.name, source.version, '', 'UNKNOWN', 'CVE CNA version range',
-        '公開CNAの製品名とversion範囲に一致します。platform・利用条件を確認してください。'))
-      if (status === 'review') reviews.push(`${id}: ${source.name}@${source.version}; 製品・版の自動判定ができないため確認が必要`)
-      saveJSON(join(evidence, `${source.name}-${id}.json`), record)
-    }
-    return { findings, reviews, input: source }
-  }))
+  for (const source of input.advisories) results.push(await attempt('advisories/' + source.name, () => scanAdvisories(source, evidence)))
   for (const source of input.sources) results.push(await attempt('updates/' + source.name, async () => ({
     updates: releaseUpdates(JSON.parse(await get(`https://api.github.com/repos/${source.repo}/releases?per_page=100`)), source), findings: [],
   })))
   return results
+}
+
+async function cnaRecord(id, download, wait) {
+  for (let left = 2; ; left--) {
+    try {
+      const record = JSON.parse(await download(`https://cveawg.mitre.org/api/cve/${id}`))
+      assert.equal(record.cveMetadata?.cveId, id)
+      return record
+    } catch (error) { if (!left) throw error }
+    await new Promise(done => setTimeout(done, wait))
+  }
+}
+
+export async function scanAdvisories(source, evidence, download = get, wait = 2000) {
+  const entries = new Map(); let start = 0
+  do {
+    // NVD and CVE CNA records cover products that do not have a reliable
+    // package ecosystem identifier. Unsupported ranges are review notices.
+    const url = new URL('https://services.nvd.nist.gov/rest/json/cves/2.0')
+    url.searchParams.set('keywordSearch', source.keyword); url.searchParams.set('keywordExactMatch', '')
+    url.searchParams.set('resultsPerPage', '2000'); url.searchParams.set('startIndex', String(start))
+    const data = JSON.parse(await download(url.href))
+    for (const [index, id] of nvdPage(data, start).entries()) entries.set(id, data.vulnerabilities[index].cve)
+    start += data.vulnerabilities.length
+    if (start >= data.totalResults) break
+    assert.ok(start < 10000, 'NVD pagination limit exceeded')
+  } while (true)
+  const findings = [], reviews = []
+  const queue = [...entries].map(([id, entry]) => ({ id, entry, nvd: source.cpe ? classifyNVD(entry, source) : 'unanalyzed' }))
+    .filter(x => x.nvd !== 'other')
+  // A broad keyword returns hundreds of CVEs; keep the number of parallel requests small.
+  for (let i = 0; i < queue.length; i += 8) {
+    const batch = queue.slice(i, i + 8)
+    const records = await Promise.all(batch.map(x => cnaRecord(x.id, download, wait)))
+    for (const [index, { id, entry, nvd }] of batch.entries()) {
+      const record = records[index]
+      const status = combineDecisions(nvd, classifyCNA(record, source))
+      if (status === 'affected') findings.push(cve('pinned-cna', id, source.name, source.version, '', source.cpe ? nvdSeverity(entry) : 'UNKNOWN',
+        source.cpe ? 'NVD CPE / CVE CNA version range' : 'CVE CNA version range',
+        '公開CNAの製品名とversion範囲に一致します。platform・利用条件を確認してください。'))
+      if (status === 'review') reviews.push(`${id}: ${source.name}@${source.version}; 製品・版の自動判定ができないため確認が必要`)
+      saveJSON(join(evidence, `${source.name}-${id}.json`), source.cpe ? { nvd: entry, cna: record } : record)
+    }
+  }
+  return { findings, reviews, input: source }
 }
 
 export async function scanTools(input, execute, work, evidence, download = payload) {

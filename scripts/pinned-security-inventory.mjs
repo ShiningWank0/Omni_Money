@@ -104,9 +104,9 @@ export function inventory(directory = root) {
   for (const [arch, item] of Object.entries(trivy.platforms)) fixedArchive('trivy', arch, item)
   const monitor = json('security-monitor')
   archive('grype/amd64', monitor.grype); archive('oras/amd64', monitor.oras)
-  const scriptVersion = (name, platforms) => {
-    const versions = platforms.map(os => content.get(`scripts/build-${name}-${os}.sh`).match(new RegExp(`${name.toUpperCase()}_VERSION="([^"]+)"`))?.[1])
-    assert.ok(versions.every(x => x && x === versions[0]), `${name} source versions disagree`)
+  const scriptVersion = (name, platforms, variable = `${name.toUpperCase()}_VERSION`) => {
+    const versions = platforms.map(os => content.get(`scripts/build-${name}-${os}.sh`).match(new RegExp(`\\b${variable}="([^"]+)"`))?.[1])
+    assert.ok(versions.every(x => x && x === versions[0]), `${name} source versions disagree (${variable})`)
     return exactVersion(versions[0])
   }
   const component = (name, version, cpe) => ({ type: 'library', name, version: exactVersion(version),
@@ -114,6 +114,7 @@ export function inventory(directory = root) {
     properties: [{ name: 'syft:location:0:path', value: `native/${name}` }] })
   const openssl = scriptVersion('openssl', ['darwin', 'windows'])
   const sqlcipher = scriptVersion('sqlcipher', ['linux', 'darwin', 'windows'])
+  const sqlite = scriptVersion('sqlcipher', ['linux', 'darwin', 'windows'], 'SQLCIPHER_SQLITE_VERSION')
   const mac = json('macos', 3), gh = json('gh')
   // Components are named by artifact CPU; the toolchain host is recorded separately.
   for (const target of ['amd64', 'arm64']) assert.match(mac.xcode[target]?.host || '', /^(amd64|arm64)$/)
@@ -125,6 +126,10 @@ export function inventory(directory = root) {
   // do not silently guess a CPE or treat absence from NVD as a clean scan.
   const advisories = [
     { name: 'sqlcipher', version: sqlcipher, keyword: 'SQLCipher', product: 'sqlcipher' },
+    // SQLite is compiled into SQLCipher, but its CVEs never mention SQLCipher.
+    // Most keyword matches are other products, so the product name must match
+    // exactly; NVD CPEs cover CVEs whose publisher gives no usable range.
+    { name: 'sqlite', version: sqlite, keyword: 'SQLite', product: 'sqlite', names: ['sqlite', 'sqlite3'], cpe: 'sqlite:sqlite' },
     { name: 'webview2', version: exactVersion(json('webview2').version), keyword: 'WebView2', product: 'webview2' },
   ]
   const watch = (name, repo, version, pattern) => sources.push({ name, repo, version: exactVersion(version), pattern })

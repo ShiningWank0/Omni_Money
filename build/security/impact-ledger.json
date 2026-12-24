@@ -718,7 +718,7 @@
       "evidence": [
         {
           "file": "scripts/build-sqlcipher-darwin.sh",
-          "line": 168,
+          "line": 174,
           "text": "--with-tclsh"
         }
       ],
@@ -825,7 +825,8 @@
     {
       "id": "sqlcipher",
       "results": [
-        "native/advisories/sqlcipher"
+        "native/advisories/sqlcipher",
+        "native/advisories/sqlite"
       ],
       "tier": "P1",
       "sensitive": false,
@@ -833,8 +834,13 @@
         "kind": "release",
         "source": "updates/sqlcipher"
       },
-      "reason": "Desktop 版に静的に入る SQLCipher。",
+      "reason": "Desktop 版に静的に入り、server のイメージにも入る SQLCipher と、その中の SQLite。",
       "evidence": [
+        {
+          "file": "Dockerfile",
+          "line": 61,
+          "text": "sh /tmp/build-sqlcipher-linux.sh"
+        },
         {
           "file": ".github/workflows/release-desktop.yml",
           "line": 244,

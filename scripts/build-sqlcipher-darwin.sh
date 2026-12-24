@@ -5,6 +5,9 @@ IFS=$'\n\t'
 
 readonly SQLCIPHER_VERSION="4.22.0"
 readonly SQLCIPHER_SHA256="da37fa00352b7f95fbea49edbe564bceb6279ba780fe011caf6c3bf4d9807089"
+# SQLite inside this SQLCipher release (its VERSION file). The advisory monitor
+# matches SQLite CVEs against this value, so the build rejects a mismatch.
+readonly SQLCIPHER_SQLITE_VERSION="3.55.0"
 
 fail() {
   printf 'build-sqlcipher-darwin: %s\n' "$*" >&2
@@ -134,6 +137,9 @@ done < <(tar -tzf "$archive")
 
 tar -xzf "$archive" -C "$temporary_root"
 source_dir="$temporary_root/$archive_root"
+sqlite_version="$(cat "$source_dir/VERSION")"
+[[ "$sqlite_version" == "$SQLCIPHER_SQLITE_VERSION" ]] || \
+  fail "SQLCipher contains SQLite $sqlite_version, but $SQLCIPHER_SQLITE_VERSION is recorded"
 build_dir="$temporary_root/build"
 [[ -x "$source_dir/configure" ]] || fail "verified SQLCipher archive does not contain configure"
 mkdir -p "$build_dir" "$staging_prefix/include" "$staging_prefix/lib"
