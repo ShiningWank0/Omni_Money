@@ -18,7 +18,7 @@ jobs:
     name: Development runtime (${{ matrix.mode }})
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:f3c59f15cee8ed480c9d9bef67bfcde2c85aa32c9fe44b87bf367afe4ce2630f
+      image: ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:7b3db58c78a9646843a83facbff0b20bb6e494d8e0121a044d12a1259e00e9e0
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}

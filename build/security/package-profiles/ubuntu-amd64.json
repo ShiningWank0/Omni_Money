@@ -2,7 +2,7 @@
   "schema": 1,
   "environment": "ubuntu",
   "arch": "amd64",
-  "image": "ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:f3c59f15cee8ed480c9d9bef67bfcde2c85aa32c9fe44b87bf367afe4ce2630f",
+  "image": "ghcr.io/shiningwank0/omni_money-build-ubuntu@sha256:7b3db58c78a9646843a83facbff0b20bb6e494d8e0121a044d12a1259e00e9e0",
   "packages": {
     "adwaita-icon-theme": {
       "source": "adwaita-icon-theme",
@@ -641,22 +641,22 @@
     },
     "libc-bin": {
       "source": "glibc",
-      "version": "2.39-0ubuntu8.13",
+      "version": "2.39-0ubuntu8.14",
       "hasCode": true
     },
     "libc-dev-bin": {
       "source": "glibc",
-      "version": "2.39-0ubuntu8.13",
+      "version": "2.39-0ubuntu8.14",
       "hasCode": true
     },
     "libc6": {
       "source": "glibc",
-      "version": "2.39-0ubuntu8.13",
+      "version": "2.39-0ubuntu8.14",
       "hasCode": true
     },
     "libc6-dev": {
       "source": "glibc",
-      "version": "2.39-0ubuntu8.13",
+      "version": "2.39-0ubuntu8.14",
       "hasCode": true
     },
     "libcaca0": {
@@ -896,12 +896,12 @@
     },
     "libexpat1": {
       "source": "expat",
-      "version": "2.6.1-2ubuntu0.9",
+      "version": "2.6.1-2ubuntu0.10",
       "hasCode": true
     },
     "libexpat1-dev": {
       "source": "expat",
-      "version": "2.6.1-2ubuntu0.9",
+      "version": "2.6.1-2ubuntu0.10",
       "hasCode": true
     },
     "libext2fs2t64": {

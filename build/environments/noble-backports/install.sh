@@ -70,7 +70,7 @@ alsa-lib 1.2.11-1ubuntu0.6
 gst-plugins-good1.0 1.24.2-1ubuntu1.10
 zip 3.0-13ubuntu0.3
 dbus 1.14.10-4ubuntu4.2
-glibc 2.39-0ubuntu8.13
+glibc 2.39-0ubuntu8.14
 gst-plugins-base1.0 1.24.2-1ubuntu0.8
 libsndfile 1.2.2-1ubuntu5.24.04.3
 gcc-13 13.3.0-6ubuntu2~24.04.2
@@ -120,8 +120,8 @@ gstreamer1.0-plugins-good 1.24.2-1ubuntu1.10
 zip 3.0-13ubuntu0.3
 dbus-daemon 1.14.10-4ubuntu4.2
 libdbus-1-3 1.14.10-4ubuntu4.2
-libc6 2.39-0ubuntu8.13
-libc-bin 2.39-0ubuntu8.13
+libc6 2.39-0ubuntu8.14
+libc-bin 2.39-0ubuntu8.14
 libgstreamer-plugins-base1.0-0 1.24.2-1ubuntu0.8
 libsndfile1 1.2.2-1ubuntu5.24.04.3
 gcc-13 13.3.0-6ubuntu2~24.04.2
