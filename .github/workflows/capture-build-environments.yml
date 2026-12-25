@@ -20,6 +20,10 @@ on:
         description: Capture only the Ubuntu build and test environment
         type: boolean
         default: false
+      msys2_only:
+        description: Capture only the Windows MSYS2 build environment
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -30,7 +34,7 @@ concurrency:
 jobs:
   linux:
     name: Capture ${{ matrix.environment }} / ${{ matrix.arch }}
-    if: github.repository == 'ShiningWank0/Omni_Money'
+    if: github.repository == 'ShiningWank0/Omni_Money' && !inputs.msys2_only
     permissions:
       contents: read
     strategy:
