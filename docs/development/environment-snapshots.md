@@ -50,7 +50,7 @@ PR の CI（`node scripts/linux-environments.mjs`）は、記録がない場合�
 
 Noble の公式修正が出ていないパッケージを独自に再ビルドする仕組みを持つ。対象は `build/environments/noble-backports/sources.tsv` に1行ずつ記録し、各 CPU の Noble ツールチェーンで Ubuntu アーカイブの修正済みソースリリースからビルドする。行には入力の版とソース記述子の SHA-256 を書く。ローカルパッチを追加する場合は、出典を各ファイルの `Origin` に記録する。ビルド用ステージだけがソースを展開し、最終イメージには既存環境で使うバイナリパッケージだけを導入する。現在の対象は0件で、全パッケージが Noble 公式版である。libXtst の再ビルドは、影響の経路による判定で製品に影響しない（P3・CI だけ・Medium・使える公式修正版なし）とされたため外した（Issue #419・#491）。対象が0件でも、採取時の確認は同じように行う。
 
-採取では対象ソース由来の全導入パッケージの版、CPU、依存の整合、共有ライブラリのロード、SQLite のインメモリ全文検索、D-Bus セッションへの問い合わせ、マウント情報の取得を確認する。ソース記述子とパッチはイメージ内の `/opt/omni-environment/backport-sources/` に保存する。Noble の配布版が変わると採取が停止する。公式修正を確認したら対応する行と不要になったパッチを削除し、両 CPU の候補を取り直して固定先を更新する。Ubuntu だけを取り直すときは `capture-build-environments.yml` の `ubuntu_only` を有効にする。
+採取では対象ソース由来の全導入パッケージの版、CPU、依存の整合、共有ライブラリのロード、SQLite のインメモリ全文検索、D-Bus セッションへの問い合わせ、マウント情報の取得を確認する。ソース記述子とパッチはイメージ内の `/opt/omni-environment/backport-sources/` に保存する。Noble の配布版が変わると採取が停止する。公式修正を確認したら対応する行と不要になったパッチを削除し、両 CPU の候補を取り直して固定先を更新する。Ubuntu だけを取り直すときは `capture-build-environments.yml` の `ubuntu_only` を有効にする。Windows の MSYS2 だけを取り直すときは `msys2_only` を有効にする。
 
 Git の側帯メッセージは通常のローカル push で表示を確認する。binutils、Git、util-linux、SQLite、HarfBuzz、cyrus-sasl2、ICU、OpenSSL、Python 3.12、Expat、TIFF、jq、alsa-lib、gst-plugins-good1.0、zip、D-Bus、glibc、gst-plugins-base1.0、libsndfile、gcc-13、gcc-14、libXi、CUPS、libheif、tar、patch、Pango、sudo、libXtst、Avahi、curl、GDK-Pixbuf、GStreamer、krb5、liberror-perl、Perl、shadow については、修正済みの Noble 公式版以降を同じソース由来の全導入パッケージに要求する。通常の C ソースから生成した DWARF 4 と 5 の型情報を両 CPU で readelf と objdump で確認する。
 
