@@ -2,7 +2,7 @@
   "schema": 1,
   "environment": "msys2",
   "arch": "x86_64",
-  "image": "ghcr.io/shiningwank0/omni_money-build-msys2@sha256:679cf1996df91ca6b4f95c2162e53966b965bcb553ab10f6dbf79849e071f48b",
+  "image": "ghcr.io/shiningwank0/omni_money-build-msys2@sha256:92fb16ad45cf1c9b407b3f71bc203cf024cab51b2f15d59abddada66afd5a28c",
   "packages": {
     "bash": {
       "source": "bash",
@@ -11,7 +11,7 @@
     },
     "bash-completion": {
       "source": "bash-completion",
-      "version": "2.18.0-1",
+      "version": "2.19.0-1",
       "hasCode": true
     },
     "brotli": {
@@ -41,7 +41,7 @@
     },
     "curl": {
       "source": "curl",
-      "version": "8.23.0-2",
+      "version": "8.24.0-2",
       "hasCode": true
     },
     "dash": {
@@ -66,7 +66,7 @@
     },
     "findutils": {
       "source": "findutils",
-      "version": "4.11.0-2",
+      "version": "4.11.0-3",
       "hasCode": true
     },
     "gawk": {
@@ -146,7 +146,7 @@
     },
     "libcurl": {
       "source": "curl",
-      "version": "8.23.0-2",
+      "version": "8.24.0-2",
       "hasCode": true
     },
     "libffi": {
@@ -156,7 +156,7 @@
     },
     "libgcrypt": {
       "source": "libgcrypt",
-      "version": "1.12.4-1",
+      "version": "1.12.5-1",
       "hasCode": true
     },
     "libgettextpo": {
@@ -166,17 +166,17 @@
     },
     "libgnutls": {
       "source": "gnutls",
-      "version": "3.8.14-1",
+      "version": "3.8.14-2",
       "hasCode": true
     },
     "libgpg-error": {
       "source": "libgpg-error",
-      "version": "1.61-1",
+      "version": "1.62-1",
       "hasCode": true
     },
     "libhogweed": {
       "source": "nettle",
-      "version": "4.0-1",
+      "version": "4.0-2",
       "hasCode": true
     },
     "libiconv": {
@@ -196,7 +196,7 @@
     },
     "libksba": {
       "source": "libksba",
-      "version": "1.9.1-1",
+      "version": "1.9.2-1",
       "hasCode": true
     },
     "liblz4": {
@@ -211,7 +211,7 @@
     },
     "libnettle": {
       "source": "nettle",
-      "version": "4.0-1",
+      "version": "4.0-2",
       "hasCode": true
     },
     "libnghttp2": {
@@ -244,19 +244,14 @@
       "version": "0.26.6-1",
       "hasCode": true
     },
-    "libpcre": {
-      "source": "pcre",
-      "version": "8.45-5",
-      "hasCode": true
-    },
     "libpcre2_8": {
       "source": "pcre2",
-      "version": "10.49-1",
+      "version": "10.50-1",
       "hasCode": true
     },
     "libpsl": {
       "source": "libpsl",
-      "version": "0.23.2-3",
+      "version": "0.23.3-2",
       "hasCode": true
     },
     "libreadline": {
@@ -266,17 +261,17 @@
     },
     "libsqlite": {
       "source": "sqlite",
-      "version": "3.54.1-1",
+      "version": "3.55.0-1",
       "hasCode": true
     },
     "libssh2": {
       "source": "libssh2",
-      "version": "1.11.1-2",
+      "version": "1.11.1-3",
       "hasCode": true
     },
     "libtasn1": {
       "source": "libtasn1",
-      "version": "4.21.0-1",
+      "version": "4.21.0-2",
       "hasCode": true
     },
     "libunistring": {
@@ -311,7 +306,7 @@
     },
     "mingw-w64-ucrt-x86_64-cc-libs": {
       "source": "mingw-w64-gcc",
-      "version": "16.2.0-7",
+      "version": "16.2.0-8",
       "hasCode": false
     },
     "mingw-w64-ucrt-x86_64-crt": {
@@ -321,7 +316,7 @@
     },
     "mingw-w64-ucrt-x86_64-gcc": {
       "source": "mingw-w64-gcc",
-      "version": "16.2.0-7",
+      "version": "16.2.0-8",
       "hasCode": true
     },
     "mingw-w64-ucrt-x86_64-gettext-runtime": {
@@ -331,7 +326,7 @@
     },
     "mingw-w64-ucrt-x86_64-gmp": {
       "source": "mingw-w64-gmp",
-      "version": "6.3.0-2",
+      "version": "6.3.0-3",
       "hasCode": true
     },
     "mingw-w64-ucrt-x86_64-headers": {
@@ -346,7 +341,7 @@
     },
     "mingw-w64-ucrt-x86_64-libgcc": {
       "source": "mingw-w64-gcc",
-      "version": "16.2.0-7",
+      "version": "16.2.0-8",
       "hasCode": true
     },
     "mingw-w64-ucrt-x86_64-libiconv": {
@@ -356,7 +351,7 @@
     },
     "mingw-w64-ucrt-x86_64-libstdc++": {
       "source": "mingw-w64-gcc",
-      "version": "16.2.0-7",
+      "version": "16.2.0-8",
       "hasCode": true
     },
     "mingw-w64-ucrt-x86_64-libwinpthread": {
@@ -371,7 +366,7 @@
     },
     "mingw-w64-ucrt-x86_64-mpfr": {
       "source": "mingw-w64-mpfr",
-      "version": "4.2.2-3",
+      "version": "4.2.2-5",
       "hasCode": true
     },
     "mingw-w64-ucrt-x86_64-tcl": {
@@ -396,7 +391,7 @@
     },
     "mingw-w64-ucrt-x86_64-zlib": {
       "source": "mingw-w64-zlib",
-      "version": "1.4-2",
+      "version": "1.4-3",
       "hasCode": true
     },
     "mingw-w64-ucrt-x86_64-zstd": {
@@ -406,12 +401,12 @@
     },
     "mintty": {
       "source": "mintty",
-      "version": "1~3.8.3-1",
+      "version": "1~3.8.4-1",
       "hasCode": true
     },
     "mpfr": {
       "source": "mpfr",
-      "version": "4.2.2-1",
+      "version": "4.2.2-2",
       "hasCode": true
     },
     "msys2-keyring": {
@@ -431,7 +426,7 @@
     },
     "nano": {
       "source": "nano",
-      "version": "9.3-1",
+      "version": "9.4-1",
       "hasCode": true
     },
     "ncurses": {
@@ -441,7 +436,7 @@
     },
     "nettle": {
       "source": "nettle",
-      "version": "4.0-1",
+      "version": "4.0-2",
       "hasCode": true
     },
     "openssl": {
@@ -456,7 +451,7 @@
     },
     "pacman": {
       "source": "pacman",
-      "version": "6.1.0-33",
+      "version": "6.1.0-34",
       "hasCode": true
     },
     "pacman-contrib": {
@@ -466,7 +461,7 @@
     },
     "pacman-mirrors": {
       "source": "pacman-mirrors",
-      "version": "20261201-1",
+      "version": "20261213-1",
       "hasCode": false
     },
     "perl": {
@@ -516,7 +511,7 @@
     },
     "which": {
       "source": "which",
-      "version": "2.25-1",
+      "version": "2.26-1",
       "hasCode": true
     },
     "xz": {
